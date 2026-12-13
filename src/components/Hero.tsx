@@ -5,6 +5,7 @@ import type { ProjectItem } from '../data/portfolio';
 import { safeHref } from '../utils/url';
 import { HeroMobileFeaturedRow } from './hero/HeroMobileFeaturedRow';
 import { HeroShowcase } from './hero/HeroShowcase';
+import { SocialPreviewGroup, SocialPreviewLink } from './social/SocialPreviewGroup';
 
 export interface HeroProps {
   onSelectProject?: (project: ProjectItem) => void;
@@ -355,30 +356,34 @@ export function Hero({ onSelectProject }: HeroProps) {
                 <span>Get in Touch</span>
               </a>
 
-              <div className="hidden items-center gap-2 sm:ml-1 sm:flex">
-                {githubHref && (
-                  <a
-                    href={githubHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="GitHub profile"
-                    className="surface-card inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25"
-                  >
-                    <Github className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                )}
-                {linkedinHref && (
-                  <a
-                    href={linkedinHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="LinkedIn profile"
-                    className="surface-card inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25"
-                  >
-                    <Linkedin className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
+              <SocialPreviewGroup placement="top">
+                <div className="hidden items-center gap-2 sm:ml-1 sm:flex">
+                  {githubHref && (
+                    <SocialPreviewLink
+                      platformId="github"
+                      href={githubHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="GitHub profile"
+                      className="surface-card inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                    >
+                      <Github className="h-4 w-4" aria-hidden="true" />
+                    </SocialPreviewLink>
+                  )}
+                  {linkedinHref && (
+                    <SocialPreviewLink
+                      platformId="linkedin"
+                      href={linkedinHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="LinkedIn profile"
+                      className="surface-card inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                    >
+                      <Linkedin className="h-4 w-4" aria-hidden="true" />
+                    </SocialPreviewLink>
+                  )}
+                </div>
+              </SocialPreviewGroup>
             </div>
             </div>
           </div>

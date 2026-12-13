@@ -2,6 +2,8 @@ import { ArrowUp } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { safeHref } from '../utils/url';
 import { FooterWordmark } from './footer/FooterWordmark';
+import { SocialPreviewGroup, SocialPreviewLink } from './social/SocialPreviewGroup';
+import type { SocialPlatformId } from './social/socialPreviewData';
 
 export interface FooterProps {
   inert?: boolean;
@@ -10,11 +12,11 @@ export interface FooterProps {
 export function Footer({ inert = false }: FooterProps) {
   const { data: portfolio } = usePortfolio();
   const year = new Date().getFullYear();
-  const links = [
-    { label: 'GitHub', href: safeHref(portfolio.contact.githubUrl) },
-    { label: 'LinkedIn', href: safeHref(portfolio.contact.linkedinUrl) },
-    { label: 'Facebook', href: safeHref(portfolio.contact.facebookUrl ?? '') },
-    { label: 'Instagram', href: safeHref(portfolio.contact.instagramUrl ?? '') },
+  const links: Array<{ id: SocialPlatformId; label: string; href: string }> = [
+    { id: 'github' as const, label: 'GitHub', href: safeHref(portfolio.contact.githubUrl) },
+    { id: 'linkedin' as const, label: 'LinkedIn', href: safeHref(portfolio.contact.linkedinUrl) },
+    { id: 'facebook' as const, label: 'Facebook', href: safeHref(portfolio.contact.facebookUrl ?? '') },
+    { id: 'instagram' as const, label: 'Instagram', href: safeHref(portfolio.contact.instagramUrl ?? '') },
   ].filter((item) => Boolean(item.href));
 
   return (
@@ -47,22 +49,25 @@ export function Footer({ inert = false }: FooterProps) {
 
         {/* All 4 social links aligned cleanly on mobile & desktop */}
         {links.length > 0 && (
-          <nav
-            aria-label="Social links"
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:order-2 sm:ml-auto sm:gap-x-5"
-          >
-            {links.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[38px] items-center text-xs text-zinc-500 transition-colors hover:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:hover:text-zinc-50 sm:min-h-[44px]"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+          <SocialPreviewGroup placement="top">
+            <nav
+              aria-label="Social links"
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:order-2 sm:ml-auto sm:gap-x-5"
+            >
+              {links.map((item) => (
+                <SocialPreviewLink
+                  key={item.label}
+                  platformId={item.id}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[38px] items-center text-xs text-zinc-500 transition-colors hover:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:hover:text-zinc-50 sm:min-h-[44px]"
+                >
+                  {item.label}
+                </SocialPreviewLink>
+              ))}
+            </nav>
+          </SocialPreviewGroup>
         )}
       </div>
 

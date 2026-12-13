@@ -11,6 +11,7 @@ import {
   Mail,
   type LucideIcon,
 } from 'lucide-react';
+import { SocialPreviewGroup, SocialPreviewLink } from '../social/SocialPreviewGroup';
 
 export type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -245,34 +246,37 @@ export function ContactDirectInfo({
           </div>
 
           {/* Tablet/Desktop (sm+): Classic editorial 4-row hairline directory */}
-          <div className="hidden divide-y divide-zinc-950/[0.08] border-t border-zinc-950/[0.08] dark:divide-white/[0.08] dark:border-white/[0.08] sm:block">
-            {socials.map(({ id, label, handle, href, Icon }) => (
-              <a
-                key={id}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex min-h-[46px] items-center justify-between gap-3 py-2 transition-colors hover:bg-zinc-950/[0.025] dark:hover:bg-white/[0.03]"
-              >
-                <span className="flex items-center gap-2.5 pl-0.5">
-                  <Icon
-                    className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-950 dark:text-zinc-500 dark:group-hover:text-zinc-100"
-                    aria-hidden="true"
-                  />
-                  <span className="text-[13px] font-medium text-zinc-800 transition-colors group-hover:text-zinc-950 dark:text-zinc-200 dark:group-hover:text-white">
-                    {label}
+          <SocialPreviewGroup placement="right">
+            <div className="hidden divide-y divide-zinc-950/[0.08] border-t border-zinc-950/[0.08] dark:divide-white/[0.08] dark:border-white/[0.08] sm:block">
+              {socials.map(({ id, label, handle, href, Icon }) => (
+                <SocialPreviewLink
+                  key={id}
+                  platformId={id}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex min-h-[46px] items-center justify-between gap-3 py-2 transition-colors hover:bg-zinc-950/[0.025] dark:hover:bg-white/[0.03]"
+                >
+                  <span className="flex items-center gap-2.5 pl-0.5">
+                    <Icon
+                      className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-950 dark:text-zinc-500 dark:group-hover:text-zinc-100"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[13px] font-medium text-zinc-800 transition-colors group-hover:text-zinc-950 dark:text-zinc-200 dark:group-hover:text-white">
+                      {label}
+                    </span>
                   </span>
-                </span>
-                <span className="flex min-w-0 items-center gap-1.5 pr-0.5 font-mono text-xs text-zinc-500 transition-colors group-hover:text-zinc-900 dark:text-zinc-400 dark:group-hover:text-zinc-200">
-                  <span className="truncate">{handle}</span>
-                  <ArrowUpRight
-                    className="h-3.5 w-3.5 shrink-0 opacity-55 transition-[transform,opacity] duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100 motion-reduce:transform-none"
-                    aria-hidden="true"
-                  />
-                </span>
-              </a>
-            ))}
-          </div>
+                  <span className="flex min-w-0 items-center gap-1.5 pr-0.5 font-mono text-xs text-zinc-500 transition-colors group-hover:text-zinc-900 dark:text-zinc-400 dark:group-hover:text-zinc-200">
+                    <span className="truncate">{handle}</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 shrink-0 opacity-55 transition-[transform,opacity] duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100 motion-reduce:transform-none"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </SocialPreviewLink>
+              ))}
+            </div>
+          </SocialPreviewGroup>
         </div>
 
         {emailCopyState === 'failed' && (

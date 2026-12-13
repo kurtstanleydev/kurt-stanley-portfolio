@@ -101,6 +101,15 @@
       ]
     },
     {
+      "source": "/socials/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=2592000"
+        }
+      ]
+    },
+    {
       "source": "/og-image.png",
       "headers": [
         {
@@ -175,7 +184,7 @@
       "destination": "/api/og?project=:project"
     },
     {
-      "source": "/((?!api/|assets/|demos/|fonts/|projects/|_next/|__nextjs_font/|build/|og-image\\.png|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|Kurt-Stanley-Resume\\.pdf).*)",
+      "source": "/((?!api/|assets/|demos/|fonts/|projects/|socials/|_next/|__nextjs_font/|build/|og-image\\.png|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|Kurt-Stanley-Resume\\.pdf).*)",
       "destination": "/index.html"
     }
   ]
