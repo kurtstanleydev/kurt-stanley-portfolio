@@ -1,4 +1,5 @@
 import { EXTENDED_ARCH_SPECS } from './architectureSpecsExtended';
+import { FEATURED_EXTRA_ARCH_SPECS } from './architectureSpecsFeatured';
 
 export interface ArchNode {
   id: string;
@@ -351,5 +352,10 @@ const FALLBACK_SPEC: ArchSpec = {
 };
 
 export function getArchitectureSpec(projectId: string): ArchSpec {
-  return BASE_ARCH_SPECS[projectId] ?? EXTENDED_ARCH_SPECS[projectId] ?? FALLBACK_SPEC;
+  return (
+    BASE_ARCH_SPECS[projectId] ??
+    FEATURED_EXTRA_ARCH_SPECS[projectId] ??
+    EXTENDED_ARCH_SPECS[projectId] ??
+    FALLBACK_SPEC
+  );
 }

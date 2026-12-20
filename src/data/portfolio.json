@@ -81,6 +81,37 @@
       "repoUrl": "https://github.com/kurtstanleydev/LikhangKamay"
     },
     {
+      "id": "it-ojt",
+      "year": "2026",
+      "category": "Full-Stack",
+      "title": "IT OJT — Documentation Workspace & 3D Team Campus",
+      "summary": "Mobile-first Next.js 16 PWA for shift logs, photo approval gates, DTR/PDF/ZIP reports, revocable share links, and a lazy Three.js 3D campus.",
+      "role": "Lead Full-Stack Developer",
+      "timeline": "2026",
+      "stack": [
+        "Next.js 16",
+        "React 19",
+        "TypeScript",
+        "Supabase",
+        "PostgreSQL",
+        "Tailwind CSS v4",
+        "Three.js",
+        "Zod"
+      ],
+      "outcome": "Serving private shift logs, signed media uploads, and revocable DTR/ZIP reports under zero-recursion PostgreSQL RLS and Asia/Manila timezone parity on serverless Vercel.",
+      "problem": "IT OJT teammates needed one private workspace to record daily shift hours, review documentation photos, export DTR/PDF/ZIP reports, and share read-only evidence links without exposing internal records.",
+      "approach": "Built a Next.js 16 App Router PWA backed by Supabase PostgreSQL (16 SQL migrations, zero-recursion RLS, ES256 JWKS auth), private Storage signed uploads, and a dynamically imported Three.js 3D team world.",
+      "highlights": [
+        "33 typed API route handlers with ES256 JWKS auth, invite verification, rate limiting, and Asia/Manila (UTC+8) shift-date derivation",
+        "Private ojt-photos and ojt-docs buckets with direct signed uploads, 3600s signed reads, photo approval gate, and revocable /share/[token] reports",
+        "Lazy-loaded Three.js 0.187 multiplayer 3D campus (/world) with silent GPU tiering, plus 36 Vitest test suites and Playwright visual checks"
+      ],
+      "index": "02",
+      "previewType": "dashboard",
+      "liveUrl": "https://it-ojt.vercel.app/",
+      "repoUrl": "https://github.com/kurtstanleydev/it-ojt"
+    },
+    {
       "id": "pastil-ni-liling",
       "year": "2026",
       "category": "Full-Stack",
@@ -104,7 +135,7 @@
         "Dual Retail & Wholesale/B2B branch POS with live inventory counts, zero-minute shift auditing, NCR baseline pay (₱80.63/hr), and 5% commissions",
         "FIFO batch stock valuation, consumed recipe COGS vs. food-waste analytics, and InvalidatesAnalyticsCache trait across 32 migrations"
       ],
-      "index": "02",
+      "index": "03",
       "previewType": "dashboard",
       "imageUrl": "/projects/pastil-ni-liling.webp",
       "mobileImageUrl": "/projects/pastil-ni-liling-mobile.webp",
@@ -145,7 +176,67 @@
       "repoUrl": "https://github.com/kurtstanleydev/pastil-ni-liling"
     },
     {
+      "id": "matter",
+      "year": "2026",
+      "category": "Developer Tools",
+      "title": "Matter — Multi-Terminal AI Agent Desktop Platform",
+      "summary": "Frameless desktop canvas for orchestrating multiple CLI coding agents side-by-side with live PTY streaming and inter-agent relay.",
+      "role": "Creator & Full-Stack Developer",
+      "timeline": "2026",
+      "stack": [
+        "Electron",
+        "React",
+        "TypeScript",
+        "Node.js",
+        "Express",
+        "WebSockets",
+        "xterm.js"
+      ],
+      "outcome": "Multiplexing bidirectional node-pty terminal streams and stripping raw ANSI control noise into clean, relayable inter-agent chat without stalling active CLI sessions.",
+      "problem": "Running multiple AI coding CLIs in separate terminal windows made cross-agent handoffs, output parsing, and workspace switching noisy and fragmented.",
+      "approach": "Built an Electron + Express/WebSocket desktop app wrapping node-pty sessions and xterm.js split viewports alongside an ANSI-scrubbed swarm chat canvas.",
+      "highlights": [
+        "Adaptive grid, tab, horizontal, and vertical xterm.js v5.5 split terminals with 3 swarm presets and Electron v34 desktop packaging",
+        "Bidirectional stdin/stdout sync stripping ANSI/banner noise into swarm chat alongside <150ms auto-approval and @AgentName PTY relaying",
+        "agent-bridge CLI (10 commands), shared blackboard KV/task board, conflict file locks, and Git worktree branch isolation"
+      ],
+      "index": "04",
+      "previewType": "workflow",
+      "imageUrl": "/projects/matter.webp",
+      "repoUrl": "https://github.com/kurtstanleydev/Matter"
+    },
+    {
+      "id": "aether-browser",
+      "year": "2026",
+      "category": "Developer Tools",
+      "title": "Aether Browser — Lightweight Tauri v2 & Rust Web Browser",
+      "summary": "Desktop browser built with Tauri v2, Rust, Svelte 5, and SQLite featuring BFS memory compaction, audio sentry, and a native network shield.",
+      "role": "Creator & Systems Developer",
+      "timeline": "2026",
+      "stack": [
+        "Rust",
+        "Tauri v2",
+        "Svelte 5",
+        "TypeScript",
+        "SQLite",
+        "WebView2",
+        "Tailwind CSS v4"
+      ],
+      "outcome": "Keeping multi-tab Edge WebView2 processes near ~100 MB physical RAM without cutting off background audio or losing tab session state.",
+      "problem": "Modern Electron and Chromium browsers routinely consume hundreds of megabytes per idle tab and bundle heavy telemetry overhead.",
+      "approach": "Paired a native Rust Tauri v2 backend (8 modules using rusqlite, reqwest/rustls, and Win32 memory trimming) with an 11-component Svelte 5 glass UI and virtualized tab pooling.",
+      "highlights": [
+        "BFS descendant PID compaction (K32EmptyWorkingSet) and zero-RAM inactive tab eviction backed by bundled SQLite session state",
+        "Dynamic Audio Sentry keeping playing <audio>/<video> tabs alive headlessly while evicting idle non-audio WebView2 instances",
+        "Native Rust Network Shield (on_navigation + pre-dispatch fetch/XHR guards), streaming download manager with SVG rings, and Ctrl+K palette"
+      ],
+      "index": "05",
+      "previewType": "workflow",
+      "repoUrl": "https://github.com/kurtstanleydev/aether-browser"
+    },
+    {
       "id": "linggit-event-suite",
+      "featured": false,
       "year": "2026",
       "category": "Frontend",
       "title": "Interactive Event Invitation & RSVP Admin Portal",
@@ -169,7 +260,7 @@
         "Zod-validated RSVP submissions and SHA-256 editKey ownership checks persisted to private Vercel Blob with ETag optimistic concurrency",
         "HMAC-SHA256 cookie-gated /kingkong host dashboard for live invitation publishing, 4 MB media uploads, and formula-safe CSV export"
       ],
-      "index": "03",
+      "index": "06",
       "previewType": "commerce",
       "imageUrl": "/projects/linggit-event-suite.webp",
       "mobileImageUrl": "/projects/linggit-event-suite-mobile.webp",
@@ -211,37 +302,8 @@
       "repoUrl": "https://github.com/kurtstanleydev/linggit-first-birthday"
     },
     {
-      "id": "matter",
-      "year": "2026",
-      "category": "Developer Tools",
-      "title": "Matter — Multi-Terminal AI Agent Desktop Platform",
-      "summary": "Frameless desktop canvas for orchestrating multiple CLI coding agents side-by-side with live PTY streaming and inter-agent relay.",
-      "role": "Creator & Full-Stack Developer",
-      "timeline": "2026",
-      "stack": [
-        "Electron",
-        "React",
-        "TypeScript",
-        "Node.js",
-        "Express",
-        "WebSockets",
-        "xterm.js"
-      ],
-      "outcome": "Multiplexing bidirectional node-pty terminal streams and stripping raw ANSI control noise into clean, relayable inter-agent chat without stalling active CLI sessions.",
-      "problem": "Running multiple AI coding CLIs in separate terminal windows made cross-agent handoffs, output parsing, and workspace switching noisy and fragmented.",
-      "approach": "Built an Electron + Express/WebSocket desktop app wrapping node-pty sessions and xterm.js split viewports alongside an ANSI-scrubbed swarm chat canvas.",
-      "highlights": [
-        "Adaptive grid, tab, horizontal, and vertical xterm.js v5.5 split terminals with 3 swarm presets and Electron v34 desktop packaging",
-        "Bidirectional stdin/stdout sync stripping ANSI/banner noise into swarm chat alongside <150ms auto-approval and @AgentName PTY relaying",
-        "agent-bridge CLI (10 commands), shared blackboard KV/task board, conflict file locks, and Git worktree branch isolation"
-      ],
-      "index": "04",
-      "previewType": "workflow",
-      "imageUrl": "/projects/matter.webp",
-      "repoUrl": "https://github.com/kurtstanleydev/Matter"
-    },
-    {
       "id": "antigravity-context-tracker",
+      "featured": false,
       "year": "2026",
       "category": "Developer Tools",
       "title": "Antigravity Context Tracker — VS Code Extension & CLI",
@@ -263,7 +325,7 @@
         "Smart Hybrid Compaction with turn-aware windowing, semantic tool observation stubbing, atomic writes, and .bak_<timestamp> backup restore",
         "Dual-mode v0.7.0 distribution packaged as a VS Code VSIX extension alongside the 9-command ag-context CLI (status, inspect, compact, undo, watch)"
       ],
-      "index": "05",
+      "index": "07",
       "previewType": "cli",
       "imageUrl": "/projects/antigravity-context-tracker.webp",
       "gallery": [

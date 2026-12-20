@@ -27,6 +27,7 @@
     "src/data/portfolioSchema.ts",
     "src/components/projects/architectureSpecs.ts",
     "src/components/projects/architectureSpecsExtended.ts",
+    "src/components/projects/architectureSpecsFeatured.ts",
     "src/utils/chat/chatResumeFacts.ts",
     "src/utils/chat/chatStreamSanitizer.ts",
     "src/utils/url.ts"
