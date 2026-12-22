@@ -108,6 +108,31 @@
       ],
       "index": "02",
       "previewType": "dashboard",
+      "imageUrl": "/projects/it-ojt.webp",
+      "mobileImageUrl": "/projects/it-ojt-mobile.webp",
+      "gallery": [
+        {
+          "label": "Workspace Gate",
+          "src": "/projects/it-ojt.webp",
+          "caption": "Private IT OJT Documentation portal featuring Google OAuth and email sign-in backed by Supabase ES256 JWKS and invite verification.",
+          "mobileSrc": "/projects/it-ojt-mobile.webp"
+        },
+        {
+          "label": "3D Campus",
+          "src": "/projects/it-ojt-campus.webp",
+          "caption": "Lazy-loaded Three.js 0.187 multiplayer 3D campus (/world) with silent GPU tiering and real-time teammate presence."
+        },
+        {
+          "label": "Campus Arena",
+          "src": "/projects/it-ojt-world-hoops.webp",
+          "caption": "Interactive 3D basketball arena inside the OJT campus world with live scoreboard HUD, stamina bar, and camera controls."
+        },
+        {
+          "label": "OJT Grand Prix",
+          "src": "/projects/it-ojt-world-kart.webp",
+          "caption": "Three.js kart racing circuit mini-game featuring a live track minimap, lap timer, speedometer, and nitro boost HUD."
+        }
+      ],
       "liveUrl": "https://it-ojt.vercel.app/",
       "repoUrl": "https://github.com/kurtstanleydev/it-ojt"
     },
@@ -232,6 +257,24 @@
       ],
       "index": "05",
       "previewType": "workflow",
+      "imageUrl": "/projects/aether-browser.webp",
+      "gallery": [
+        {
+          "label": "Startpage",
+          "src": "/projects/aether-browser.webp",
+          "caption": "Svelte 5 glass browser shell with custom tab strip, Omnibox, Network Shield badge, live RAM indicator, bookmarks bar, and Favorites speed dial."
+        },
+        {
+          "label": "Network Shield",
+          "src": "/projects/aether-browser-shield.webp",
+          "caption": "Native Rust Network Shield (EasyList / uBlock engine) displaying per-tab and lifetime blocked tracker counters with blocked domain logs."
+        },
+        {
+          "label": "Spotlight",
+          "src": "/projects/aether-browser-palette.webp",
+          "caption": "Ctrl+K Aether Spotlight command palette for one-click recursive RAM compaction, tab switching, and SQLite bookmark search."
+        }
+      ],
       "repoUrl": "https://github.com/kurtstanleydev/aether-browser"
     },
     {
