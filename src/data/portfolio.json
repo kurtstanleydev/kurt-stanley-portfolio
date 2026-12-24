@@ -118,19 +118,29 @@
           "mobileSrc": "/projects/it-ojt-mobile.webp"
         },
         {
-          "label": "3D Campus",
-          "src": "/projects/it-ojt-campus.webp",
-          "caption": "Lazy-loaded Three.js 0.187 multiplayer 3D campus (/world) with silent GPU tiering and real-time teammate presence."
+          "label": "Town Plaza",
+          "src": "/projects/it-ojt-plaza.webp",
+          "caption": "Lazy-loaded Three.js 0.187 multiplayer 3D campus plaza (/world) with fountain courtyard, fiesta banderitas, street traffic, and live teammate presence."
         },
         {
-          "label": "Campus Arena",
-          "src": "/projects/it-ojt-world-hoops.webp",
-          "caption": "Interactive 3D basketball arena inside the OJT campus world with live scoreboard HUD, stamina bar, and camera controls."
+          "label": "Campus Landmark",
+          "src": "/projects/it-ojt-jabili.webp",
+          "caption": "Interactive 3D Jabili Drive-Thru social hangout district with custom low-poly props, NPCs, and seamless world exploration."
         },
         {
-          "label": "OJT Grand Prix",
+          "label": "Badminton Open",
+          "src": "/projects/it-ojt-badminton.webp",
+          "caption": "OJT BWF Open 3D badminton arena featuring live match scoreboard, rally counter, stamina/power gauges, and spike/bubble-guard skills."
+        },
+        {
+          "label": "BGC Night GP",
           "src": "/projects/it-ojt-world-kart.webp",
-          "caption": "Three.js kart racing circuit mini-game featuring a live track minimap, lap timer, speedometer, and nitro boost HUD."
+          "caption": "Neon BGC Karting Grand Prix circuit with 14 mechanically unique superpower karts, nitro boost, live track minimap, and speedometer HUD."
+        },
+        {
+          "label": "Full-Court Hoops",
+          "src": "/projects/it-ojt-world-hoops.webp",
+          "caption": "OJT Campus Arena full-court 3D basketball mini-game with live BLU/RED scoreboard, shot clock, stamina bar, and pass/drive/shoot controls."
         }
       ],
       "liveUrl": "https://it-ojt.vercel.app/",
@@ -268,6 +278,21 @@
           "label": "Network Shield",
           "src": "/projects/aether-browser-shield.webp",
           "caption": "Native Rust Network Shield (EasyList / uBlock engine) displaying per-tab and lifetime blocked tracker counters with blocked domain logs."
+        },
+        {
+          "label": "RAM Compactor",
+          "src": "/projects/aether-browser-memory.webp",
+          "caption": "Live Memory Optimizer popover tracking app working set, LRU RAM saved, and system memory with one-click recursive Win32 working-set trimming."
+        },
+        {
+          "label": "Downloads",
+          "src": "/projects/aether-browser-downloads.webp",
+          "caption": "Streaming Rust reqwest/rustls download manager popover with direct URL fetcher, SVG progress rings, and local Downloads folder integration."
+        },
+        {
+          "label": "Accounts & Import",
+          "src": "/projects/aether-browser-accounts.webp",
+          "caption": "SQLite-backed Accounts & Data Import modal supporting Google sign-in and one-click bookmark/history migration from Chrome, Edge, or Brave."
         },
         {
           "label": "Spotlight",
