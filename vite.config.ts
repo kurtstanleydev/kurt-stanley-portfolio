@@ -647,6 +647,11 @@ export default defineConfig(({ mode }) => {
       githubDevPlugin(env),
       chatDevPlugin(env),
     ],
+    server: {
+      watch: {
+        ignored: ['**/dist/**'],
+      },
+    },
     optimizeDeps: {
       include: ['react', 'react-dom/client', 'lucide-react'],
     },
