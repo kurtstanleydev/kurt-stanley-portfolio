@@ -1,0 +1,380 @@
+import {
+  clamp01,
+  easeInOutCubic,
+  easeOutCubic,
+  lerp,
+  mat4LookAt,
+  mat4Multiply,
+  mat4Perspective,
+  sampleCameraTrack,
+  smoothstep,
+  type CameraKeyframe,
+} from './introMath';
+import { buildEnclosureFrame, buildExtrudedWordmark } from './introFont3D';
+import {
+  buildCinemaDustMotes,
+  buildCurvedPageGrid,
+  buildFloatingPanels,
+} from './introFlipbook3D';
+import { createIntroMediaPool } from './introMedia';
+import { createBloomFbo, createScenePrograms } from './introPipeline3D';
+import type { IntroFrame } from './introReel';
+
+export const MARVEL_TOTAL_MS = 11200;
+export const MARVEL_LOCKUP_MS = 8650;
+export const MARVEL_EXIT_MS = 10250;
+
+export interface Marvel3DController {
+  stop: () => void;
+}
+
+export function startMarvel3DScene(
+  canvas: HTMLCanvasElement,
+  wordmarkText: string,
+  frames: IntroFrame[],
+  isLight: boolean,
+  onActChange?: (act: 'flipbook' | 'flythrough' | 'lockup' | 'exit') => void
+): Marvel3DController {
+  const gl = canvas.getContext('webgl', {
+    alpha: false,
+    antialias: true,
+    depth: true,
+    stencil: false,
+    powerPreference: 'high-performance',
+  });
+
+  if (!gl || gl.isContextLost()) {
+    return { stop: () => {} };
+  }
+
+  const progs = createScenePrograms(gl);
+  if (!progs) return { stop: () => {} };
+
+  const makeBuf = (data: Float32Array): WebGLBuffer => {
+    const b = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return b;
+  };
+
+  const quadBuf = makeBuf(new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]));
+  const unitUvBuf = makeBuf(new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]));
+  const pageMesh = buildCurvedPageGrid(26, 10);
+  const pageBuf = makeBuf(pageMesh.vertices);
+  const wordMesh = buildExtrudedWordmark(wordmarkText);
+  const wordBuf = makeBuf(wordMesh.vertices);
+  const frameMesh = buildEnclosureFrame(wordMesh.width, wordMesh.height);
+  const frameBuf = makeBuf(frameMesh.vertices);
+  const dustMesh = buildCinemaDustMotes(190);
+  const dustBuf = makeBuf(dustMesh.data);
+
+  const mediaPool = createIntroMediaPool(gl, frames, isLight);
+  const textures = mediaPool.textures;
+  const floatingPanels = buildFloatingPanels(wordMesh.width, textures.length);
+  const bloomFbo = createBloomFbo(gl);
+
+  let dpr = 1;
+  let width = 1280;
+  let height = 800;
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = Math.max(1, window.innerWidth);
+    height = Math.max(1, window.innerHeight);
+    const pw = Math.floor(width * dpr);
+    const ph = Math.floor(height * dpr);
+    canvas.width = pw;
+    canvas.height = ph;
+    bloomFbo.resize(pw, ph);
+    gl.viewport(0, 0, pw, ph);
+  };
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+
+  const halfW = wordMesh.width * 0.5;
+  const flipCamKeys: CameraKeyframe[] = [
+    { t: 0.0, eye: [3.2, -3.5, 4.3], target: [0.8, -0.1, 0.2], fov: 46 },
+    { t: 1.4, eye: [1.4, -2.4, 4.8], target: [0.25, 0.0, 0.3], fov: 45 },
+    { t: 2.85, eye: [-0.2, -1.25, 3.2], target: [0.1, 0.1, 0.4], fov: 48 },
+  ];
+
+  const buildLetterCamKeys = (aspect: number): CameraKeyframe[] => {
+    const targetHalfWidth = frameMesh.width * 0.58;
+    const fovRad = (40 * Math.PI) / 180;
+    const tanHalfW = Math.tan(fovRad * 0.5) * Math.max(0.55, aspect);
+    const finalZ = Math.max(11.5, targetHalfWidth / tanHalfW);
+
+    return [
+      { t: 2.65, eye: [-halfW - 0.7, -1.35, 2.75], target: [-halfW * 0.38, 0.22, 0.0], fov: 53 },
+      { t: 4.25, eye: [-halfW * 0.25, 1.48, 2.95], target: [halfW * 0.26, -0.16, 0.0], fov: 50 },
+      { t: 5.85, eye: [halfW * 0.50, -1.32, 3.05], target: [halfW * 0.85, 0.16, 0.0], fov: 49 },
+      { t: 7.25, eye: [halfW * 1.02, 1.38, 6.4], target: [halfW * 0.20, -0.1, 0.0], fov: 45 },
+      { t: 8.95, eye: [0.0, -0.35, finalZ], target: [0.0, -0.35, 0.0], fov: 40 },
+      { t: 10.25, eye: [0.0, -0.35, finalZ * 0.985], target: [0.0, -0.35, 0.0], fov: 40 },
+      { t: 11.2, eye: [0.0, -0.35, finalZ * 0.86], target: [0.0, -0.35, 0.0], fov: 40 },
+    ];
+  };
+
+  let disposed = false;
+  let rafId = 0;
+  let lastAct: 'flipbook' | 'flythrough' | 'lockup' | 'exit' = 'flipbook';
+  const start = performance.now();
+
+  const drawExtruded = (
+    buf: WebGLBuffer,
+    count: number,
+    vp: Float32Array,
+    camPos: [number, number, number],
+    texIndices: [number, number, number, number],
+    solidMix: number,
+    alpha: number,
+    sweepX: number,
+    timeSec: number,
+    isFrame: boolean,
+    scale: number
+  ) => {
+    const loc = progs.letterLoc;
+    gl.useProgram(progs.letter);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    const stride = 10 * 4;
+    gl.enableVertexAttribArray(loc.pos);
+    gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(loc.normal);
+    gl.vertexAttribPointer(loc.normal, 3, gl.FLOAT, false, stride, 3 * 4);
+    gl.enableVertexAttribArray(loc.uv);
+    gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, stride, 6 * 4);
+    gl.enableVertexAttribArray(loc.face);
+    gl.vertexAttribPointer(loc.face, 1, gl.FLOAT, false, stride, 8 * 4);
+    gl.enableVertexAttribArray(loc.letter);
+    gl.vertexAttribPointer(loc.letter, 1, gl.FLOAT, false, stride, 9 * 4);
+
+    const units = [gl.TEXTURE0, gl.TEXTURE1, gl.TEXTURE2, gl.TEXTURE3];
+    const texLocs = [loc.tex0, loc.tex1, loc.tex2, loc.tex3];
+    for (let u = 0; u < 4; u++) {
+      gl.activeTexture(units[u]);
+      gl.bindTexture(gl.TEXTURE_2D, textures[texIndices[u] % textures.length]);
+      gl.uniform1i(texLocs[u], u);
+    }
+
+    gl.uniformMatrix4fv(loc.vp, false, vp);
+    gl.uniform1f(loc.scale, scale);
+    gl.uniform1f(loc.solidMix, solidMix);
+    gl.uniform1f(loc.alpha, alpha);
+    gl.uniform3f(loc.camPos, camPos[0], camPos[1], camPos[2]);
+    gl.uniform1f(loc.sweepX, sweepX);
+    gl.uniform1f(loc.time, timeSec);
+    gl.uniform1f(loc.light, isLight ? 1.0 : 0.0);
+    gl.uniform1f(loc.isFrame, isFrame ? 1.0 : 0.0);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+  };
+
+  const render = (now: number) => {
+    if (disposed || gl.isContextLost()) return;
+    const elapsedMs = now - start;
+    const t = elapsedMs * 0.001;
+    const aspect = width / Math.max(1, height);
+
+    mediaPool.updateVideos();
+
+    const nextAct: 'flipbook' | 'flythrough' | 'lockup' | 'exit' =
+      elapsedMs >= MARVEL_EXIT_MS
+        ? 'exit'
+        : elapsedMs >= MARVEL_LOCKUP_MS
+          ? 'lockup'
+          : elapsedMs >= 2650
+            ? 'flythrough'
+            : 'flipbook';
+
+    if (nextAct !== lastAct) {
+      lastAct = nextAct;
+      onActChange?.(nextAct);
+    }
+
+    // PASS 1: Render 3D scene into offscreen FBO (or screen fallback)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFbo.ready() ? bloomFbo.fbo : null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(isLight ? 0.988 : 0.024, isLight ? 0.988 : 0.024, isLight ? 0.984 : 0.031, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // 1. Volumetric theater backdrop
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.useProgram(progs.bg);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(progs.bgLoc.pos);
+    gl.vertexAttribPointer(progs.bgLoc.pos, 2, gl.FLOAT, false, 0, 0);
+    const climax = smoothstep(7.4, 9.0, t) * (1 - smoothstep(10.0, 10.6, t));
+    gl.uniform2f(progs.bgLoc.res, canvas.width, canvas.height);
+    gl.uniform1f(progs.bgLoc.time, t);
+    gl.uniform1f(progs.bgLoc.climax, climax);
+    gl.uniform1f(progs.bgLoc.light, isLight ? 1.0 : 0.0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // 2. Act I: True 3D Curved Flipbook
+    const flipAlpha = 1 - smoothstep(2.55, 2.95, t);
+    if (flipAlpha > 0.01) {
+      const fCam = sampleCameraTrack(flipCamKeys, t);
+      const vp = mat4Multiply(
+        mat4Perspective((fCam.fov * Math.PI) / 180, aspect, 0.1, 80),
+        mat4LookAt(fCam.eye, fCam.target, [0, 1, 0])
+      );
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(progs.page);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pageBuf);
+      gl.enableVertexAttribArray(progs.pageLoc.uv);
+      gl.vertexAttribPointer(progs.pageLoc.uv, 2, gl.FLOAT, false, 0, 0);
+      gl.uniformMatrix4fv(progs.pageLoc.vp, false, vp);
+      gl.uniform1f(progs.pageLoc.pageW, 4.4);
+      gl.uniform1f(progs.pageLoc.pageH, 2.9);
+      gl.uniform1f(progs.pageLoc.alpha, flipAlpha);
+      gl.uniform1f(progs.pageLoc.light, isLight ? 1.0 : 0.0);
+
+      const pageProgress = t * 2.6 + t * t * 1.45;
+      const baseIdx = Math.floor(pageProgress);
+
+      const drawPage = (texIdx: number, flipAmt: number, zBase: number, isBase: boolean) => {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, textures[((texIdx % textures.length) + textures.length) % textures.length]);
+        gl.uniform1i(progs.pageLoc.tex, 0);
+        gl.uniform1f(progs.pageLoc.flip, flipAmt);
+        gl.uniform1f(progs.pageLoc.zBase, zBase);
+        gl.uniform1f(progs.pageLoc.isBase, isBase ? 1.0 : 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, pageMesh.vertexCount);
+      };
+
+      drawPage(baseIdx + 1, 0.0, -0.08, true);
+      if (baseIdx > 0) drawPage(baseIdx - 1, 1.0, -0.08, true);
+      for (let k = 0; k < 3; k++) {
+        const local = clamp01(pageProgress - (baseIdx - k));
+        if (local > 0.001 && local < 0.999) {
+          drawPage(baseIdx - k, easeInOutCubic(local), k * 0.03, false);
+        }
+      }
+    }
+
+    // 3. Act II -> III -> IV: Curved 3D Extruded Letters + Frame + Floating Panels + Dust
+    const letterAlpha = smoothstep(2.58, 2.98, t) * (1 - smoothstep(9.95, 10.28, t));
+    if (letterAlpha > 0.01) {
+      const lCam = sampleCameraTrack(buildLetterCamKeys(aspect), t);
+      const vp = mat4Multiply(
+        mat4Perspective((lCam.fov * Math.PI) / 180, aspect, 0.1, 120),
+        mat4LookAt(lCam.eye, lCam.target, [0, 1, 0])
+      );
+
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+      const baseShift = Math.floor(Math.max(0, (t - 2.6) * 1.45));
+      const texIndices: [number, number, number, number] = [
+        baseShift,
+        baseShift + 1,
+        baseShift + 2,
+        baseShift + 3,
+      ];
+
+      const solidMix = easeOutCubic(smoothstep(7.35, 8.85, t));
+      const sweepX =
+        t < 8.1
+          ? Math.sin(t * 1.15) * halfW * 0.92
+          : lerp(-halfW * 1.48, halfW * 1.48, easeInOutCubic(smoothstep(8.2, 10.0, t)));
+
+      drawExtruded(wordBuf, wordMesh.vertexCount, vp, lCam.eye, texIndices, solidMix, letterAlpha, sweepX, t, false, 1.0);
+
+      const frameAlpha = smoothstep(7.75, 8.75, t) * (1 - smoothstep(9.95, 10.28, t));
+      if (frameAlpha > 0.01) {
+        const frameScale = lerp(1.12, 1.0, easeOutCubic(smoothstep(7.75, 8.85, t)));
+        drawExtruded(frameBuf, frameMesh.vertexCount, vp, lCam.eye, texIndices, 1, frameAlpha, sweepX, t, true, frameScale);
+      }
+
+      const panelAlpha = smoothstep(2.75, 3.3, t) * (1 - smoothstep(6.9, 7.85, t));
+      if (panelAlpha > 0.01) {
+        gl.depthMask(false);
+        gl.useProgram(progs.panel);
+        gl.bindBuffer(gl.ARRAY_BUFFER, unitUvBuf);
+        gl.enableVertexAttribArray(progs.panelLoc.uv);
+        gl.vertexAttribPointer(progs.panelLoc.uv, 2, gl.FLOAT, false, 0, 0);
+        gl.uniformMatrix4fv(progs.panelLoc.vp, false, vp);
+        gl.uniform1f(progs.panelLoc.alpha, panelAlpha * 0.55);
+
+        for (const p of floatingPanels) {
+          const dy = Math.sin(t * 0.8 + p.driftPhase) * 0.14;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, textures[p.texIdx % textures.length]);
+          gl.uniform1i(progs.panelLoc.tex, 0);
+          gl.uniform3f(progs.panelLoc.center, p.cx, p.cy + dy, p.cz);
+          gl.uniform2f(progs.panelLoc.size, p.w, p.h);
+          gl.uniform2f(progs.panelLoc.rot, p.rotY, p.rotX);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        }
+        gl.depthMask(true);
+      }
+
+      gl.depthMask(false);
+      gl.useProgram(progs.dust);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
+      const dStride = 5 * 4;
+      gl.enableVertexAttribArray(progs.dustLoc.pos);
+      gl.vertexAttribPointer(progs.dustLoc.pos, 3, gl.FLOAT, false, dStride, 0);
+      gl.enableVertexAttribArray(progs.dustLoc.size);
+      gl.vertexAttribPointer(progs.dustLoc.size, 1, gl.FLOAT, false, dStride, 3 * 4);
+      gl.enableVertexAttribArray(progs.dustLoc.phase);
+      gl.vertexAttribPointer(progs.dustLoc.phase, 1, gl.FLOAT, false, dStride, 4 * 4);
+      gl.uniformMatrix4fv(progs.dustLoc.vp, false, vp);
+      gl.uniform1f(progs.dustLoc.time, t);
+      gl.uniform1f(progs.dustLoc.dpr, dpr);
+      gl.uniform1f(progs.dustLoc.fade, letterAlpha);
+      gl.uniform1f(progs.dustLoc.light, isLight ? 1.0 : 0.0);
+      gl.drawArrays(gl.POINTS, 0, dustMesh.count);
+      gl.depthMask(true);
+    }
+
+    // PASS 2: Cinema Optical Bloom, Anamorphic Streak & Filmic Composite
+    if (bloomFbo.ready()) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.useProgram(progs.post);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.enableVertexAttribArray(progs.postLoc.pos);
+      gl.vertexAttribPointer(progs.postLoc.pos, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, bloomFbo.tex);
+      gl.uniform1i(progs.postLoc.scene, 0);
+      gl.uniform2f(progs.postLoc.texel, 1 / canvas.width, 1 / canvas.height);
+      gl.uniform1f(progs.postLoc.time, t);
+      gl.uniform1f(progs.postLoc.bloom, 0.85 + climax * 0.75);
+      gl.uniform1f(progs.postLoc.light, isLight ? 1.0 : 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    if (elapsedMs < MARVEL_TOTAL_MS) {
+      rafId = window.requestAnimationFrame(render);
+    }
+  };
+
+  rafId = window.requestAnimationFrame(render);
+
+  return {
+    stop: () => {
+      disposed = true;
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      mediaPool.dispose();
+      bloomFbo.dispose();
+      progs.dispose();
+      if (!gl.isContextLost()) {
+        gl.deleteBuffer(quadBuf);
+        gl.deleteBuffer(unitUvBuf);
+        gl.deleteBuffer(pageBuf);
+        gl.deleteBuffer(wordBuf);
+        gl.deleteBuffer(frameBuf);
+        gl.deleteBuffer(dustBuf);
+      }
+    },
+  };
+}
