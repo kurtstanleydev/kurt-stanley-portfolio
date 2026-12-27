@@ -27,6 +27,7 @@ export interface ScenePrograms {
     time: WebGLUniformLocation | null;
     climax: WebGLUniformLocation | null;
     light: WebGLUniformLocation | null;
+    mobile: WebGLUniformLocation | null;
   };
   pageLoc: {
     uv: number;
@@ -112,6 +113,7 @@ export function createScenePrograms(gl: WebGLRenderingContext): ScenePrograms | 
       time: gl.getUniformLocation(bg, 'u_time'),
       climax: gl.getUniformLocation(bg, 'u_climax'),
       light: gl.getUniformLocation(bg, 'u_light'),
+      mobile: gl.getUniformLocation(bg, 'u_mobile'),
     },
     pageLoc: {
       uv: gl.getAttribLocation(page, 'a_uv'),

@@ -101,9 +101,9 @@ export function CinematicIntro({
       </div>
 
       <div className="marvel3d-hud marvel3d-hud--bottom" aria-hidden="true">
-        <span>{focusSummary.toUpperCase()}</span>
+        <span className="marvel3d-hud-stack">{focusSummary.toUpperCase()}</span>
         {audioBlocked && act !== 'exit' && (
-          <span className="marvel3d-audio-cue">CLICK ANYWHERE FOR SOUND</span>
+          <span className="marvel3d-audio-cue">TAP FOR SOUND</span>
         )}
         <span>2026 EDITION</span>
       </div>

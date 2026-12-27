@@ -78,23 +78,41 @@
 
 .marvel3d-hud {
   position: absolute;
-  left: clamp(1rem, 3.2vw, 2.5rem);
-  right: clamp(1rem, 3.2vw, 2.5rem);
+  left: max(clamp(0.85rem, 3.2vw, 2.5rem), env(safe-area-inset-left));
+  right: max(clamp(0.85rem, 3.2vw, 2.5rem), env(safe-area-inset-right));
   z-index: 6;
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.75rem;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
+  font-size: clamp(0.5625rem, 1.5vw, 0.6875rem);
+  letter-spacing: 0.14em;
   color: var(--m3-muted);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   transition: opacity 0.32s ease-out;
 }
 
-.marvel3d-hud--top { top: clamp(1rem, 2.6vw, 2rem); }
-.marvel3d-hud--bottom { bottom: clamp(1rem, 2.6vw, 2rem); }
+.marvel3d-hud--top {
+  top: max(clamp(0.9rem, 2.6vw, 2rem), env(safe-area-inset-top));
+}
+
+.marvel3d-hud--bottom {
+  bottom: max(clamp(0.9rem, 2.6vw, 2rem), env(safe-area-inset-bottom));
+}
+
+.marvel3d-hud-stack {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .marvel3d-hud-stack {
+    display: none;
+  }
+}
 
 .marvel3d-audio-cue {
   color: var(--m3-ink);
@@ -120,14 +138,21 @@
   z-index: 5;
   display: flex;
   justify-content: center;
+  padding: 0 1rem;
   pointer-events: none;
 }
 
+@media (orientation: portrait) {
+  .marvel3d-studios-wrap {
+    top: 58%;
+  }
+}
+
 .marvel3d-studios-bar {
-  width: min(680px, 84vw);
+  width: min(680px, 88vw);
   display: flex;
   align-items: center;
-  gap: clamp(0.75rem, 2vw, 1.5rem);
+  gap: clamp(0.6rem, 2vw, 1.5rem);
   opacity: 0;
   transform: translate3d(0, 16px, 0);
   transition:
@@ -160,10 +185,10 @@
 
 .marvel3d-studios-label {
   font-family: var(--font-mono);
-  font-size: clamp(0.6875rem, 1.3vw, 0.9rem);
+  font-size: clamp(0.625rem, 2.2vw, 0.9rem);
   font-weight: 500;
-  letter-spacing: 0.38em;
-  padding-left: 0.38em;
+  letter-spacing: clamp(0.18em, 0.8vw, 0.38em);
+  padding-left: clamp(0.18em, 0.8vw, 0.38em);
   color: var(--m3-ink);
   white-space: nowrap;
 }

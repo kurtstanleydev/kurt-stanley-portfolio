@@ -35,12 +35,16 @@ export function startMarvel3DScene(
   isLight: boolean,
   onActChange?: (act: 'flipbook' | 'flythrough' | 'lockup' | 'exit') => void
 ): Marvel3DController {
+  const isMobile =
+    Math.min(window.innerWidth, window.innerHeight) < 640 ||
+    Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
   const gl = canvas.getContext('webgl', {
     alpha: false,
-    antialias: true,
+    antialias: !isMobile,
     depth: true,
     stencil: false,
-    powerPreference: 'high-performance',
+    powerPreference: isMobile ? 'default' : 'high-performance',
   });
 
   if (!gl || gl.isContextLost()) {
@@ -59,61 +63,75 @@ export function startMarvel3DScene(
 
   const quadBuf = makeBuf(new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]));
   const unitUvBuf = makeBuf(new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]));
-  const pageMesh = buildCurvedPageGrid(26, 10);
+  const pageMesh = buildCurvedPageGrid(isMobile ? 16 : 26, isMobile ? 6 : 10);
   const pageBuf = makeBuf(pageMesh.vertices);
   const wordMesh = buildExtrudedWordmark(wordmarkText);
   const wordBuf = makeBuf(wordMesh.vertices);
   const frameMesh = buildEnclosureFrame(wordMesh.width, wordMesh.height);
   const frameBuf = makeBuf(frameMesh.vertices);
-  const dustMesh = buildCinemaDustMotes(190);
+  const dustMesh = buildCinemaDustMotes(isMobile ? 75 : 190);
   const dustBuf = makeBuf(dustMesh.data);
 
-  const mediaPool = createIntroMediaPool(gl, frames, isLight);
+  const mediaPool = createIntroMediaPool(gl, frames, isLight, isMobile);
   const textures = mediaPool.textures;
-  const floatingPanels = buildFloatingPanels(wordMesh.width, textures.length);
-  const bloomFbo = createBloomFbo(gl);
+  const allPanels = buildFloatingPanels(wordMesh.width, textures.length);
+  const floatingPanels = isMobile ? allPanels.filter((_, i) => i % 2 === 0) : allPanels;
+  // Skip expensive full-res 2-pass FBO bloom on mobile GPUs to hold steady 60fps
+  const bloomFbo = isMobile ? null : createBloomFbo(gl);
 
   let dpr = 1;
   let width = 1280;
   let height = 800;
 
+  const halfW = wordMesh.width * 0.5;
+  let cachedFlipKeys: CameraKeyframe[] = [];
+  let cachedLetterKeys: CameraKeyframe[] = [];
+
+  const updateCameraCaches = (aspect: number) => {
+    const portraitBoost = aspect < 0.85 ? Math.min(2.1, 0.92 / Math.max(0.4, aspect)) : 1;
+    const flipFov = aspect < 0.85 ? 52 : 46;
+    cachedFlipKeys = [
+      { t: 0.0, eye: [2.8 * portraitBoost * 0.72, -3.2 * portraitBoost * 0.85, 4.3 * portraitBoost], target: [0.55, -0.1, 0.2], fov: flipFov },
+      { t: 1.4, eye: [1.2 * portraitBoost * 0.75, -2.2 * portraitBoost * 0.85, 4.7 * portraitBoost], target: [0.2, 0.0, 0.3], fov: flipFov },
+      { t: 2.85, eye: [-0.15, -1.2 * portraitBoost * 0.85, 3.3 * portraitBoost], target: [0.05, 0.1, 0.4], fov: flipFov + 2 },
+    ];
+
+    const isPortrait = aspect < 0.85;
+    const lockFov = isPortrait ? 44 : 40;
+    const targetHalfWidth = frameMesh.width * (isPortrait ? 0.61 : 0.58);
+    const fovRad = (lockFov * Math.PI) / 180;
+    const tanHalfW = Math.tan(fovRad * 0.5) * Math.max(0.36, aspect);
+    const finalZ = Math.max(11.5, targetHalfWidth / tanHalfW);
+    const flyZ = isPortrait ? 5.2 : 2.85;
+    const flyFov = isPortrait ? 56 : 51;
+    const lockY = isPortrait ? -0.12 : -0.35;
+
+    cachedLetterKeys = [
+      { t: 2.65, eye: [-halfW - 0.5, -1.35, flyZ], target: [-halfW * 0.35, 0.2, 0.0], fov: flyFov + 2 },
+      { t: 4.25, eye: [-halfW * 0.22, 1.48, flyZ + 0.2], target: [halfW * 0.24, -0.14, 0.0], fov: flyFov },
+      { t: 5.85, eye: [halfW * 0.48, -1.32, flyZ + 0.3], target: [halfW * 0.82, 0.14, 0.0], fov: flyFov - 1 },
+      { t: 7.25, eye: [halfW * 0.98, 1.38, Math.max(6.4, finalZ * 0.46)], target: [halfW * 0.18, -0.08, 0.0], fov: lockFov + 5 },
+      { t: 8.95, eye: [0.0, lockY, finalZ], target: [0.0, lockY, 0.0], fov: lockFov },
+      { t: 10.25, eye: [0.0, lockY, finalZ * 0.985], target: [0.0, lockY, 0.0], fov: lockFov },
+      { t: 11.2, eye: [0.0, lockY, finalZ * 0.86], target: [0.0, lockY, 0.0], fov: lockFov },
+    ];
+  };
+
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = isMobile ? 1.25 : 2;
+    dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     width = Math.max(1, window.innerWidth);
     height = Math.max(1, window.innerHeight);
     const pw = Math.floor(width * dpr);
     const ph = Math.floor(height * dpr);
     canvas.width = pw;
     canvas.height = ph;
-    bloomFbo.resize(pw, ph);
+    bloomFbo?.resize(pw, ph);
     gl.viewport(0, 0, pw, ph);
+    updateCameraCaches(width / Math.max(1, height));
   };
   resize();
   window.addEventListener('resize', resize, { passive: true });
-
-  const halfW = wordMesh.width * 0.5;
-  const flipCamKeys: CameraKeyframe[] = [
-    { t: 0.0, eye: [3.2, -3.5, 4.3], target: [0.8, -0.1, 0.2], fov: 46 },
-    { t: 1.4, eye: [1.4, -2.4, 4.8], target: [0.25, 0.0, 0.3], fov: 45 },
-    { t: 2.85, eye: [-0.2, -1.25, 3.2], target: [0.1, 0.1, 0.4], fov: 48 },
-  ];
-
-  const buildLetterCamKeys = (aspect: number): CameraKeyframe[] => {
-    const targetHalfWidth = frameMesh.width * 0.58;
-    const fovRad = (40 * Math.PI) / 180;
-    const tanHalfW = Math.tan(fovRad * 0.5) * Math.max(0.55, aspect);
-    const finalZ = Math.max(11.5, targetHalfWidth / tanHalfW);
-
-    return [
-      { t: 2.65, eye: [-halfW - 0.7, -1.35, 2.75], target: [-halfW * 0.38, 0.22, 0.0], fov: 53 },
-      { t: 4.25, eye: [-halfW * 0.25, 1.48, 2.95], target: [halfW * 0.26, -0.16, 0.0], fov: 50 },
-      { t: 5.85, eye: [halfW * 0.50, -1.32, 3.05], target: [halfW * 0.85, 0.16, 0.0], fov: 49 },
-      { t: 7.25, eye: [halfW * 1.02, 1.38, 6.4], target: [halfW * 0.20, -0.1, 0.0], fov: 45 },
-      { t: 8.95, eye: [0.0, -0.35, finalZ], target: [0.0, -0.35, 0.0], fov: 40 },
-      { t: 10.25, eye: [0.0, -0.35, finalZ * 0.985], target: [0.0, -0.35, 0.0], fov: 40 },
-      { t: 11.2, eye: [0.0, -0.35, finalZ * 0.86], target: [0.0, -0.35, 0.0], fov: 40 },
-    ];
-  };
 
   let disposed = false;
   let rafId = 0;
@@ -190,8 +208,9 @@ export function startMarvel3DScene(
       onActChange?.(nextAct);
     }
 
-    // PASS 1: Render 3D scene into offscreen FBO (or screen fallback)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFbo.ready() ? bloomFbo.fbo : null);
+    // PASS 1: Render 3D scene into offscreen FBO (desktop) or direct screen (mobile)
+    const useFbo = Boolean(bloomFbo && bloomFbo.ready());
+    gl.bindFramebuffer(gl.FRAMEBUFFER, useFbo ? bloomFbo!.fbo : null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(isLight ? 0.988 : 0.024, isLight ? 0.988 : 0.024, isLight ? 0.984 : 0.031, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -208,12 +227,13 @@ export function startMarvel3DScene(
     gl.uniform1f(progs.bgLoc.time, t);
     gl.uniform1f(progs.bgLoc.climax, climax);
     gl.uniform1f(progs.bgLoc.light, isLight ? 1.0 : 0.0);
+    gl.uniform1f(progs.bgLoc.mobile, isMobile ? 1.0 : 0.0);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     // 2. Act I: True 3D Curved Flipbook
     const flipAlpha = 1 - smoothstep(2.55, 2.95, t);
     if (flipAlpha > 0.01) {
-      const fCam = sampleCameraTrack(flipCamKeys, t);
+      const fCam = sampleCameraTrack(cachedFlipKeys, t);
       const vp = mat4Multiply(
         mat4Perspective((fCam.fov * Math.PI) / 180, aspect, 0.1, 80),
         mat4LookAt(fCam.eye, fCam.target, [0, 1, 0])
@@ -258,7 +278,7 @@ export function startMarvel3DScene(
     // 3. Act II -> III -> IV: Curved 3D Extruded Letters + Frame + Floating Panels + Dust
     const letterAlpha = smoothstep(2.58, 2.98, t) * (1 - smoothstep(9.95, 10.28, t));
     if (letterAlpha > 0.01) {
-      const lCam = sampleCameraTrack(buildLetterCamKeys(aspect), t);
+      const lCam = sampleCameraTrack(cachedLetterKeys, t);
       const vp = mat4Multiply(
         mat4Perspective((lCam.fov * Math.PI) / 180, aspect, 0.1, 120),
         mat4LookAt(lCam.eye, lCam.target, [0, 1, 0])
@@ -332,8 +352,8 @@ export function startMarvel3DScene(
       gl.depthMask(true);
     }
 
-    // PASS 2: Cinema Optical Bloom, Anamorphic Streak & Filmic Composite
-    if (bloomFbo.ready()) {
+    // PASS 2: Cinema Optical Bloom, Anamorphic Streak & Filmic Composite (desktop)
+    if (useFbo && bloomFbo) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.disable(gl.DEPTH_TEST);
@@ -365,7 +385,7 @@ export function startMarvel3DScene(
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       mediaPool.dispose();
-      bloomFbo.dispose();
+      bloomFbo?.dispose();
       progs.dispose();
       if (!gl.isContextLost()) {
         gl.deleteBuffer(quadBuf);

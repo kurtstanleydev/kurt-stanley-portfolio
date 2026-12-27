@@ -8,12 +8,13 @@ void main() {
 `;
 
 export const BG_FS = `
-precision highp float;
+precision mediump float;
 varying vec2 v_uv;
 uniform vec2 u_res;
 uniform float u_time;
 uniform float u_climax;
 uniform float u_light;
+uniform float u_mobile;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -36,7 +37,10 @@ void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
   float t = u_time * 0.16;
 
-  float mist = noise(p * 2.1 + vec2(t, -t * 0.4)) * 0.55 + noise(p * 4.2 - vec2(t * 0.5, t)) * 0.3;
+  float mist = noise(p * 2.1 + vec2(t, -t * 0.4)) * 0.55;
+  if (u_mobile < 0.5) {
+    mist += noise(p * 4.2 - vec2(t * 0.5, t)) * 0.3;
+  }
   float beamA = exp(-abs(p.x * 0.62 - p.y * 0.88 - sin(t * 1.1) * 0.18) * 4.4) * (0.14 + u_climax * 0.28);
   float beamB = exp(-abs(p.x * 0.55 + p.y * 0.82 + cos(t * 0.8) * 0.22) * 5.2) * (0.11 + u_climax * 0.24);
   float horizon = exp(-abs(p.y) * 18.0) * (0.09 + u_climax * 0.42);
@@ -98,7 +102,7 @@ void main() {
 `;
 
 export const PAGE_FS = `
-precision highp float;
+precision mediump float;
 varying vec2 v_uv;
 varying vec3 v_normal;
 varying float v_curlShadow;
@@ -168,7 +172,7 @@ void main() {
 `;
 
 export const LETTER_FS = `
-precision highp float;
+precision mediump float;
 varying vec3 v_worldPos;
 varying vec3 v_normal;
 varying vec2 v_uv;
@@ -274,7 +278,7 @@ void main() {
 `;
 
 export const PANEL_FS = `
-precision highp float;
+precision mediump float;
 varying vec2 v_uv;
 uniform sampler2D u_tex;
 uniform float u_alpha;

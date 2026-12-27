@@ -177,8 +177,11 @@ export function startIntroAudio(
   comp.threshold.setValueAtTime(-14, ctx.currentTime);
   comp.ratio.setValueAtTime(4, ctx.currentTime);
 
+  const isMobile =
+    Math.min(window.innerWidth, window.innerHeight) < 640 ||
+    Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   const reverb = ctx.createConvolver();
-  reverb.buffer = createHallImpulse(ctx);
+  reverb.buffer = createHallImpulse(ctx, isMobile ? 1.05 : 2.1, isMobile ? 3.2 : 2.6);
   const wetGain = ctx.createGain();
   wetGain.gain.setValueAtTime(0.36, ctx.currentTime);
   const dryGain = ctx.createGain();

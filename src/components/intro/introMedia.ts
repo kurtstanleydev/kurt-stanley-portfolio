@@ -14,23 +14,52 @@ interface VideoEntry {
 }
 
 /**
- * Loads all real project `.webp` screenshots immediately into WebGL textures and
- * upgrades slots that have `.mp4` walkthroughs into live moving `<video>` textures.
+ * Downscales large screenshots to 512x320 on mobile to slash GPU VRAM (~85% smaller)
+ * and eliminate texture-cache thrashing on tile-based mobile GPUs.
  */
+function uploadImageTexture(
+  gl: WebGLRenderingContext,
+  tex: WebGLTexture,
+  img: HTMLImageElement,
+  downscaleForMobile: boolean
+) {
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  if (downscaleForMobile && img.naturalWidth > 512) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 320;
+    const ctx2d = c.getContext('2d');
+    if (ctx2d) {
+      ctx2d.drawImage(img, 0, 0, 512, 320);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    }
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  }
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
 export function createIntroMediaPool(
   gl: WebGLRenderingContext,
   frames: IntroFrame[],
-  isLight: boolean
+  isLight: boolean,
+  isMobile = false
 ): IntroMediaPool {
   const textures: WebGLTexture[] = [];
   const images: HTMLImageElement[] = [];
   const videos: VideoEntry[] = [];
   let disposed = false;
 
-  const list =
+  const baseList =
     frames.length > 0
       ? frames
       : [{ id: 'f0', code: '01', title: 'KST', category: 'WORK', src: '' }];
+  const list = isMobile ? baseList.slice(0, 6) : baseList;
 
   for (const frame of list) {
     const tex = createPlaceholderTexture(gl, !isLight);
@@ -42,18 +71,13 @@ export function createIntroMediaPool(
       img.decoding = 'async';
       img.onload = () => {
         if (disposed || gl.isContextLost()) return;
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        uploadImageTexture(gl, tex, img, isMobile);
       };
       img.src = frame.src;
       images.push(img);
     }
 
-    if (frame.videoSrc) {
+    if (!isMobile && frame.videoSrc) {
       const video = document.createElement('video');
       video.muted = true;
       video.loop = true;
@@ -72,7 +96,7 @@ export function createIntroMediaPool(
   return {
     textures,
     updateVideos: () => {
-      if (disposed || gl.isContextLost()) return;
+      if (disposed || videos.length === 0 || gl.isContextLost()) return;
       for (const entry of videos) {
         const v = entry.video;
         if (v.readyState >= 2 && !v.paused && v.currentTime !== entry.lastTime) {
