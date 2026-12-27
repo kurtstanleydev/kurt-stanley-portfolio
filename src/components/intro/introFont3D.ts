@@ -289,20 +289,45 @@ function extrudeLoopEdges(
   letterIdx: number
 ) {
   const n = loop.length;
+  // Precompute per-edge outward normals and mitered outer corner vertices (watertight, zero corner cracks)
+  const edgeNormals: Pt2[] = new Array(n);
   for (let i = 0; i < n; i++) {
     const a = loop[i];
     const b = loop[(i + 1) % n];
     const ex = b[0] - a[0];
     const ey = b[1] - a[1];
     const len = Math.hypot(ex, ey) || 1;
-    const nx = ey / len;
-    const ny = -ex / len;
+    edgeNormals[i] = [ey / len, -ex / len];
+  }
+
+  const miteredOut: Pt2[] = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const nPrev = edgeNormals[(i - 1 + n) % n];
+    const nNext = edgeNormals[i];
+    const mx = nPrev[0] + nNext[0];
+    const my = nPrev[1] + nNext[1];
+    const mLen = Math.hypot(mx, my);
+    if (mLen > 0.001) {
+      const ux = mx / mLen;
+      const uy = my / mLen;
+      const dot = Math.max(0.45, ux * nNext[0] + uy * nNext[1]);
+      const dist = Math.min(bevelOutset * 1.8, bevelOutset / dot);
+      miteredOut[i] = [loop[i][0] + ux * dist, loop[i][1] + uy * dist];
+    } else {
+      miteredOut[i] = [loop[i][0] + nNext[0] * bevelOutset, loop[i][1] + nNext[1] * bevelOutset];
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    const next = (i + 1) % n;
+    const a = loop[i];
+    const b = loop[next];
+    const aOut = miteredOut[i];
+    const bOut = miteredOut[next];
+    const [nx, ny] = edgeNormals[i];
 
     const bLen = Math.hypot(nx, ny, 0.84);
     const nBevel: [number, number, number] = [nx / bLen, ny / bLen, 0.84 / bLen];
-
-    const aOut: Pt2 = [a[0] + nx * bevelOutset, a[1] + ny * bevelOutset];
-    const bOut: Pt2 = [b[0] + nx * bevelOutset, b[1] + ny * bevelOutset];
 
     const bv0: [number, number, number] = [a[0], a[1], zFront];
     const bv1: [number, number, number] = [aOut[0], aOut[1], zBevel];

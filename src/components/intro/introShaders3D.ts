@@ -226,31 +226,31 @@ void main() {
   vec3 footage = sampleLetterClip(v_letter, v_uv);
   footage = clamp((footage - 0.42) * 1.25 + 0.47, 0.0, 1.0);
 
-  vec3 metalFront = mix(vec3(0.95, 0.96, 0.98), vec3(0.10, 0.10, 0.12), u_light);
+  vec3 metalFront = mix(vec3(0.80, 0.82, 0.86), vec3(0.10, 0.10, 0.12), u_light);
   vec3 metalBevel = mix(vec3(1.0, 1.0, 1.0), vec3(0.28, 0.28, 0.32), u_light);
   vec3 metalSide = mix(vec3(0.11, 0.11, 0.14), vec3(0.45, 0.45, 0.50), u_light);
-  float sheenGrad = (0.5 - v_uv.y) * 0.10;
+  float sheenGrad = (0.5 - v_uv.y) * 0.14;
 
   vec3 color;
   if (u_isFrame > 0.5) {
-    vec3 base = mix(metalFront * 0.9, metalSide, step(1.5, v_face));
-    color = base * (0.28 + 0.72 * diffKey + 0.44 * diffRim + diffSweep * 0.72)
-          + vec3(specKey * 0.52 + specSweep * 1.15 + fresnel * 0.42);
+    vec3 base = mix(metalFront * 0.88, metalSide, step(1.5, v_face));
+    color = base * (0.28 + 0.68 * diffKey + 0.40 * diffRim + diffSweep * 0.55)
+          + vec3(specKey * 0.45 + specSweep * 0.85 + fresnel * 0.35);
   } else if (v_face < 0.5) {
-    vec3 litFootage = footage * (0.76 + 0.36 * diffKey + diffSweep * 0.45) + vec3(specSweep * 0.65);
-    vec3 litMetal = (metalFront + sheenGrad) * (0.58 + 0.46 * diffKey + diffSweep * 0.60)
-                  + vec3(specKey * 0.42 + specSweep * 1.35);
+    vec3 litFootage = footage * (0.76 + 0.34 * diffKey + diffSweep * 0.40) + vec3(specSweep * 0.55);
+    vec3 litMetal = (metalFront + sheenGrad) * (0.56 + 0.42 * diffKey + diffSweep * 0.48)
+                  + vec3(specKey * 0.35 + specSweep * 0.95);
     color = mix(litFootage, litMetal, u_solidMix);
   } else if (v_face < 1.5) {
-    color = metalBevel * (0.40 + 0.78 * diffKey + 0.58 * diffRim + diffSweep * 1.05)
-          + vec3(specKey * 1.05 + specSweep * 1.95 + fresnel * 0.72);
+    color = metalBevel * (0.42 + 0.72 * diffKey + 0.52 * diffRim + diffSweep * 0.85)
+          + vec3(specKey * 0.90 + specSweep * 1.35 + fresnel * 0.65);
   } else {
     vec3 sideBase = mix(metalSide + footage * 0.20 * (1.0 - u_solidMix), metalSide, u_solidMix);
-    color = sideBase * (0.24 + 0.82 * diffKey + 0.80 * diffRim + diffSweep * 0.76)
-          + vec3(specKey * 0.45 + specSweep * 0.95 + fresnel * 0.62);
+    color = sideBase * (0.24 + 0.80 * diffKey + 0.76 * diffRim + diffSweep * 0.68)
+          + vec3(specKey * 0.40 + specSweep * 0.80 + fresnel * 0.58);
   }
 
-  gl_FragColor = vec4(color, u_alpha);
+  gl_FragColor = vec4(clamp(color, 0.0, 1.0), u_alpha);
 }
 `;
 
@@ -360,34 +360,35 @@ float hash(vec2 p) {
 
 vec3 brightPass(vec3 c) {
   float l = dot(c, vec3(0.299, 0.587, 0.114));
-  return c * smoothstep(0.72, 1.0, l);
+  return c * smoothstep(0.84, 1.0, l);
 }
 
 void main() {
   vec2 centered = v_uv - 0.5;
   float dist = length(centered);
 
-  // Subtle cinema lens edge dispersion (1.2px at extreme corners)
-  vec2 ca = centered * dist * u_texel * 2.2;
+  // Subtle lens edge dispersion (sub-pixel at edges, zero double-vision)
+  vec2 ca = centered * dist * u_texel * 0.85;
   vec3 base = vec3(
     texture2D(u_scene, v_uv + ca).r,
     texture2D(u_scene, v_uv).g,
     texture2D(u_scene, v_uv - ca).b
   );
 
-  // 9-tap optical highlight bloom + horizontal anamorphic lens streak
+  // Tight, smooth radial optical bloom (zero stepped ghost copies)
   vec3 glow = vec3(0.0);
   if (u_light < 0.5) {
-    vec2 px = u_texel * 3.5;
-    glow += brightPass(texture2D(u_scene, v_uv + vec2(-px.x, -px.y)).rgb);
-    glow += brightPass(texture2D(u_scene, v_uv + vec2( px.x, -px.y)).rgb);
-    glow += brightPass(texture2D(u_scene, v_uv + vec2(-px.x,  px.y)).rgb);
-    glow += brightPass(texture2D(u_scene, v_uv + vec2( px.x,  px.y)).rgb);
-    glow += brightPass(texture2D(u_scene, v_uv + vec2(-px.x * 3.2, 0.0)).rgb) * 1.15;
-    glow += brightPass(texture2D(u_scene, v_uv + vec2( px.x * 3.2, 0.0)).rgb) * 1.15;
-    glow += brightPass(texture2D(u_scene, v_uv + vec2(-px.x * 6.5, 0.0)).rgb) * 0.8;
-    glow += brightPass(texture2D(u_scene, v_uv + vec2( px.x * 6.5, 0.0)).rgb) * 0.8;
-    glow *= 0.12 * u_bloom;
+    vec2 r1 = u_texel * 1.6;
+    vec2 r2 = u_texel * 3.4;
+    glow += brightPass(texture2D(u_scene, v_uv + vec2(-r1.x, 0.0)).rgb) * 0.18;
+    glow += brightPass(texture2D(u_scene, v_uv + vec2( r1.x, 0.0)).rgb) * 0.18;
+    glow += brightPass(texture2D(u_scene, v_uv + vec2(0.0, -r1.y)).rgb) * 0.18;
+    glow += brightPass(texture2D(u_scene, v_uv + vec2(0.0,  r1.y)).rgb) * 0.18;
+    glow += brightPass(texture2D(u_scene, v_uv + vec2(-r2.x, -r2.y)).rgb) * 0.11;
+    glow += brightPass(texture2D(u_scene, v_uv + vec2( r2.x, -r2.y)).rgb) * 0.11;
+    glow += brightPass(texture2D(u_scene, v_uv + vec2(-r2.x,  r2.y)).rgb) * 0.11;
+    glow += brightPass(texture2D(u_scene, v_uv + vec2( r2.x,  r2.y)).rgb) * 0.11;
+    glow *= 0.36 * u_bloom;
   }
 
   vec3 col = base + glow;
