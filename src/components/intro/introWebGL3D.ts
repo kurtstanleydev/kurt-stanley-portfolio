@@ -3,12 +3,14 @@ import {
   easeInOutCubic,
   easeOutCubic,
   lerp,
-  mat4LookAt,
-  mat4Multiply,
-  mat4Perspective,
-  sampleCameraTrack,
+  mat4LookAtInto,
+  mat4MultiplyInto,
+  mat4PerspectiveInto,
+  sampleCameraTrackInto,
   smoothstep,
   type CameraKeyframe,
+  type CameraSample,
+  type Vec3,
 } from './introMath';
 import { buildEnclosureFrame, buildExtrudedWordmark } from './introFont3D';
 import {
@@ -107,13 +109,13 @@ export function startMarvel3DScene(
     const lockY = isPortrait ? -0.12 : -0.35;
 
     cachedLetterKeys = [
-      { t: 2.65, eye: [-halfW - 0.5, -1.35, flyZ], target: [-halfW * 0.35, 0.2, 0.0], fov: flyFov + 2 },
-      { t: 4.25, eye: [-halfW * 0.22, 1.48, flyZ + 0.2], target: [halfW * 0.24, -0.14, 0.0], fov: flyFov },
-      { t: 5.85, eye: [halfW * 0.48, -1.32, flyZ + 0.3], target: [halfW * 0.82, 0.14, 0.0], fov: flyFov - 1 },
-      { t: 7.25, eye: [halfW * 0.98, 1.38, Math.max(6.4, finalZ * 0.46)], target: [halfW * 0.18, -0.08, 0.0], fov: lockFov + 5 },
-      { t: 8.95, eye: [0.0, lockY, finalZ], target: [0.0, lockY, 0.0], fov: lockFov },
-      { t: 10.25, eye: [0.0, lockY, finalZ * 0.985], target: [0.0, lockY, 0.0], fov: lockFov },
-      { t: 11.2, eye: [0.0, lockY, finalZ * 0.86], target: [0.0, lockY, 0.0], fov: lockFov },
+      { t: 2.55, eye: [-halfW - 0.5, -1.25, flyZ], target: [-halfW * 0.35, 0.18, 0.0], roll: -0.045, fov: flyFov + 2 },
+      { t: 4.25, eye: [-halfW * 0.22, 1.38, flyZ + 0.2], target: [halfW * 0.24, -0.14, 0.0], roll: 0.035, fov: flyFov },
+      { t: 5.85, eye: [halfW * 0.48, -1.22, flyZ + 0.3], target: [halfW * 0.82, 0.14, 0.0], roll: -0.025, fov: flyFov - 1 },
+      { t: 7.25, eye: [halfW * 0.92, 1.15, Math.max(6.4, finalZ * 0.48)], target: [halfW * 0.16, -0.08, 0.0], roll: 0.012, fov: lockFov + 4 },
+      { t: 8.95, eye: [0.0, lockY, finalZ], target: [0.0, lockY, 0.0], roll: 0.0, fov: lockFov },
+      { t: 10.25, eye: [0.0, lockY, finalZ * 0.985], target: [0.0, lockY, 0.0], roll: 0.0, fov: lockFov },
+      { t: 11.2, eye: [0.0, lockY, finalZ * 0.88], target: [0.0, lockY, 0.0], roll: 0.0, fov: lockFov },
     ];
   };
 
@@ -136,7 +138,16 @@ export function startMarvel3DScene(
   let disposed = false;
   let rafId = 0;
   let lastAct: 'flipbook' | 'flythrough' | 'lockup' | 'exit' = 'flipbook';
-  const start = performance.now();
+  let lastNow = -1;
+  let elapsedSec = 0;
+
+  // Pre-allocated scratch buffers for 0-GC hot render loop
+  const projMat = new Float32Array(16);
+  const viewMat = new Float32Array(16);
+  const vpMat = new Float32Array(16);
+  const upVec: Vec3 = [0, 1, 0];
+  const camSample: CameraSample = { eye: [0, 0, 5], target: [0, 0, 0], roll: 0, fov: 44 };
+  const texIndices: [number, number, number, number] = [0, 1, 2, 3];
 
   const drawExtruded = (
     buf: WebGLBuffer,
@@ -188,8 +199,15 @@ export function startMarvel3DScene(
 
   const render = (now: number) => {
     if (disposed || gl.isContextLost()) return;
-    const elapsedMs = now - start;
-    const t = elapsedMs * 0.001;
+    if (lastNow < 0) {
+      lastNow = now;
+    } else {
+      // Clamp frame delta to <=50ms so background tab/decode hiccups never teleport the camera
+      elapsedSec += Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
+      lastNow = now;
+    }
+    const t = elapsedSec;
+    const elapsedMs = t * 1000;
     const aspect = width / Math.max(1, height);
 
     mediaPool.updateVideos();
@@ -231,13 +249,15 @@ export function startMarvel3DScene(
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     // 2. Act I: True 3D Curved Flipbook
-    const flipAlpha = 1 - smoothstep(2.55, 2.95, t);
+    const flipAlpha = 1 - smoothstep(2.45, 3.05, t);
     if (flipAlpha > 0.01) {
-      const fCam = sampleCameraTrack(cachedFlipKeys, t);
-      const vp = mat4Multiply(
-        mat4Perspective((fCam.fov * Math.PI) / 180, aspect, 0.1, 80),
-        mat4LookAt(fCam.eye, fCam.target, [0, 1, 0])
-      );
+      sampleCameraTrackInto(camSample, cachedFlipKeys, t);
+      upVec[0] = Math.sin(camSample.roll);
+      upVec[1] = Math.cos(camSample.roll);
+      upVec[2] = 0;
+      mat4PerspectiveInto(projMat, (camSample.fov * Math.PI) / 180, aspect, 0.1, 80);
+      mat4LookAtInto(viewMat, camSample.eye, camSample.target, upVec);
+      mat4MultiplyInto(vpMat, projMat, viewMat);
 
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
@@ -246,7 +266,7 @@ export function startMarvel3DScene(
       gl.bindBuffer(gl.ARRAY_BUFFER, pageBuf);
       gl.enableVertexAttribArray(progs.pageLoc.uv);
       gl.vertexAttribPointer(progs.pageLoc.uv, 2, gl.FLOAT, false, 0, 0);
-      gl.uniformMatrix4fv(progs.pageLoc.vp, false, vp);
+      gl.uniformMatrix4fv(progs.pageLoc.vp, false, vpMat);
       gl.uniform1f(progs.pageLoc.pageW, 4.4);
       gl.uniform1f(progs.pageLoc.pageH, 2.9);
       gl.uniform1f(progs.pageLoc.alpha, flipAlpha);
@@ -276,49 +296,50 @@ export function startMarvel3DScene(
     }
 
     // 3. Act II -> III -> IV: Curved 3D Extruded Letters + Frame + Floating Panels + Dust
-    const letterAlpha = smoothstep(2.58, 2.98, t) * (1 - smoothstep(9.95, 10.28, t));
+    const letterAlpha = smoothstep(2.48, 3.02, t) * (1 - smoothstep(10.12, 10.48, t));
     if (letterAlpha > 0.01) {
-      const lCam = sampleCameraTrack(cachedLetterKeys, t);
-      const vp = mat4Multiply(
-        mat4Perspective((lCam.fov * Math.PI) / 180, aspect, 0.1, 120),
-        mat4LookAt(lCam.eye, lCam.target, [0, 1, 0])
-      );
+      sampleCameraTrackInto(camSample, cachedLetterKeys, t);
+      upVec[0] = Math.sin(camSample.roll);
+      upVec[1] = Math.cos(camSample.roll);
+      upVec[2] = 0;
+      mat4PerspectiveInto(projMat, (camSample.fov * Math.PI) / 180, aspect, 0.1, 120);
+      mat4LookAtInto(viewMat, camSample.eye, camSample.target, upVec);
+      mat4MultiplyInto(vpMat, projMat, viewMat);
 
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-      const baseShift = Math.floor(Math.max(0, (t - 2.6) * 1.45));
-      const texIndices: [number, number, number, number] = [
-        baseShift,
-        baseShift + 1,
-        baseShift + 2,
-        baseShift + 3,
-      ];
+      // Gentle rhythmic rotation across live project clips (zero jarring rapid strobe)
+      const baseShift = Math.floor(Math.max(0, (t - 2.5) * 0.72));
+      texIndices[0] = baseShift;
+      texIndices[1] = baseShift + 1;
+      texIndices[2] = baseShift + 2;
+      texIndices[3] = baseShift + 3;
 
-      const solidMix = easeOutCubic(smoothstep(7.35, 8.85, t));
+      const solidMix = easeOutCubic(smoothstep(7.25, 8.85, t));
       const sweepX =
         t < 8.1
-          ? Math.sin(t * 1.15) * halfW * 0.92
-          : lerp(-halfW * 1.48, halfW * 1.48, easeInOutCubic(smoothstep(8.2, 10.0, t)));
+          ? Math.sin(t * 1.1) * halfW * 0.92
+          : lerp(-halfW * 1.48, halfW * 1.48, easeInOutCubic(smoothstep(8.2, 10.05, t)));
 
-      drawExtruded(wordBuf, wordMesh.vertexCount, vp, lCam.eye, texIndices, solidMix, letterAlpha, sweepX, t, false, 1.0);
+      drawExtruded(wordBuf, wordMesh.vertexCount, vpMat, camSample.eye, texIndices, solidMix, letterAlpha, sweepX, t, false, 1.0);
 
-      const frameAlpha = smoothstep(7.75, 8.75, t) * (1 - smoothstep(9.95, 10.28, t));
+      const frameAlpha = smoothstep(7.7, 8.75, t) * (1 - smoothstep(10.12, 10.48, t));
       if (frameAlpha > 0.01) {
-        const frameScale = lerp(1.12, 1.0, easeOutCubic(smoothstep(7.75, 8.85, t)));
-        drawExtruded(frameBuf, frameMesh.vertexCount, vp, lCam.eye, texIndices, 1, frameAlpha, sweepX, t, true, frameScale);
+        const frameScale = lerp(1.10, 1.0, easeOutCubic(smoothstep(7.7, 8.85, t)));
+        drawExtruded(frameBuf, frameMesh.vertexCount, vpMat, camSample.eye, texIndices, 1, frameAlpha, sweepX, t, true, frameScale);
       }
 
-      const panelAlpha = smoothstep(2.75, 3.3, t) * (1 - smoothstep(6.9, 7.85, t));
+      const panelAlpha = smoothstep(2.75, 3.35, t) * (1 - smoothstep(6.85, 7.85, t));
       if (panelAlpha > 0.01) {
         gl.depthMask(false);
         gl.useProgram(progs.panel);
         gl.bindBuffer(gl.ARRAY_BUFFER, unitUvBuf);
         gl.enableVertexAttribArray(progs.panelLoc.uv);
         gl.vertexAttribPointer(progs.panelLoc.uv, 2, gl.FLOAT, false, 0, 0);
-        gl.uniformMatrix4fv(progs.panelLoc.vp, false, vp);
-        gl.uniform1f(progs.panelLoc.alpha, panelAlpha * 0.55);
+        gl.uniformMatrix4fv(progs.panelLoc.vp, false, vpMat);
+        gl.uniform1f(progs.panelLoc.alpha, panelAlpha * 0.52);
 
         for (const p of floatingPanels) {
           const dy = Math.sin(t * 0.8 + p.driftPhase) * 0.14;
@@ -343,7 +364,7 @@ export function startMarvel3DScene(
       gl.vertexAttribPointer(progs.dustLoc.size, 1, gl.FLOAT, false, dStride, 3 * 4);
       gl.enableVertexAttribArray(progs.dustLoc.phase);
       gl.vertexAttribPointer(progs.dustLoc.phase, 1, gl.FLOAT, false, dStride, 4 * 4);
-      gl.uniformMatrix4fv(progs.dustLoc.vp, false, vp);
+      gl.uniformMatrix4fv(progs.dustLoc.vp, false, vpMat);
       gl.uniform1f(progs.dustLoc.time, t);
       gl.uniform1f(progs.dustLoc.dpr, dpr);
       gl.uniform1f(progs.dustLoc.fade, letterAlpha);

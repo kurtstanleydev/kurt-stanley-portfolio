@@ -44,12 +44,12 @@
 
 .marvel3d--exit .marvel3d-shutter--top {
   border-bottom-color: var(--m3-edge);
-  animation: m3-shutter-up 0.92s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  animation: m3-shutter-up 0.92s cubic-bezier(0.76, 0, 0.24, 1) 0.08s forwards;
 }
 
 .marvel3d--exit .marvel3d-shutter--bottom {
   border-top-color: var(--m3-edge);
-  animation: m3-shutter-down 0.92s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  animation: m3-shutter-down 0.92s cubic-bezier(0.76, 0, 0.24, 1) 0.08s forwards;
 }
 
 @keyframes m3-shutter-up {

@@ -133,8 +133,9 @@ void main() {
   vec3 V = normalize(vec3(0.1, -0.2, 1.0));
   vec3 H = normalize(L + V);
 
-  float diff = max(dot(N, L), 0.18);
-  float spec = pow(max(dot(N, H), 0.0), 42.0) * 0.62;
+  // Smooth coated-paper sheen as page curls under studio light
+  float diff = max(dot(N, L), 0.20);
+  float spec = pow(max(dot(N, H), 0.0), 28.0) * 0.48;
 
   vec3 col = graded * (0.45 + 0.68 * diff) * spineShade * v_curlShadow + vec3(spec);
   col = mix(vec3(0.92), col, border);
@@ -229,7 +230,9 @@ void main() {
   vec3 metalFront = mix(vec3(0.80, 0.82, 0.86), vec3(0.10, 0.10, 0.12), u_light);
   vec3 metalBevel = mix(vec3(1.0, 1.0, 1.0), vec3(0.28, 0.28, 0.32), u_light);
   vec3 metalSide = mix(vec3(0.11, 0.11, 0.14), vec3(0.45, 0.45, 0.50), u_light);
-  float sheenGrad = (0.5 - v_uv.y) * 0.14;
+  // Smooth studio environment reflection band across milled titanium faces
+  float envBand = exp(-pow((v_uv.y - 0.38) * 3.4, 2.0)) * 0.14;
+  float sheenGrad = (0.5 - v_uv.y) * 0.12 + envBand;
 
   vec3 color;
   if (u_isFrame > 0.5) {
