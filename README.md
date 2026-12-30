@@ -2,56 +2,53 @@
 
 <img src="public/og-image.png" alt="Kurt Stanley — Full-Stack Web Developer Portfolio" width="680" />
 
-<br />
+<h1>Kurt Stanley &mdash; Portfolio</h1>
 
-# Kurt Stanley — Portfolio
+<p><em>Not a static résumé page — an interactive exhibition with a 3D WebGL opening, live playable multi-role sandboxes, an AI streaming assistant, and a dev-only visual CMS.</em></p>
 
-**Full-Stack Web Developer · Multi-Tenant ERPs · Production Web Apps · AI Developer Tools**
-
-[Live Site](https://kurt-stanley-portfolio.vercel.app) &nbsp;&middot;&nbsp; [Resume PDF](public/Kurt-Stanley-Resume.pdf) &nbsp;&middot;&nbsp; [Customization Guide](CUSTOMIZE.md)
+<p>
+  <a href="https://kurt-stanley-portfolio.vercel.app"><strong>Enter the Live Site</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="public/Kurt-Stanley-Resume.pdf">Resume PDF</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#the-exhibition-floor">Exhibition Map</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#local-development">Run Locally</a>
+</p>
 
 </div>
 
 ---
 
-Most developer portfolios are static landing pages with a handful of outbound links. This repository is a production **React 19 + TypeScript + Vite 6** web application engineered with a custom WebGL opening sequence, an AI streaming assistant, interactive zero-backend sandboxes of my shipped platforms, dynamic per-project social cards, and a local-only visual CMS.
+## The Exhibition Floor
 
-## What Makes It Different
-
-- **3D WebGL Cinema Intro & Procedural Audio** — Full-screen hardware-accelerated opening sequence built with a zero-GC render loop, titanium lighting calibration, mobile VRAM optimization, and procedural Web Audio sound design.
-- **Embedded Multi-Role Product Sandboxes (`public/demos/`)** — Visitors can click straight into interactive, self-contained role-switched demos of shipped platforms without creating accounts or waking a database.
-- **AI Portfolio Assistant (`api/chat.ts`)** — Streaming conversational guide with local fallback matchers, abort/stop controls, and unit-tested prompt routing.
-- **120fps Spring Wordmark & Tactile Micro-Interactions** — Interactive footer typography with foil spotlight illumination, physics-driven reassembly easter eggs, command palette navigation, and morphing social preview cards.
-- **Hardened Edge Delivery (`vercel.json`)** — Strict Content-Security-Policy with hashed inline bootstrap script, HSTS preload, `sin1` edge routing, immutable font/asset caching, and bot-aware Open Graph rewrites (`/?project=<slug>` -> `/api/og`).
-- **Local-Only Visual CMS (`/kurtaccess`)** — A Vite dev-server middleware plugin that lets me edit every section visually and write straight back to `src/data/portfolio.json`, guarded by constant-time SHA-256 verification and progressive lockout backoff—completely excluded from production bundles.
-
-## Embedded Interactive Sandboxes
-
-| Demo Suite | Simulated Roles | Location |
+| Wing | What's Inside | Engineering Under the Hood |
 | :--- | :--- | :--- |
-| **Likhang Kamay** (Clayworks ERP & 3D Marketplace) | `guest`, `buyer`, `artisan`, `staff`, `supplier`, `super-admin` | [`public/demos/likhang-kamay/`](public/demos/likhang-kamay/) |
-| **Pastil ni Liling** (Franchise ERP & POS) | `guest`, `customer`, `franchisee`, `admin` | [`public/demos/pastil-ni-liling/`](public/demos/pastil-ni-liling/) |
-| **Linggit Event Suite** (Storybook Invitation) | `guest` multi-scene spread | [`public/demos/linggit-event-suite/`](public/demos/linggit-event-suite/) |
+| **01 · The 3D Opening** | Full-screen WebGL cinema intro with metallic typography and synchronized sound design | Zero-GC render loop, titanium lighting calibration, mobile fill-rate/VRAM tuning, and procedural Web Audio |
+| **02 · Playable Sandboxes** | Click straight into working, role-switched demos of my full-stack apps with zero login wall | Self-contained static multi-role mirrors under [`public/demos/`](public/demos/) (`Likhang Kamay`, `Pastil ni Liling`, `Linggit Event Suite`) |
+| **03 · Interactive Chrome** | Command palette, morphing social preview cards, 3D-layered service blueprints, and a spring-physics footer wordmark | 120fps spring typography with foil spotlight illumination & reassembly easter eggs, React 19 + Tailwind CSS v4 |
+| **04 · Ask the Site** | Streaming AI portfolio chatbot that answers questions about architecture, stack, and availability | `api/chat.ts` streaming route with hardened local matchers, Stop control, and automated Node unit tests |
+| **Backstage · `/kurtaccess`** | Full-page visual CMS to edit projects, galleries, services, and experience right in the browser | Vite dev-only middleware (`kurtaccess-dev-save`) writing straight to `src/data/portfolio.json`, guarded by constant-time SHA-256 verification and progressive lockout — completely stripped from production builds |
 
-## Serverless API Surface
+### Playable Zero-Backend Sandboxes (`public/demos/`)
 
-| Endpoint | Purpose |
+| Sandbox | Simulated Roles Available |
 | :--- | :--- |
-| `POST /api/chat` | Streams answers about projects, skills, and availability |
-| `POST /api/contact` | Validates and stores public contact inquiries in Supabase (+ optional Resend alert) |
-| `GET /api/github` | Serves cached GitHub activity metrics for the portfolio showcase |
-| `GET/POST /api/inquiries` | Inquiry management portal for reviewing and triaging incoming leads |
-| `GET /api/og` | Generates dynamic Open Graph previews when sharing deep project links |
+| **Likhang Kamay** *(Clayworks ERP & 3D Marketplace)* | `guest`, `buyer`, `artisan`, `staff`, `supplier`, `super-admin` |
+| **Pastil ni Liling** *(Franchise ERP & POS)* | `guest`, `customer`, `franchisee`, `admin` |
+| **Linggit Event Suite** *(Storybook Invitation)* | Full multi-scene `guest` invitation experience |
 
-## Architecture & Stack
+## Edge Security & Serverless APIs
 
-| Layer | Technologies |
+Hosted on **Vercel (`sin1`)** with hashed inline CSP bootstrap (`vercel.json`), HSTS preload, immutable font/asset headers, and crawler-aware rewrites that route `/?project=<slug>` links straight to dynamically rendered Open Graph cards:
+
+| Endpoint | Responsibility |
 | :--- | :--- |
-| **UI & Styling** | React 19, TypeScript 5.8, Tailwind CSS v4 (`@tailwindcss/vite`), Lucide React |
-| **Build & Tooling** | Vite 6, custom `kurtaccess-dev-save` Vite middleware, `scripts/verify-portfolio.mjs` |
-| **Backend / Edge** | Vercel Functions (`sin1`), Supabase (inquiries storage), Resend (optional email alerts) |
-| **Observability** | `@vercel/analytics`, `@vercel/speed-insights` |
-| **Testing** | Node native test runner (`node --test tests/*.test.mjs`) + GitHub Actions CI |
+| `POST /api/chat` | Streams answers about projects, engineering experience, and availability |
+| `POST /api/contact` | Validates and stores inquiries in Supabase (+ optional Resend email alert) |
+| `GET /api/github` | Serves cached live GitHub profile telemetry |
+| `GET/POST /api/inquiries` | Inquiry triage portal for reviewing incoming messages |
+| `GET /api/og` | Generates custom per-project social preview cards on demand |
 
 ## Local Development
 
@@ -63,30 +60,23 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:5173` for the live site, or `http://localhost:5173/kurtaccess` during local development to unlock the visual content editor (see [`CUSTOMIZE.md`](CUSTOMIZE.md) for key hash generation and screenshot/resume updates).
-
-### Environment Variables
-
-| Variable | Required | Description |
-| :--- | :---: | :--- |
-| `VITE_ADMIN_KEY_HASH` | Local CMS | SHA-256 hex digest for unlocking `/kurtaccess` in dev |
-| `SUPABASE_URL` | Contact form | Supabase project URL for `/api/contact` |
-| `SUPABASE_PUBLISHABLE_KEY` | Contact form | Public Supabase key for contact submissions |
-| `SUPABASE_SECRET_KEY` | Dev inbox | Server key for triaging inquiries locally |
-| `RESEND_API_KEY` | Optional | Instant email notifications on new inquiries |
-
-### Commands
+Open `http://localhost:5173` for the site, or `http://localhost:5173/kurtaccess` during local development to open the visual editor (full instructions in [`CUSTOMIZE.md`](CUSTOMIZE.md)).
 
 ```bash
-npm run dev         # Start Vite dev server + local /kurtaccess middleware
-npm run dev:check   # Verify port 5173 availability before launching
-npm run typecheck   # Strict TypeScript project build check
-npm test            # Run automated unit tests
-npm run build       # Compile TypeScript and build production bundle
+npm run dev:check   # Verify port 5173 before launching
+npm run typecheck   # Strict TypeScript build check
+npm test            # Run node --test suite
+npm run build       # Type-check and compile production bundle
 ```
 
----
+<details>
+<summary><strong>Environment Variables Reference</strong></summary>
 
-<div align="center">
-  <sub>Built and maintained by <a href="https://github.com/kurtstanleydev">Kurt Stanley</a>.</sub>
-</div>
+| Variable | Needed For | Description |
+| :--- | :--- | :--- |
+| `VITE_ADMIN_KEY_HASH` | `/kurtaccess` (dev only) | SHA-256 hex digest of your local editor access key |
+| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Contact form | Stores public `/api/contact` submissions |
+| `SUPABASE_SECRET_KEY` | Local inquiry inbox | Reads and updates inquiries from `/kurtaccess` |
+| `RESEND_API_KEY` | Optional | Instant email alerts on new contact submissions |
+
+</details>
