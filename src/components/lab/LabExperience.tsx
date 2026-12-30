@@ -10,7 +10,6 @@ import {
   type LabSceneInteraction,
 } from './LabScene3D';
 import { LabTopBar, type LabChapter } from './LabTopBar';
-import { LabCursor } from './LabCursor';
 import { LabEditorialHero } from './LabEditorialHero';
 import { LabWorkIndex } from './LabWorkIndex';
 import { LabPracticeSection } from './LabPracticeSection';
@@ -415,8 +414,6 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
           onClose={handleCloseCaseStudy}
           onSelectProject={handleInspectProject}
         />
-
-        <LabCursor active={isActiveStage} />
       </div>
     </div>,
     document.body

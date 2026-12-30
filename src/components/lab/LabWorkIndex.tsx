@@ -208,8 +208,6 @@ export function LabWorkIndex({
                 <button
                   key={project.id}
                   type="button"
-                  data-lab-cursor="VIEW CASE"
-                  data-lab-cursor-tone="accent"
                   onMouseEnter={() => handleEnter(project)}
                   onFocus={() => handleEnter(project)}
                   onBlur={handleLeave}
@@ -294,8 +292,6 @@ export function LabWorkIndex({
                   key={project.id}
                   type="button"
                   data-plate-card
-                  data-lab-cursor="VIEW CASE"
-                  data-lab-cursor-tone="accent"
                   onMouseEnter={() => onTickSound?.()}
                   onClick={() => onInspectProject(project)}
                   className={`group text-left will-change-transform ${

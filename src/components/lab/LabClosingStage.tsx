@@ -89,8 +89,6 @@ export function LabClosingStage({
             <LabMagnetic strength={0.38} innerStrength={0.2}>
               <button
                 type="button"
-                data-lab-cursor={copied ? 'COPIED' : 'COPY EMAIL'}
-                data-lab-cursor-tone="light"
                 onClick={handleCopyEmail}
                 className="lab-orb-cta group"
               >

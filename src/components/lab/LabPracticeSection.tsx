@@ -71,8 +71,6 @@ export function LabPracticeSection({
                     <button
                       type="button"
                       aria-expanded={isOpen}
-                      data-lab-cursor={isOpen ? 'COLLAPSE' : 'EXPAND'}
-                      data-lab-cursor-tone="light"
                       onClick={() => {
                         onTickSound?.();
                         setOpenService((prev) =>
@@ -196,8 +194,6 @@ export function LabPracticeSection({
                         <button
                           key={skill}
                           type="button"
-                          data-lab-cursor="FILTER"
-                          data-lab-cursor-tone="light"
                           onClick={() => {
                             onTickSound?.();
                             onSelectSkill(skill);

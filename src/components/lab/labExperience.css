@@ -128,72 +128,6 @@
   transform: scaleX(1);
 }
 
-/* Inertia-lagged contextual cursor pill (desktop fine-pointer only) */
-.lab-cursor-pill {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 70;
-  pointer-events: none;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 12px;
-  border-radius: 9999px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  will-change: transform, opacity;
-  opacity: 0;
-  transition:
-    opacity 180ms ease,
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .lab-cursor-pill {
-    display: inline-flex;
-  }
-}
-
-.lab-cursor-pill[data-tone='accent'] {
-  background-color: #ff4d1c;
-  color: #070709;
-  border: 1px solid #ff4d1c;
-}
-
-.lab-cursor-pill[data-tone='light'] {
-  background-color: #f4f2ed;
-  color: #070709;
-  border: 1px solid #f4f2ed;
-}
-
-.lab-cursor-pill[data-tone='ghost'] {
-  background-color: rgba(11, 11, 14, 0.72);
-  color: #d4d0c8;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.lab-cursor-pill[data-visible='true'] {
-  opacity: 1;
-}
-
-.lab-cursor-pill[data-pressed='true'] .lab-cursor-label {
-  transform: scale(0.92);
-}
-
-.lab-cursor-label {
-  display: inline-block;
-  transition: transform 120ms var(--lab-ease-out);
-}
-
 /* Tactile Magnetic Pill Buttons (Dennis Snellenberg fill wipe) */
 .lab-pill-btn {
   position: relative;
@@ -347,10 +281,6 @@
   .lab-hairline-draw {
     transform: scaleX(1);
     transition: none;
-  }
-
-  .lab-cursor-pill {
-    display: none;
   }
 
   .lab-index-title,

@@ -69,13 +69,11 @@ export function LabEditorialHero({
     <section
       id="lab-hero"
       data-lab-chapter="hero"
-      data-lab-cursor="DRAG · RIPPLE"
-      data-lab-cursor-tone="ghost"
       className="relative flex min-h-[100svh] flex-col justify-between px-5 pt-24 pb-8 sm:px-10 sm:pt-28 lg:px-14"
     >
       {/* Top Asymmetric Technical Manifest */}
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-8 pt-4 md:grid-cols-12 md:items-end md:pt-8">
-        <div data-lab-cursor="" className="md:col-span-7">
+        <div className="md:col-span-7">
           <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9B94]">
             <span className="inline-flex items-center gap-2 text-[#F4F2ED]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
@@ -103,7 +101,7 @@ export function LabEditorialHero({
           </h1>
         </div>
 
-        <div data-lab-cursor="" className="flex flex-col justify-end gap-6 md:col-span-5 md:pb-3 md:pl-8">
+        <div className="flex flex-col justify-end gap-6 md:col-span-5 md:pb-3 md:pl-8">
           <p className="max-w-[38ch] text-base leading-[1.58] text-[#C8C4BC] sm:text-[17px]">
             {profile.intro}
           </p>
@@ -146,11 +144,10 @@ export function LabEditorialHero({
       </div>
 
       {/* Bottom Velocity-Reactive Editorial Strip */}
-      <div data-lab-cursor="" className="mt-14 w-full border-t border-white/[0.1] pt-5">
+      <div className="mt-14 w-full border-t border-white/[0.1] pt-5">
         <div className="mx-auto mb-3 flex max-w-[1440px] items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882]">
           <span>EDITION 02 // SPATIAL STUDIO</span>
           <span className="hidden sm:inline">{profile.focusSummary}</span>
-          <span>SCROLL TO EXPLORE</span>
         </div>
 
         <div className="overflow-hidden py-1" aria-hidden="true">
