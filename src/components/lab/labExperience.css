@@ -1,6 +1,6 @@
 /* ==========================================================================
-   KST // LAB — Anti-Minimalist Neo-Brutalist Risograph Zine Edition
-   Polar opposite of the serene monochrome default portfolio.
+   KST // LAB — Living Kinetic & Spatial Physics Playground
+   Midnight Cobalt + Signal Tangerine + Electric Mint + Ultraviolet
    ========================================================================== */
 
 .lab-portal {
@@ -8,12 +8,14 @@
   inset: 0;
   z-index: 90;
   overflow: hidden;
-  --lab-paper: #f2ece1;
-  --lab-ink: #0a0a0d;
-  --lab-vermilion: #ff3b1d;
-  --lab-cobalt: #1947ff;
-  --lab-acid: #d9ff00;
-  --lab-dark: #121318;
+  --lab-void: #060811;
+  --lab-panel: rgba(13, 17, 32, 0.74);
+  --lab-ink: #f4f6fb;
+  --lab-muted: rgba(212, 222, 245, 0.66);
+  --lab-tangerine: #ff5c1a;
+  --lab-mint: #3cff9e;
+  --lab-cobalt: #4d7cff;
+  --lab-line: rgba(148, 175, 255, 0.16);
   --lab-origin-x: 82vw;
   --lab-origin-y: 28px;
   clip-path: circle(0px at var(--lab-origin-x) var(--lab-origin-y));
@@ -43,159 +45,124 @@
   }
 }
 
-/* Scrollable full-viewport zine canvas */
+.lab-stage {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: radial-gradient(circle at 18% 12%, rgba(77, 124, 255, 0.18), transparent 44%),
+    radial-gradient(circle at 82% 76%, rgba(255, 92, 26, 0.15), transparent 46%),
+    radial-gradient(circle at 52% 48%, rgba(60, 255, 158, 0.08), transparent 55%),
+    var(--lab-void);
+  color: var(--lab-ink);
+}
+
+.lab-field-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .lab-scroll {
   position: relative;
+  z-index: 2;
   height: 100%;
   width: 100%;
   overflow-y: auto;
   overflow-x: clip;
   overscroll-behavior: contain;
-  background-color: var(--lab-paper);
-  color: var(--lab-ink);
-  background-image:
-    radial-gradient(rgba(10, 10, 13, 0.14) 1px, transparent 0),
-    linear-gradient(to right, rgba(10, 10, 13, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(10, 10, 13, 0.045) 1px, transparent 1px);
-  background-size: 22px 22px, 88px 88px, 88px 88px;
-  selection-background-color: var(--lab-acid);
 }
 
 .lab-scroll ::selection {
-  background: var(--lab-acid);
-  color: var(--lab-ink);
+  background: var(--lab-mint);
+  color: #060811;
 }
 
-/* Brutalist hard offset shadows (signature zine tangibility) */
-.lab-shadow {
-  border: 2.5px solid var(--lab-ink);
-  box-shadow: 6px 6px 0 var(--lab-ink);
+/* Tactile translucent instrument glass */
+.lab-glass {
+  background: var(--lab-panel);
+  border: 1px solid var(--lab-line);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 50px -18px rgba(0, 0, 0, 0.65);
 }
 
-.lab-shadow-lg {
-  border: 3px solid var(--lab-ink);
-  box-shadow: 10px 10px 0 var(--lab-ink);
+/* Organic gently levitating floaters */
+@keyframes lab-orbit-bob {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--bob-r, 0deg)); }
+  50% { transform: translate3d(0, -10px, 0) rotate(calc(var(--bob-r, 0deg) + 2deg)); }
 }
 
-.lab-shadow-sm {
-  border: 2px solid var(--lab-ink);
-  box-shadow: 3px 3px 0 var(--lab-ink);
-}
-
-.lab-btn {
-  border: 2px solid var(--lab-ink);
-  box-shadow: 4px 4px 0 var(--lab-ink);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
-}
-
-.lab-btn:hover {
-  transform: translate3d(-2px, -2px, 0);
-  box-shadow: 6px 6px 0 var(--lab-ink);
-}
-
-.lab-btn:active {
-  transform: translate3d(2px, 2px, 0);
-  box-shadow: 1px 1px 0 var(--lab-ink);
-}
-
-/* Monumental hollow outline poster typography */
-.lab-outline-ink {
-  color: transparent;
-  -webkit-text-stroke: 2.5px var(--lab-ink);
-}
-
-.lab-outline-light {
-  color: transparent;
-  -webkit-text-stroke: 2px var(--lab-paper);
-}
-
-@media (max-width: 639px) {
-  .lab-outline-ink {
-    -webkit-text-stroke: 1.75px var(--lab-ink);
-  }
-}
-
-/* Counter-scrolling diagonal kinetic marquee ribbons */
-.lab-marquee-track {
-  display: flex;
-  width: max-content;
+.lab-bob {
+  animation: lab-orbit-bob var(--bob-dur, 4.6s) ease-in-out var(--bob-delay, 0s) infinite;
   will-change: transform;
-  animation: lab-marquee-left 26s linear infinite;
 }
 
-.lab-marquee-track--reverse {
-  animation: lab-marquee-right 30s linear infinite;
+/* Slow orbital satellite ring */
+@keyframes lab-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-@keyframes lab-marquee-left {
-  0% { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(-50%, 0, 0); }
+.lab-ring-spin {
+  animation: lab-spin-slow 28s linear infinite;
 }
 
-@keyframes lab-marquee-right {
-  0% { transform: translate3d(-50%, 0, 0); }
-  100% { transform: translate3d(0, 0, 0); }
+/* Playable synth waveform pulse */
+@keyframes lab-wave-bar {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lab-marquee-track,
-  .lab-marquee-track--reverse {
-    animation: none;
-  }
+.lab-wave-bar {
+  transform-origin: bottom center;
+  animation: lab-wave-bar var(--bar-dur, 0.9s) ease-in-out var(--bar-delay, 0s) infinite;
 }
 
-/* Staggered poster entrance when iris opens */
-.lab-enter {
-  animation: lab-poster-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+/* 3D perspective stage for orbital carousel */
+.lab-3d-stage {
+  perspective: 1350px;
+  transform-style: preserve-3d;
 }
 
-@keyframes lab-poster-pop {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 26px, 0) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
+.lab-3d-card {
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transition: box-shadow 220ms ease, border-color 220ms ease;
 }
 
-/* Perforated concert-ticket edge cutouts */
-.lab-ticket-notch {
-  position: relative;
+/* Spring kinetic hero letters */
+.lab-spring-char {
+  display: inline-block;
+  will-change: transform, color;
+  cursor: default;
+  user-select: none;
+  transition: color 180ms ease, text-shadow 180ms ease;
 }
 
-.lab-ticket-notch::before,
-.lab-ticket-notch::after {
-  content: "";
+/* Physics arena pill */
+.lab-phys-pill {
   position: absolute;
-  top: 50%;
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
-  background: var(--lab-paper);
-  border: 3px solid var(--lab-ink);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.lab-ticket-notch::before {
-  left: -17px;
-}
-
-.lab-ticket-notch::after {
-  right: -17px;
-}
-
-/* Draggable sticker tactile cursor */
-.lab-sticker {
+  top: 0;
+  left: 0;
   cursor: grab;
   touch-action: none;
   user-select: none;
-  transition: box-shadow 140ms ease;
+  will-change: transform;
 }
 
-.lab-sticker:active {
+.lab-phys-pill:active {
   cursor: grabbing;
-  box-shadow: 9px 9px 0 var(--lab-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-bob,
+  .lab-ring-spin,
+  .lab-wave-bar {
+    animation: none !important;
+  }
 }

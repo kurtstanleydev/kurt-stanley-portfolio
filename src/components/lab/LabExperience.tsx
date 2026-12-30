@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, FlaskConical } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { ProjectItem } from '../../data/portfolio';
-import { LabHero } from './LabHero';
-import { LabProjectsCollage } from './LabProjectsCollage';
-import { LabStoryArsenal } from './LabStoryArsenal';
-import { LabContactTicket } from './LabContactTicket';
+import { LabFieldCanvas, type FieldMode } from './LabFieldCanvas';
+import { LabKineticHero } from './LabKineticHero';
+import { LabOrbitalWork } from './LabOrbitalWork';
+import { LabPhysicsSkills } from './LabPhysicsSkills';
+import { LabContactWarp } from './LabContactWarp';
 import './labExperience.css';
 
 export interface LabOrigin {
@@ -22,15 +23,22 @@ export interface LabExperienceProps {
 
 const CLOSE_ANIMATION_MS = 560;
 
+const FIELD_MODES: readonly { id: FieldMode; label: string }[] = [
+  { id: 'magnet', label: 'MAGNET' },
+  { id: 'repel', label: 'REPEL' },
+  { id: 'vortex', label: 'VORTEX' },
+  { id: 'zerog', label: 'ZERO-G' },
+];
+
 export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
   const { data } = usePortfolio();
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  // Two-phase state so the radial iris clip-path animates smoothly on both open & close
   const [rendered, setRendered] = useState(open);
   const [phase, setPhase] = useState<'entering' | 'open' | 'closing'>('entering');
   const [activeOrigin, setActiveOrigin] = useState<LabOrigin>(origin);
+  const [fieldMode, setFieldMode] = useState<FieldMode>('magnet');
   const [highlightedSkill, setHighlightedSkill] = useState<string | null>(null);
   const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -83,7 +91,6 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     [onClose]
   );
 
-  // Lock background portfolio scroll and wire Escape key cleanly
   useEffect(() => {
     if (!rendered) return;
     const prevOverflow = document.body.style.overflow;
@@ -135,7 +142,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="KST Lab — Anti-Minimalist Portfolio Redesign"
+      aria-label="KST Kinetic Lab — Interactive Spatial Portfolio"
       className={portalClass}
       style={
         {
@@ -144,80 +151,86 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
         } as React.CSSProperties
       }
     >
-      <div ref={scrollRef} className="lab-scroll">
-        {/* Sticky Asymmetric Brutalist Control Bar */}
-        <header className="sticky top-0 z-40 border-b-[3px] border-[#0A0A0D] bg-[#F2ECE1]/95 backdrop-blur-xs">
-          <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 px-4 py-3 sm:px-8">
-            <div className="flex items-center gap-2.5">
-              <span className="lab-shadow-sm inline-flex h-8 w-8 items-center justify-center bg-[#0A0A0D] text-[#D9FF00]">
-                <FlaskConical className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="font-mono text-xs font-semibold tracking-[0.14em] text-[#0A0A0D] uppercase sm:text-sm">
-                KST // LAB
-              </span>
-              <span className="hidden border-2 border-[#0A0A0D] bg-[#FF3B1D] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#F2ECE1] uppercase sm:inline-block">
-                ALT REALITY
-              </span>
+      <div className="lab-stage">
+        {/* Live 60fps pointer-reactive magnetic needle & shockwave background field */}
+        <LabFieldCanvas mode={fieldMode} />
+
+        <div ref={scrollRef} className="lab-scroll">
+          {/* Floating Translucent Instrument HUD */}
+          <header className="sticky top-0 z-40 px-4 pt-3 sm:px-8 sm:pt-4">
+            <div className="lab-glass mx-auto flex max-w-[1380px] items-center justify-between gap-2 rounded-full px-3 py-2 sm:px-4">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#3CFF9E] text-[#060811]">
+                  <FlaskConical className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="font-mono text-xs font-semibold tracking-[0.14em] text-[#F4F6FB] uppercase">
+                  KST // KINETIC
+                </span>
+              </div>
+
+              {/* Live Physics Field Mode Switcher */}
+              <div
+                role="group"
+                aria-label="Magnetic field mode"
+                className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1 md:flex"
+              >
+                {FIELD_MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setFieldMode(m.id)}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
+                      fieldMode === m.id
+                        ? 'bg-[#4D7CFF] text-white'
+                        : 'text-[#D4DEF5]/65 hover:text-white'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                ref={closeBtnRef}
+                type="button"
+                onClick={triggerClose}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#F4F6FB] transition-colors hover:border-[#FF5C1A] hover:bg-[#FF5C1A] hover:text-[#060811]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>EXIT LAB</span>
+              </button>
             </div>
+          </header>
 
-            <nav aria-label="Lab sections" className="hidden items-center gap-2 md:flex">
-              {[
-                { id: 'lab-work', label: '01 WORK' },
-                { id: 'lab-story', label: '02 LOG' },
-                { id: 'lab-arsenal', label: '03 STACK' },
-                { id: 'lab-contact', label: '04 PING' },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => jumpToSection(item.id)}
-                  className="border-2 border-transparent px-2.5 py-1 font-mono text-xs font-semibold tracking-[0.1em] text-[#0A0A0D] hover:border-[#0A0A0D] hover:bg-[#D9FF00]"
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
+          <LabKineticHero
+            profile={data.profile}
+            projects={data.projects}
+            onInspectProject={setInspectedProject}
+            onJumpSection={jumpToSection}
+          />
 
-            <button
-              ref={closeBtnRef}
-              type="button"
-              onClick={triggerClose}
-              className="lab-btn inline-flex min-h-[40px] items-center gap-2 bg-[#0A0A0D] px-3.5 py-1.5 font-mono text-xs font-semibold tracking-[0.1em] text-[#D9FF00] uppercase sm:px-4"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>EXIT LAB</span>
-            </button>
-          </div>
-        </header>
+          <LabOrbitalWork
+            projects={data.projects}
+            highlightedSkill={highlightedSkill}
+            onClearSkill={() => setHighlightedSkill(null)}
+            inspectedProject={inspectedProject}
+            onInspectProject={setInspectedProject}
+          />
 
-        <LabHero
-          profile={data.profile}
-          projects={data.projects}
-          onInspectProject={setInspectedProject}
-          onJumpSection={jumpToSection}
-        />
+          <LabPhysicsSkills
+            skills={data.skills}
+            experience={data.experience}
+            highlightedSkill={highlightedSkill}
+            onSelectSkill={handleSelectSkill}
+          />
 
-        <LabProjectsCollage
-          projects={data.projects}
-          highlightedSkill={highlightedSkill}
-          onClearSkill={() => setHighlightedSkill(null)}
-          inspectedProject={inspectedProject}
-          onInspectProject={setInspectedProject}
-        />
-
-        <LabStoryArsenal
-          experience={data.experience}
-          skills={data.skills}
-          services={data.services}
-          highlightedSkill={highlightedSkill}
-          onSelectSkill={handleSelectSkill}
-        />
-
-        <LabContactTicket
-          profile={data.profile}
-          contact={data.contact}
-          onExitLab={triggerClose}
-        />
+          <LabContactWarp
+            profile={data.profile}
+            services={data.services}
+            contact={data.contact}
+            onExitLab={triggerClose}
+          />
+        </div>
       </div>
     </div>,
     document.body
