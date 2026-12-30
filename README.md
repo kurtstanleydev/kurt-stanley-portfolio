@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/og-image.png" alt="Kurt Stanley — Full-Stack Web Developer Portfolio" width="840" />
+<img src="public/og-image.png" alt="Kurt Stanley — Full-Stack Web Developer Portfolio" width="680" />
 
 <br />
 
