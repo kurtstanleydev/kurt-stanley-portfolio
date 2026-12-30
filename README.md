@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="public/og-image.png" alt="Kurt Stanley — Full-Stack Web Developer Portfolio" width="680" />
-
-<h1>Kurt Stanley &mdash; Portfolio</h1>
-
-<p><em>Not a static résumé page — an interactive exhibition with a 3D WebGL opening, live playable multi-role sandboxes, an AI streaming assistant, and a dev-only visual CMS.</em></p>
+<img src=".github/readme-banner.svg" alt="Kurt Stanley — Full-Stack Web Developer Portfolio" width="100%" />
 
 <p>
   <a href="https://kurt-stanley-portfolio.vercel.app"><strong>Enter the Live Site</strong></a>
