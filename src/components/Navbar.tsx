@@ -6,6 +6,7 @@ import { toggleColorScheme } from '../utils/theme';
 import { safeHref, isExternalHttpUrl } from '../utils/url';
 import type { NavLinkItem } from './MobileNavMenu';
 import type { LabOrigin } from './lab/LabExperience';
+import { OPEN_LAB_EVENT } from './lab/labLauncher';
 import { useNavbarScrollSpy } from './useNavbarScrollSpy';
 
 const loadMobileNavMenu = () =>
@@ -111,6 +112,20 @@ export function Navbar({
   useEffect(() => {
     if (mobileOpen) setMobileMenuMounted(true);
   }, [mobileOpen]);
+
+  useEffect(() => {
+    const onOpenLabEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<LabOrigin | undefined>).detail;
+      setLabOrigin(
+        detail ?? { x: Math.round(window.innerWidth * 0.5), y: Math.round(window.innerHeight * 0.5) }
+      );
+      onMobileOpenChange(false);
+      setLabMounted(true);
+      setLabOpen(true);
+    };
+    window.addEventListener(OPEN_LAB_EVENT, onOpenLabEvent);
+    return () => window.removeEventListener(OPEN_LAB_EVENT, onOpenLabEvent);
+  }, [onMobileOpenChange]);
 
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);

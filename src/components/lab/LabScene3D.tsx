@@ -11,10 +11,11 @@ import {
   createArchitecturalHalo,
   createDustField,
   createPlaceholderTexture,
+  createPoseScratch,
   DESKTOP_KEYS,
   lerp,
   MOBILE_KEYS,
-  sampleKeys,
+  sampleKeysInto,
   scheduleIdlePreload,
 } from './labSceneHelpers';
 
@@ -126,44 +127,61 @@ export function LabScene3D({
     const dust = createDustField(isCoarsePointer, renderer.getPixelRatio());
     scene.add(dust.points);
 
-    // 3. Cursor-Tracked 3D Velocity-Warped Project Hover Plane (Desktop only)
-    const fallbackTex = createPlaceholderTexture();
+    // 3. Cursor-Tracked 3D Velocity-Warped Project Hover Plane (Desktop only — skipped on mobile to save VRAM/compile)
     const planeWidth = 1.58;
     const planeHeight = 0.99;
-    const mediaGeo = new THREE.PlaneGeometry(planeWidth, planeHeight, 28, 18);
-    const mediaUniforms = {
-      uTexCurrent: { value: fallbackTex as THREE.Texture },
-      uTexPrev: { value: fallbackTex as THREE.Texture },
-      uMix: { value: 1 },
-      uOpacity: { value: 0 },
-      uVelocity: { value: new THREE.Vector2(0, 0) },
-      uTime: { value: 0 },
-      uPlaneAspect: { value: planeWidth / planeHeight },
-      uCurrentAspect: { value: 16 / 10 },
-      uPrevAspect: { value: 16 / 10 },
-    };
-    const mediaMat = new THREE.ShaderMaterial({
-      vertexShader: MEDIA_VERTEX,
-      fragmentShader: MEDIA_FRAGMENT,
-      uniforms: mediaUniforms,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-    });
-    const mediaMesh = new THREE.Mesh(mediaGeo, mediaMat);
-    mediaMesh.renderOrder = 10;
-    mediaMesh.visible = false;
-    if (!isCoarsePointer) {
-      scene.add(mediaMesh);
-    }
-
-    const textureLoader = new THREE.TextureLoader();
+    let fallbackTex: THREE.DataTexture | null = null;
+    let mediaGeo: THREE.PlaneGeometry | null = null;
+    let mediaMat: THREE.ShaderMaterial | null = null;
+    let mediaMesh: THREE.Mesh | null = null;
+    let mediaUniforms: {
+      uTexCurrent: { value: THREE.Texture };
+      uTexPrev: { value: THREE.Texture };
+      uMix: { value: number };
+      uOpacity: { value: number };
+      uVelocity: { value: THREE.Vector2 };
+      uTime: { value: number };
+      uPlaneAspect: { value: number };
+      uCurrentAspect: { value: number };
+      uPrevAspect: { value: number };
+    } | null = null;
+    let textureLoader: THREE.TextureLoader | null = null;
     const textureCache = new Map<string, { tex: THREE.Texture; aspect: number }>();
     const pendingUrls = new Set<string>();
     let activeMediaUrl: string | null = null;
     let disposed = false;
 
+    if (!isCoarsePointer) {
+      fallbackTex = createPlaceholderTexture();
+      mediaGeo = new THREE.PlaneGeometry(planeWidth, planeHeight, 28, 18);
+      mediaUniforms = {
+        uTexCurrent: { value: fallbackTex as THREE.Texture },
+        uTexPrev: { value: fallbackTex as THREE.Texture },
+        uMix: { value: 1 },
+        uOpacity: { value: 0 },
+        uVelocity: { value: new THREE.Vector2(0, 0) },
+        uTime: { value: 0 },
+        uPlaneAspect: { value: planeWidth / planeHeight },
+        uCurrentAspect: { value: 16 / 10 },
+        uPrevAspect: { value: 16 / 10 },
+      };
+      mediaMat = new THREE.ShaderMaterial({
+        vertexShader: MEDIA_VERTEX,
+        fragmentShader: MEDIA_FRAGMENT,
+        uniforms: mediaUniforms,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      mediaMesh = new THREE.Mesh(mediaGeo, mediaMat);
+      mediaMesh.renderOrder = 10;
+      mediaMesh.visible = false;
+      scene.add(mediaMesh);
+      textureLoader = new THREE.TextureLoader();
+    }
+
     const activateTexture = (tex: THREE.Texture, aspect: number) => {
+      if (!mediaUniforms) return;
       mediaUniforms.uTexPrev.value = mediaUniforms.uTexCurrent.value;
       mediaUniforms.uPrevAspect.value = mediaUniforms.uCurrentAspect.value;
       mediaUniforms.uTexCurrent.value = tex;
@@ -172,6 +190,7 @@ export function LabScene3D({
     };
 
     const loadMediaTexture = (url: string, applyIfActive = true) => {
+      if (!textureLoader) return;
       const cached = textureCache.get(url);
       if (cached) {
         if (applyIfActive) activateTexture(cached.tex, cached.aspect);
@@ -210,6 +229,13 @@ export function LabScene3D({
     const cancelPreload = !isCoarsePointer
       ? scheduleIdlePreload(preloadUrlsRef.current, (url) => loadMediaTexture(url, false))
       : () => {};
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+
+    const poseScratch = createPoseScratch();
 
     const pointerTarget = new THREE.Vector2(0, 0);
     const pointerSmooth = new THREE.Vector2(0, 0);
@@ -299,7 +325,11 @@ export function LabScene3D({
         moodColor.lerp(targetMoodColor, Math.min(1, dt * 4.5));
         pointerSmooth.lerp(pointerTarget, Math.min(1, dt * 6.5));
 
-        const pose = sampleKeys(camera.aspect < 0.92 ? MOBILE_KEYS : DESKTOP_KEYS, progress);
+        const pose = sampleKeysInto(
+          camera.aspect < 0.92 ? MOBILE_KEYS : DESKTOP_KEYS,
+          progress,
+          poseScratch
+        );
         camera.position.x = lerp(camera.position.x, pose.camX + pointerSmooth.x * 0.36, Math.min(1, dt * 5.2));
         camera.position.y = lerp(camera.position.y, pose.camY + pointerSmooth.y * 0.24, Math.min(1, dt * 5.2));
         camera.position.z = lerp(camera.position.z, pose.camZ, Math.min(1, dt * 5.2));
@@ -345,7 +375,7 @@ export function LabScene3D({
         dust.uniforms.uTime.value = elapsed;
         dust.points.rotation.y = elapsed * 0.018 + progress * 0.35;
 
-        if (!isCoarsePointer) {
+        if (!isCoarsePointer && mediaUniforms && mediaMesh) {
           if (isHoveringMedia && hover?.imageUrl && hover.imageUrl !== activeMediaUrl) {
             activeMediaUrl = hover.imageUrl;
             loadMediaTexture(hover.imageUrl, true);
@@ -413,15 +443,16 @@ export function LabScene3D({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
 
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       sculptureGeo.dispose();
       sculptureMat.dispose();
       halo.geometries.forEach((g) => g.dispose());
       halo.materials.forEach((m) => m.dispose());
       dust.geometry.dispose();
       dust.material.dispose();
-      mediaGeo.dispose();
-      mediaMat.dispose();
-      fallbackTex.dispose();
+      mediaGeo?.dispose();
+      mediaMat?.dispose();
+      fallbackTex?.dispose();
       for (const entry of textureCache.values()) {
         entry.tex.dispose();
       }

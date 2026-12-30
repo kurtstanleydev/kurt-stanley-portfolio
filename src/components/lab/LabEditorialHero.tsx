@@ -48,7 +48,7 @@ export function LabEditorialHero({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      if (!document.hidden) {
+      if (!document.hidden && (scrollMetricsRef.current?.progress ?? 0) < 0.34) {
         const vel = scrollMetricsRef.current?.velocity ?? 0;
         if (Math.abs(vel) > 0.06) {
           direction = vel > 0 ? -1 : 1;

@@ -28,7 +28,39 @@ export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-export function sampleKeys(keys: readonly CameraKeyframe[], progress: number) {
+export interface SampledPose {
+  camX: number;
+  camY: number;
+  camZ: number;
+  lookX: number;
+  lookY: number;
+  lookZ: number;
+  meshX: number;
+  meshY: number;
+  meshZ: number;
+  scale: number;
+}
+
+export function createPoseScratch(): SampledPose {
+  return {
+    camX: 0,
+    camY: 0,
+    camZ: 5.4,
+    lookX: 0,
+    lookY: 0,
+    lookZ: 0,
+    meshX: 0,
+    meshY: 0,
+    meshZ: 0,
+    scale: 1,
+  };
+}
+
+export function sampleKeysInto(
+  keys: readonly CameraKeyframe[],
+  progress: number,
+  out: SampledPose
+): SampledPose {
   const p = Math.max(0, Math.min(1, progress));
   let a = keys[0];
   let b = keys[keys.length - 1];
@@ -42,18 +74,17 @@ export function sampleKeys(keys: readonly CameraKeyframe[], progress: number) {
   const span = Math.max(0.0001, b.p - a.p);
   const raw = (p - a.p) / span;
   const t = raw * raw * (3 - 2 * raw);
-  return {
-    camX: lerp(a.cam[0], b.cam[0], t),
-    camY: lerp(a.cam[1], b.cam[1], t),
-    camZ: lerp(a.cam[2], b.cam[2], t),
-    lookX: lerp(a.look[0], b.look[0], t),
-    lookY: lerp(a.look[1], b.look[1], t),
-    lookZ: lerp(a.look[2], b.look[2], t),
-    meshX: lerp(a.mesh[0], b.mesh[0], t),
-    meshY: lerp(a.mesh[1], b.mesh[1], t),
-    meshZ: lerp(a.mesh[2], b.mesh[2], t),
-    scale: lerp(a.scale, b.scale, t),
-  };
+  out.camX = lerp(a.cam[0], b.cam[0], t);
+  out.camY = lerp(a.cam[1], b.cam[1], t);
+  out.camZ = lerp(a.cam[2], b.cam[2], t);
+  out.lookX = lerp(a.look[0], b.look[0], t);
+  out.lookY = lerp(a.look[1], b.look[1], t);
+  out.lookZ = lerp(a.look[2], b.look[2], t);
+  out.meshX = lerp(a.mesh[0], b.mesh[0], t);
+  out.meshY = lerp(a.mesh[1], b.mesh[1], t);
+  out.meshZ = lerp(a.mesh[2], b.mesh[2], t);
+  out.scale = lerp(a.scale, b.scale, t);
+  return out;
 }
 
 export function createPlaceholderTexture(): THREE.DataTexture {

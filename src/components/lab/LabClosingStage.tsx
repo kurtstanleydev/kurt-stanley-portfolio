@@ -35,7 +35,9 @@ export function LabClosingStage({
   const [clock, setClock] = useState<string>(() => formatManilaClock());
 
   useEffect(() => {
-    const id = window.setInterval(() => setClock(formatManilaClock()), 1000);
+    const id = window.setInterval(() => {
+      if (!document.hidden) setClock(formatManilaClock());
+    }, 1000);
     return () => window.clearInterval(id);
   }, []);
 
