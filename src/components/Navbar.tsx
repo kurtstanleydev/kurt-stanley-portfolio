@@ -5,14 +5,15 @@ import { getShortcutLabel } from '../utils/platform';
 import { toggleColorScheme } from '../utils/theme';
 import { safeHref, isExternalHttpUrl } from '../utils/url';
 import type { NavLinkItem } from './MobileNavMenu';
+import type { LabOrigin } from './lab/LabExperience';
 import { useNavbarScrollSpy } from './useNavbarScrollSpy';
 
 const loadMobileNavMenu = () =>
   import('./MobileNavMenu').then((m) => ({ default: m.MobileNavMenu }));
 const LazyMobileNavMenu = lazy(loadMobileNavMenu);
-const loadLabModal = () =>
-  import('./LabModal').then((m) => ({ default: m.LabModal }));
-const LazyLabModal = lazy(loadLabModal);
+const loadLabExperience = () =>
+  import('./lab/LabExperience').then((m) => ({ default: m.LabExperience }));
+const LazyLabExperience = lazy(loadLabExperience);
 
 export interface NavbarProps {
   onOpenCommandMenu: () => void;
@@ -87,12 +88,25 @@ export function Navbar({
   const [mobileMenuMounted, setMobileMenuMounted] = useState(mobileOpen);
   const [labOpen, setLabOpen] = useState(false);
   const [labMounted, setLabMounted] = useState(false);
+  const [labOrigin, setLabOrigin] = useState<LabOrigin>({ x: 0, y: 0 });
 
-  const handleOpenLab = useCallback(() => {
-    onMobileOpenChange(false);
-    setLabMounted(true);
-    setLabOpen(true);
-  }, [onMobileOpenChange]);
+  const handleOpenLab = useCallback(
+    (e?: React.MouseEvent<HTMLButtonElement>) => {
+      if (e) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        setLabOrigin({
+          x: Math.round(rect.left + rect.width * 0.5),
+          y: Math.round(rect.top + rect.height * 0.5),
+        });
+      } else {
+        setLabOrigin({ x: Math.round(window.innerWidth * 0.85), y: 28 });
+      }
+      onMobileOpenChange(false);
+      setLabMounted(true);
+      setLabOpen(true);
+    },
+    [onMobileOpenChange]
+  );
 
   useEffect(() => {
     if (mobileOpen) setMobileMenuMounted(true);
@@ -356,10 +370,10 @@ export function Navbar({
 
           <button
             type="button"
-            onPointerEnter={() => void loadLabModal()}
-            onFocus={() => void loadLabModal()}
+            onPointerEnter={() => void loadLabExperience()}
+            onFocus={() => void loadLabExperience()}
             onClick={handleOpenLab}
-            aria-label="Open experimental Lab"
+            aria-label="Enter experimental Lab redesign"
             className="surface-card hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-300 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:inline-flex"
           >
             <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
@@ -445,7 +459,7 @@ export function Navbar({
 
       {labMounted && (
         <Suspense fallback={null}>
-          <LazyLabModal open={labOpen} onClose={() => setLabOpen(false)} />
+          <LazyLabExperience open={labOpen} origin={labOrigin} onClose={() => setLabOpen(false)} />
         </Suspense>
       )}
 

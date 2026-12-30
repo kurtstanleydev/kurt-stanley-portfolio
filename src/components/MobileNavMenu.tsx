@@ -14,7 +14,7 @@ export interface MobileNavMenuProps {
   resumeHref: string;
   resumeFileName?: string;
   onOpenResume?: () => void;
-  onOpenLab?: () => void;
+  onOpenLab?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onClose: () => void;
 }
 
