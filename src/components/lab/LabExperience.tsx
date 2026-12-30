@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, FlaskConical } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { ProjectItem } from '../../data/portfolio';
-import { LabFieldCanvas, type FieldMode } from './LabFieldCanvas';
-import { LabKineticHero } from './LabKineticHero';
-import { LabOrbitalWork } from './LabOrbitalWork';
-import { LabPhysicsSkills } from './LabPhysicsSkills';
-import { LabContactWarp } from './LabContactWarp';
+import { useLabInertiaScroll } from './useLabInertiaScroll';
+import { LabScene3D, type LabHoverMediaState } from './LabScene3D';
+import { LabMagnetic } from './LabMagnetic';
+import { LabEditorialHero } from './LabEditorialHero';
+import { LabWorkIndex } from './LabWorkIndex';
+import { LabPracticeSection } from './LabPracticeSection';
+import { LabClosingStage } from './LabClosingStage';
+import { LabCaseStudy } from './LabCaseStudy';
 import './labExperience.css';
 
 export interface LabOrigin {
@@ -23,25 +26,40 @@ export interface LabExperienceProps {
 
 const CLOSE_ANIMATION_MS = 560;
 
-const FIELD_MODES: readonly { id: FieldMode; label: string }[] = [
-  { id: 'magnet', label: 'MAGNET' },
-  { id: 'repel', label: 'REPEL' },
-  { id: 'vortex', label: 'VORTEX' },
-  { id: 'zerog', label: 'ZERO-G' },
-];
-
 export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
   const { data } = usePortfolio();
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const progressBarRef = useRef<HTMLSpanElement>(null);
+  const progressLabelRef = useRef<HTMLSpanElement>(null);
 
   const [rendered, setRendered] = useState(open);
   const [phase, setPhase] = useState<'entering' | 'open' | 'closing'>('entering');
   const [activeOrigin, setActiveOrigin] = useState<LabOrigin>(origin);
-  const [fieldMode, setFieldMode] = useState<FieldMode>('magnet');
   const [highlightedSkill, setHighlightedSkill] = useState<string | null>(null);
   const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+
+  const hoverMediaRef = useRef<LabHoverMediaState>({
+    imageUrl: null,
+    moodHex: '#FF4D1C',
+    active: false,
+  });
+
+  const handleProgressDom = useCallback((progress: number) => {
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+    }
+    if (progressLabelRef.current) {
+      progressLabelRef.current.textContent = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
+    }
+  }, []);
+
+  const { metricsRef, scrollToTop, scrollToElement } = useLabInertiaScroll(
+    scrollRef,
+    rendered && phase !== 'closing',
+    handleProgressDom
+  );
 
   useEffect(() => {
     if (closeTimerRef.current !== null) {
@@ -57,7 +75,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
       const raf1 = window.requestAnimationFrame(() => {
         raf2 = window.requestAnimationFrame(() => {
           setPhase('open');
-          if (scrollRef.current) scrollRef.current.scrollTop = 0;
+          scrollToTop(true);
           closeBtnRef.current?.focus({ preventScroll: true });
         });
       });
@@ -68,13 +86,14 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     }
 
     if (rendered) {
+      hoverMediaRef.current.active = false;
       setPhase('closing');
       closeTimerRef.current = window.setTimeout(() => {
         setRendered(false);
         setInspectedProject(null);
       }, CLOSE_ANIMATION_MS);
     }
-  }, [open, origin, rendered]);
+  }, [open, origin, rendered, scrollToTop]);
 
   const triggerClose = useCallback(
     (e?: React.MouseEvent<HTMLButtonElement>) => {
@@ -85,6 +104,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
           y: Math.round(rect.top + rect.height * 0.5),
         });
       }
+      hoverMediaRef.current.active = false;
       setInspectedProject(null);
       onClose();
     },
@@ -112,20 +132,31 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     };
   }, [rendered, inspectedProject, onClose]);
 
-  const jumpToSection = useCallback((sectionId: string) => {
-    const container = scrollRef.current;
-    if (!container) return;
-    const target = container.querySelector<HTMLElement>(`#${sectionId}`);
-    if (!target) return;
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const handleHoverProject = useCallback(
+    (project: ProjectItem | null, moodHex?: string) => {
+      if (!project || !project.imageUrl) {
+        hoverMediaRef.current.active = false;
+        hoverMediaRef.current.moodHex = '#FF4D1C';
+        return;
+      }
+      hoverMediaRef.current.imageUrl = project.imageUrl;
+      hoverMediaRef.current.moodHex = moodHex ?? '#FF4D1C';
+      hoverMediaRef.current.active = true;
+    },
+    []
+  );
+
+  const handleInspectProject = useCallback((project: ProjectItem) => {
+    hoverMediaRef.current.active = false;
+    setInspectedProject(project);
   }, []);
 
   const handleSelectSkill = useCallback(
     (skill: string) => {
       setHighlightedSkill((prev) => (prev === skill ? null : skill));
-      jumpToSection('lab-work');
+      scrollToElement('lab-work');
     },
-    [jumpToSection]
+    [scrollToElement]
   );
 
   if (!rendered || typeof document === 'undefined') return null;
@@ -142,7 +173,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="KST Kinetic Lab — Interactive Spatial Portfolio"
+      aria-label="KST Spatial Studio — Experimental Portfolio Edition"
       className={portalClass}
       style={
         {
@@ -152,85 +183,127 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
       }
     >
       <div className="lab-stage">
-        {/* Live 60fps pointer-reactive magnetic needle & shockwave background field */}
-        <LabFieldCanvas mode={fieldMode} />
+        {/* Persistent Three.js WebGL Stage: Liquid-Obsidian Sculpture + 3D Velocity Hover Plane */}
+        <LabScene3D
+          active={rendered}
+          scrollMetricsRef={metricsRef}
+          hoverMediaRef={hoverMediaRef}
+        />
 
-        <div ref={scrollRef} className="lab-scroll">
-          {/* Floating Translucent Instrument HUD */}
-          <header className="sticky top-0 z-40 px-4 pt-3 sm:px-8 sm:pt-4">
-            <div className="lab-glass mx-auto flex max-w-[1380px] items-center justify-between gap-2 rounded-full px-3 py-2 sm:px-4">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#3CFF9E] text-[#060811]">
-                  <FlaskConical className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="font-mono text-xs font-semibold tracking-[0.14em] text-[#F4F6FB] uppercase">
-                  KST // KINETIC
-                </span>
-              </div>
+        {/* Subtle editorial atmosphere veil for crisp legibility over 3D lighting */}
+        <div className="lab-vignette" aria-hidden="true" />
 
-              {/* Live Physics Field Mode Switcher */}
-              <div
-                role="group"
-                aria-label="Magnetic field mode"
-                className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1 md:flex"
+        {/* Architectural Top Navigation Rail */}
+        <header className="lab-topbar">
+          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-10 lg:px-14">
+            <button
+              type="button"
+              onClick={() => scrollToTop(false)}
+              className="group inline-flex min-h-[40px] items-center gap-2.5 text-left"
+            >
+              <span className="inline-flex h-6 items-center rounded-sm bg-[#F4F2ED] px-1.5 font-mono text-[10px] font-semibold tracking-[-0.02em] text-[#070709]">
+                {data.profile.initials}
+              </span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F4F2ED]/85 transition-colors group-hover:text-white">
+                Studio Lab
+              </span>
+            </button>
+
+            <nav
+              aria-label="Lab chapters"
+              className="hidden items-center gap-7 md:flex"
+            >
+              <button
+                type="button"
+                onClick={() => scrollToElement('lab-work')}
+                className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A09C94] transition-colors hover:text-[#F4F2ED]"
               >
-                {FIELD_MODES.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setFieldMode(m.id)}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
-                      fieldMode === m.id
-                        ? 'bg-[#4D7CFF] text-white'
-                        : 'text-[#D4DEF5]/65 hover:text-white'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
+                Work
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToElement('lab-practice')}
+                className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A09C94] transition-colors hover:text-[#F4F2ED]"
+              >
+                Practice
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToElement('lab-contact')}
+                className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A09C94] transition-colors hover:text-[#F4F2ED]"
+              >
+                Contact
+              </button>
+              <span className="h-3 w-px bg-white/15" aria-hidden="true" />
+              <span
+                ref={progressLabelRef}
+                className="w-8 text-right font-mono text-[11px] text-[#78756E] tabular-nums"
+              >
+                00%
+              </span>
+            </nav>
 
+            <LabMagnetic strength={0.22}>
               <button
                 ref={closeBtnRef}
                 type="button"
                 onClick={triggerClose}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#F4F6FB] transition-colors hover:border-[#FF5C1A] hover:bg-[#FF5C1A] hover:text-[#060811]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/[0.15] bg-[#0B0B0E]/80 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F2ED] backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-[0.97]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>EXIT LAB</span>
+                <span>Exit Lab</span>
               </button>
-            </div>
-          </header>
+            </LabMagnetic>
+          </div>
 
-          <LabKineticHero
+          <div className="h-px w-full bg-white/[0.08]">
+            <span
+              ref={progressBarRef}
+              className="block h-full w-full origin-left bg-[#FF4D1C] will-change-transform"
+              style={{ transform: 'scaleX(0)' }}
+            />
+          </div>
+        </header>
+
+        {/* Scrollable Editorial Canvas over the Persistent 3D Stage */}
+        <div ref={scrollRef} className="lab-scroll">
+          <LabEditorialHero
             profile={data.profile}
             projects={data.projects}
-            onInspectProject={setInspectedProject}
-            onJumpSection={jumpToSection}
+            scrollMetricsRef={metricsRef}
+            onJumpSection={scrollToElement}
+            onInspectProject={handleInspectProject}
           />
 
-          <LabOrbitalWork
+          <LabWorkIndex
             projects={data.projects}
             highlightedSkill={highlightedSkill}
             onClearSkill={() => setHighlightedSkill(null)}
-            inspectedProject={inspectedProject}
-            onInspectProject={setInspectedProject}
+            onHoverProject={handleHoverProject}
+            onInspectProject={handleInspectProject}
           />
 
-          <LabPhysicsSkills
-            skills={data.skills}
+          <LabPracticeSection
+            services={data.services}
             experience={data.experience}
+            skills={data.skills}
             highlightedSkill={highlightedSkill}
             onSelectSkill={handleSelectSkill}
           />
 
-          <LabContactWarp
+          <LabClosingStage
             profile={data.profile}
-            services={data.services}
             contact={data.contact}
             onExitLab={triggerClose}
           />
         </div>
+
+        <LabCaseStudy
+          project={inspectedProject}
+          projects={data.projects}
+          onClose={() => setInspectedProject(null)}
+          onSelectProject={handleInspectProject}
+        />
       </div>
     </div>,
     document.body

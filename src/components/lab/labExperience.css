@@ -1,35 +1,220 @@
-/* ==========================================================================
-   KST // LAB — Living Kinetic & Spatial Physics Playground
-   Midnight Cobalt + Signal Tangerine + Electric Mint + Ultraviolet
-   ========================================================================== */
+/* Lusion x Basement x Dennis Snellenberg — Lab Edition */
 
 .lab-portal {
+  --lab-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --lab-ease-cinema: cubic-bezier(0.76, 0, 0.24, 1);
+
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 60;
   overflow: hidden;
-  --lab-void: #060811;
-  --lab-panel: rgba(13, 17, 32, 0.74);
-  --lab-ink: #f4f6fb;
-  --lab-muted: rgba(212, 222, 245, 0.66);
-  --lab-tangerine: #ff5c1a;
-  --lab-mint: #3cff9e;
-  --lab-cobalt: #4d7cff;
-  --lab-line: rgba(148, 175, 255, 0.16);
-  --lab-origin-x: 82vw;
-  --lab-origin-y: 28px;
-  clip-path: circle(0px at var(--lab-origin-x) var(--lab-origin-y));
-  transition: clip-path 680ms cubic-bezier(0.76, 0, 0.24, 1);
+  background-color: #070709;
+  color: #f4f2ed;
+  clip-path: circle(0px at var(--lab-origin-x, 88vw) var(--lab-origin-y, 28px));
+  transition: clip-path 680ms var(--lab-ease-cinema);
   will-change: clip-path;
 }
 
 .lab-portal--open {
-  clip-path: circle(165vmax at var(--lab-origin-x) var(--lab-origin-y));
+  clip-path: circle(165vmax at var(--lab-origin-x, 88vw) var(--lab-origin-y, 28px));
 }
 
 .lab-portal--closing {
-  clip-path: circle(0px at var(--lab-origin-x) var(--lab-origin-y));
-  transition: clip-path 560ms cubic-bezier(0.76, 0, 0.24, 1);
+  clip-path: circle(0px at var(--lab-origin-x, 88vw) var(--lab-origin-y, 28px));
+  transition: clip-path 520ms var(--lab-ease-cinema);
+}
+
+.lab-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 72% 24%, rgba(255, 77, 28, 0.08), transparent 44%),
+    radial-gradient(circle at 18% 78%, rgba(124, 146, 186, 0.07), transparent 48%),
+    #070709;
+}
+
+.lab-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 42%, transparent 32%, rgba(5, 5, 7, 0.58) 100%),
+    linear-gradient(180deg, rgba(7, 7, 9, 0.62) 0%, transparent 18%, transparent 82%, rgba(7, 7, 9, 0.72) 100%);
+}
+
+.lab-topbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  background: rgba(7, 7, 9, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.lab-scroll {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* Monumental Basement-grade editorial display scale */
+.lab-display-type {
+  font-size: clamp(3.35rem, 10.6vw, 9.8rem);
+  line-height: 0.88;
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+
+.lab-reveal-line {
+  animation: labLineReveal 760ms var(--lab-ease-out) backwards;
+}
+
+@keyframes labLineReveal {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tactile Magnetic Pill Buttons (Dennis Snellenberg fill wipe) */
+.lab-pill-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow: hidden;
+  transition: transform 160ms var(--lab-ease-out), border-color 200ms ease, color 200ms ease;
+}
+
+.lab-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.lab-pill-btn--primary {
+  background-color: #f4f2ed;
+  color: #070709;
+  border: 1px solid #f4f2ed;
+}
+
+.lab-pill-btn--ghost {
+  background-color: rgba(244, 242, 237, 0.03);
+  color: #f4f2ed;
+  border: 1px solid rgba(244, 242, 237, 0.16);
+}
+
+.lab-pill-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: #ff4d1c;
+  transform: translateY(102%);
+  transition: transform 320ms var(--lab-ease-out);
+  z-index: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab-pill-btn:hover {
+    border-color: #ff4d1c;
+    color: #070709;
+  }
+
+  .lab-pill-btn:hover::before {
+    transform: translateY(0);
+  }
+
+  .lab-index-row:hover .lab-index-title {
+    transform: translateX(14px);
+  }
+}
+
+.lab-index-title {
+  transition: transform 340ms var(--lab-ease-out);
+  will-change: transform;
+}
+
+/* Monumental Circular Magnetic CTA Orb (Dennis Snellenberg footer signature) */
+.lab-orb-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 124px;
+  height: 124px;
+  border-radius: 9999px;
+  background-color: #ff4d1c;
+  color: #070709;
+  border: 1px solid rgba(255, 77, 28, 0.9);
+  overflow: hidden;
+  transition: transform 180ms var(--lab-ease-out), color 220ms ease, border-color 220ms ease;
+}
+
+@media (min-width: 640px) {
+  .lab-orb-cta {
+    width: 148px;
+    height: 148px;
+  }
+}
+
+.lab-orb-cta:active {
+  transform: scale(0.95);
+}
+
+.lab-orb-cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: #f4f2ed;
+  transform: translateY(102%);
+  transition: transform 360ms var(--lab-ease-out);
+  z-index: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lab-orb-cta:hover {
+    border-color: #f4f2ed;
+    color: #070709;
+  }
+
+  .lab-orb-cta:hover::before {
+    transform: translateY(0);
+  }
+}
+
+/* Case Study Sheet Entrance (never from scale(0)) */
+.lab-case-sheet {
+  animation: labCaseEnter 340ms var(--lab-ease-out) backwards;
+}
+
+@keyframes labCaseEnter {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -38,131 +223,20 @@
   .lab-portal--closing {
     clip-path: none;
     transition: opacity 200ms ease;
+  }
+
+  .lab-portal:not(.lab-portal--open) {
     opacity: 0;
   }
-  .lab-portal--open {
-    opacity: 1;
+
+  .lab-reveal-line,
+  .lab-case-sheet {
+    animation: none;
   }
-}
 
-.lab-stage {
-  position: relative;
-  height: 100%;
-  width: 100%;
-  background: radial-gradient(circle at 18% 12%, rgba(77, 124, 255, 0.18), transparent 44%),
-    radial-gradient(circle at 82% 76%, rgba(255, 92, 26, 0.15), transparent 46%),
-    radial-gradient(circle at 52% 48%, rgba(60, 255, 158, 0.08), transparent 55%),
-    var(--lab-void);
-  color: var(--lab-ink);
-}
-
-.lab-field-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.lab-scroll {
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  width: 100%;
-  overflow-y: auto;
-  overflow-x: clip;
-  overscroll-behavior: contain;
-}
-
-.lab-scroll ::selection {
-  background: var(--lab-mint);
-  color: #060811;
-}
-
-/* Tactile translucent instrument glass */
-.lab-glass {
-  background: var(--lab-panel);
-  border: 1px solid var(--lab-line);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 20px 50px -18px rgba(0, 0, 0, 0.65);
-}
-
-/* Organic gently levitating floaters */
-@keyframes lab-orbit-bob {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--bob-r, 0deg)); }
-  50% { transform: translate3d(0, -10px, 0) rotate(calc(var(--bob-r, 0deg) + 2deg)); }
-}
-
-.lab-bob {
-  animation: lab-orbit-bob var(--bob-dur, 4.6s) ease-in-out var(--bob-delay, 0s) infinite;
-  will-change: transform;
-}
-
-/* Slow orbital satellite ring */
-@keyframes lab-spin-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.lab-ring-spin {
-  animation: lab-spin-slow 28s linear infinite;
-}
-
-/* Playable synth waveform pulse */
-@keyframes lab-wave-bar {
-  0%, 100% { transform: scaleY(0.28); }
-  50% { transform: scaleY(1); }
-}
-
-.lab-wave-bar {
-  transform-origin: bottom center;
-  animation: lab-wave-bar var(--bar-dur, 0.9s) ease-in-out var(--bar-delay, 0s) infinite;
-}
-
-/* 3D perspective stage for orbital carousel */
-.lab-3d-stage {
-  perspective: 1350px;
-  transform-style: preserve-3d;
-}
-
-.lab-3d-card {
-  transform-style: preserve-3d;
-  will-change: transform, opacity;
-  transition: box-shadow 220ms ease, border-color 220ms ease;
-}
-
-/* Spring kinetic hero letters */
-.lab-spring-char {
-  display: inline-block;
-  will-change: transform, color;
-  cursor: default;
-  user-select: none;
-  transition: color 180ms ease, text-shadow 180ms ease;
-}
-
-/* Physics arena pill */
-.lab-phys-pill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  will-change: transform;
-}
-
-.lab-phys-pill:active {
-  cursor: grabbing;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lab-bob,
-  .lab-ring-spin,
-  .lab-wave-bar {
-    animation: none !important;
+  .lab-index-title,
+  .lab-pill-btn::before,
+  .lab-orb-cta::before {
+    transition: none;
   }
 }
