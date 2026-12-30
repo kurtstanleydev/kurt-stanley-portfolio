@@ -296,6 +296,24 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     }
   }, []);
 
+  const handleMobileMoodChange = useCallback((moodHex: string) => {
+    hoverMediaRef.current.moodHex = moodHex;
+  }, []);
+
+  const handleMobileSpin = useCallback((dx: number, dy = 0) => {
+    interactionRef.current.spinImpulseX += dx;
+    interactionRef.current.spinImpulseY += dy;
+  }, []);
+
+  const handleMobileRipple = useCallback((clientX: number, clientY: number) => {
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    interactionRef.current.rippleNdcX = (clientX / w) * 2 - 1;
+    interactionRef.current.rippleNdcY = -(clientY / h) * 2 + 1;
+    interactionRef.current.rippleNonce += 1;
+    soundRef.current?.playRipple();
+  }, []);
+
   const handleHoverProject = useCallback(
     (project: ProjectItem | null, moodHex?: string) => {
       if (!project || !project.imageUrl) {
@@ -394,6 +412,8 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
             scrollMetricsRef={metricsRef}
             onJumpSection={scrollToElement}
             onInspectProject={handleInspectProject}
+            onHeroSpin={handleMobileSpin}
+            onHeroRipple={handleMobileRipple}
           />
 
           <LabWorkIndex
@@ -403,6 +423,8 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
             onClearSkill={() => setHighlightedSkill(null)}
             onHoverProject={handleHoverProject}
             onInspectProject={handleInspectProject}
+            onMobileMoodChange={handleMobileMoodChange}
+            onMobileSwipeSpin={handleMobileSpin}
             onTickSound={handleTickSound}
           />
 

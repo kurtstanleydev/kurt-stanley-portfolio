@@ -40,8 +40,8 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 42%, rgba(7, 7, 9, 0.24) 0%, rgba(5, 5, 7, 0.68) 100%),
-    linear-gradient(180deg, rgba(7, 7, 9, 0.68) 0%, transparent 18%, transparent 80%, rgba(7, 7, 9, 0.78) 100%);
+    radial-gradient(circle at 50% 34%, transparent 22%, rgba(5, 5, 7, 0.62) 100%),
+    linear-gradient(180deg, rgba(7, 7, 9, 0.62) 0%, transparent 16%, transparent 66%, rgba(7, 7, 9, 0.84) 100%);
 }
 
 @media (min-width: 768px) {
@@ -231,8 +231,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 110px;
-  height: 110px;
+  width: 118px;
+  height: 118px;
   border-radius: 9999px;
   background-color: #ff4d1c;
   color: #070709;

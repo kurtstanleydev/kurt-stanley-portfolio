@@ -148,13 +148,13 @@ export function LabTopBar({
         </div>
       </header>
 
-      {/* Mobile thumb-zone floating chapter dock */}
+      {/* Whisper-thin mobile thumb-zone floating chapter dock */}
       {!hideMobileDock && (
         <nav
           aria-label="Mobile Lab chapters"
           className="lab-mobile-dock md:hidden"
         >
-          <div className="flex items-center gap-1 rounded-full border border-white/[0.14] bg-[#0B0B0E]/88 p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.6)] backdrop-blur-xl">
+          <div className="flex h-11 items-center gap-0.5 rounded-full border border-white/[0.13] bg-[#09090C]/82 px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-2xl">
             {NAV_ITEMS.map((item) => {
               const isActive = activeChapter === item.chapter;
               return (
@@ -165,23 +165,23 @@ export function LabTopBar({
                     onTickSound();
                     onJumpSection(item.id);
                   }}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors active:scale-[0.96] ${
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.13em] transition-colors active:scale-[0.96] ${
                     isActive
                       ? 'bg-[#F4F2ED] font-semibold text-[#070709]'
                       : 'text-[#A09C94]'
                   }`}
                 >
                   {isActive && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
+                    <span className="h-1 w-1 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
                   )}
                   <span>{item.label}</span>
                 </button>
               );
             })}
-            <span className="mx-0.5 h-3.5 w-px bg-white/[0.12]" aria-hidden="true" />
+            <span className="mx-1 h-3 w-px bg-white/[0.12]" aria-hidden="true" />
             <span
               ref={mobileProgressLabelRef}
-              className="w-8 pr-1.5 text-center font-mono text-[10px] text-[#8A8882] tabular-nums"
+              className="w-7 pr-1 text-center font-mono text-[10px] text-[#7E7B74] tabular-nums"
             >
               00%
             </span>
