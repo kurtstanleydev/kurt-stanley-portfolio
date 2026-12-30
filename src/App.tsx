@@ -12,8 +12,6 @@ import { BelowFoldSections, LazySiteFooter } from './components/BelowFoldSection
 import type { PrefillInquiry } from './components/ContactSection';
 import { ChatLauncherButton } from './components/chat/ChatLauncherButton';
 import { ToastViewport } from './components/ToastViewport';
-import { CinematicIntro } from './components/intro/CinematicIntro';
-import { shouldPlayCinematicIntro } from './components/intro/introSession';
 import {
   clearProjectQueryParam, getInitialProjectId, isKurtAccessPath, mapServiceToInquiryType,
 } from './utils/appRouting';
@@ -53,7 +51,6 @@ export default function App() {
   useColorSchemeSync();
   const { data } = usePortfolio();
   const [pathname, setPathname] = useState(() => window.location.pathname);
-  const [showIntro, setShowIntro] = useState(shouldPlayCinematicIntro);
   const [unlocked, setUnlocked] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(getInitialProjectId);
   const [selectedProjectTab, setSelectedProjectTab] = useState<'preview' | 'architecture' | 'walkthrough' | undefined>(undefined);
@@ -490,9 +487,6 @@ export default function App() {
         </Suspense>
       )}
       <ToastViewport />
-      {showIntro && (
-        <CinematicIntro name={data.profile.name} role={data.profile.role} location={data.profile.location} focusSummary={data.profile.focusSummary} projects={data.projects} onComplete={() => setShowIntro(false)} />
-      )}
     </div>
   );
 }

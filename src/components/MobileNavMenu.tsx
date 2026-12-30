@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ArrowDownToLine, FileText } from 'lucide-react';
+import { ArrowDownToLine, FileText, FlaskConical } from 'lucide-react';
 import { isExternalHttpUrl } from '../utils/url';
 
 export interface NavLinkItem {
@@ -14,6 +14,7 @@ export interface MobileNavMenuProps {
   resumeHref: string;
   resumeFileName?: string;
   onOpenResume?: () => void;
+  onOpenLab?: () => void;
   onClose: () => void;
 }
 
@@ -24,6 +25,7 @@ export function MobileNavMenu({
   resumeHref,
   resumeFileName,
   onOpenResume,
+  onOpenLab,
   onClose,
 }: MobileNavMenuProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -81,6 +83,19 @@ export function MobileNavMenu({
               </li>
             );
           })}
+          {onOpenLab && (
+            <li>
+              <button
+                type="button"
+                tabIndex={open ? 0 : -1}
+                onClick={onOpenLab}
+                className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-left text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-950/[0.04] hover:text-zinc-950 motion-reduce:transition-none dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-zinc-50"
+              >
+                <FlaskConical className="h-4 w-4" aria-hidden="true" />
+                <span>Lab</span>
+              </button>
+            </li>
+          )}
           {resumeHref && (
             <li className="mt-2 border-t border-zinc-950/[0.08] pt-2 dark:border-white/[0.09]">
               {!isExternalResume && onOpenResume ? (

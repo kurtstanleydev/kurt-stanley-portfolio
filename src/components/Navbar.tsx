@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, FileText, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { ArrowDownToLine, FileText, FlaskConical, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { getShortcutLabel } from '../utils/platform';
 import { toggleColorScheme } from '../utils/theme';
@@ -10,6 +10,9 @@ import { useNavbarScrollSpy } from './useNavbarScrollSpy';
 const loadMobileNavMenu = () =>
   import('./MobileNavMenu').then((m) => ({ default: m.MobileNavMenu }));
 const LazyMobileNavMenu = lazy(loadMobileNavMenu);
+const loadLabModal = () =>
+  import('./LabModal').then((m) => ({ default: m.LabModal }));
+const LazyLabModal = lazy(loadLabModal);
 
 export interface NavbarProps {
   onOpenCommandMenu: () => void;
@@ -82,6 +85,14 @@ export function Navbar({
     useNavbarScrollSpy(SECTION_IDS);
   const [shortcutLabel] = useState<string>(() => getShortcutLabel());
   const [mobileMenuMounted, setMobileMenuMounted] = useState(mobileOpen);
+  const [labOpen, setLabOpen] = useState(false);
+  const [labMounted, setLabMounted] = useState(false);
+
+  const handleOpenLab = useCallback(() => {
+    onMobileOpenChange(false);
+    setLabMounted(true);
+    setLabOpen(true);
+  }, [onMobileOpenChange]);
 
   useEffect(() => {
     if (mobileOpen) setMobileMenuMounted(true);
@@ -343,6 +354,18 @@ export function Navbar({
             </kbd>
           </button>
 
+          <button
+            type="button"
+            onPointerEnter={() => void loadLabModal()}
+            onFocus={() => void loadLabModal()}
+            onClick={handleOpenLab}
+            aria-label="Open experimental Lab"
+            className="surface-card hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-300 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:inline-flex"
+          >
+            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Lab</span>
+          </button>
+
           {resumeHref &&
             (!isExternalResume && onOpenResume ? (
               <button
@@ -414,8 +437,15 @@ export function Navbar({
             resumeHref={resumeHref}
             resumeFileName={portfolio.profile.resumeFileName}
             onOpenResume={onOpenResume}
+            onOpenLab={handleOpenLab}
             onClose={() => onMobileOpenChange(false)}
           />
+        </Suspense>
+      )}
+
+      {labMounted && (
+        <Suspense fallback={null}>
+          <LazyLabModal open={labOpen} onClose={() => setLabOpen(false)} />
         </Suspense>
       )}
 
