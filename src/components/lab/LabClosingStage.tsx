@@ -8,6 +8,7 @@ export interface LabClosingStageProps {
   profile: PortfolioData['profile'];
   contact: PortfolioData['contact'];
   onExitLab: (e?: React.MouseEvent<HTMLButtonElement>) => void;
+  onCopyChime?: () => void;
 }
 
 function formatManilaClock(): string {
@@ -28,6 +29,7 @@ export function LabClosingStage({
   profile,
   contact,
   onExitLab,
+  onCopyChime,
 }: LabClosingStageProps) {
   const [copied, setCopied] = useState(false);
   const [clock, setClock] = useState<string>(() => formatManilaClock());
@@ -41,6 +43,7 @@ export function LabClosingStage({
     try {
       await navigator.clipboard.writeText(contact.email);
       setCopied(true);
+      onCopyChime?.();
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
       window.location.href = `mailto:${contact.email}`;
@@ -57,6 +60,7 @@ export function LabClosingStage({
   return (
     <footer
       id="lab-contact"
+      data-lab-chapter="contact"
       className="relative flex min-h-[90svh] flex-col justify-between px-5 pt-28 pb-10 sm:px-10 lg:px-14"
     >
       <div className="mx-auto w-full max-w-[1440px]">
@@ -64,18 +68,29 @@ export function LabClosingStage({
           <span className="text-[#FF4D1C]">05</span> — Next Conversation
         </p>
 
-        <h2 className="max-w-[14ch] text-[clamp(2.8rem,8.4vw,7.4rem)] leading-[0.9] font-semibold tracking-[-0.05em] text-[#F4F2ED]">
-          Let&apos;s build something built to last
-          <span className="text-[#FF4D1C]">.</span>
+        <h2 className="max-w-[14ch] overflow-hidden">
+          <span
+            data-lab-reveal
+            className="lab-scroll-reveal block text-[clamp(2.8rem,8.4vw,7.4rem)] leading-[0.9] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
+          >
+            Let&apos;s build something built to last
+            <span className="text-[#FF4D1C]">.</span>
+          </span>
         </h2>
 
         {/* Dennis Snellenberg signature hairline bisected by circular magnetic orb */}
         <div className="relative mt-16 flex items-center sm:mt-20">
-          <div className="h-px w-full bg-white/[0.14]" aria-hidden="true" />
+          <div
+            data-lab-hairline
+            className="lab-hairline-draw h-px w-full bg-white/[0.16]"
+            aria-hidden="true"
+          />
           <div className="absolute right-4 sm:right-16">
             <LabMagnetic strength={0.38} innerStrength={0.2}>
               <button
                 type="button"
+                data-lab-cursor={copied ? 'COPIED' : 'COPY EMAIL'}
+                data-lab-cursor-tone="light"
                 onClick={handleCopyEmail}
                 className="lab-orb-cta group"
               >

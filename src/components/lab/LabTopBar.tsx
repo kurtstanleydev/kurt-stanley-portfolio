@@ -1,0 +1,145 @@
+import type { RefObject } from 'react';
+import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
+import { LabMagnetic } from './LabMagnetic';
+
+export type LabChapter = 'hero' | 'work' | 'practice' | 'contact';
+
+export interface LabTopBarProps {
+  initials: string;
+  activeChapter: LabChapter;
+  soundEnabled: boolean;
+  progressLabelRef: RefObject<HTMLSpanElement | null>;
+  progressBarRef: RefObject<HTMLSpanElement | null>;
+  closeBtnRef: RefObject<HTMLButtonElement | null>;
+  onScrollTop: () => void;
+  onJumpSection: (id: string) => void;
+  onToggleSound: () => void;
+  onClose: (e?: React.MouseEvent<HTMLButtonElement>) => void;
+  onTickSound: () => void;
+}
+
+const NAV_ITEMS: ReadonlyArray<{ id: string; chapter: LabChapter; label: string }> = [
+  { id: 'lab-work', chapter: 'work', label: 'Work' },
+  { id: 'lab-practice', chapter: 'practice', label: 'Practice' },
+  { id: 'lab-contact', chapter: 'contact', label: 'Contact' },
+];
+
+export function LabTopBar({
+  initials,
+  activeChapter,
+  soundEnabled,
+  progressLabelRef,
+  progressBarRef,
+  closeBtnRef,
+  onScrollTop,
+  onJumpSection,
+  onToggleSound,
+  onClose,
+  onTickSound,
+}: LabTopBarProps) {
+  return (
+    <header className="lab-topbar">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-10 lg:px-14">
+        <LabMagnetic strength={0.18} innerStrength={0.08}>
+          <button
+            type="button"
+            onClick={() => {
+              onTickSound();
+              onScrollTop();
+            }}
+            className="group inline-flex min-h-[40px] items-center gap-2.5 text-left"
+          >
+            <span className="inline-flex h-6 items-center rounded-sm bg-[#F4F2ED] px-1.5 font-mono text-[10px] font-semibold tracking-[-0.02em] text-[#070709]">
+              {initials}
+            </span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F4F2ED]/85 transition-colors group-hover:text-white">
+              Studio Lab
+            </span>
+          </button>
+        </LabMagnetic>
+
+        <nav aria-label="Lab chapters" className="hidden items-center gap-6 md:flex">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeChapter === item.chapter;
+            return (
+              <LabMagnetic key={item.id} strength={0.22} innerStrength={0.1}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTickSound();
+                    onJumpSection(item.id);
+                  }}
+                  className={`inline-flex items-center gap-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                    isActive
+                      ? 'text-[#F4F2ED]'
+                      : 'text-[#8F8B83] hover:text-[#F4F2ED]'
+                  }`}
+                >
+                  <span
+                    className={`h-1 w-1 rounded-full bg-[#FF4D1C] transition-opacity duration-200 ${
+                      isActive ? 'opacity-100' : 'opacity-0'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{item.label}</span>
+                </button>
+              </LabMagnetic>
+            );
+          })}
+          <span className="h-3 w-px bg-white/15" aria-hidden="true" />
+          <span
+            ref={progressLabelRef}
+            className="w-8 text-right font-mono text-[11px] text-[#78756E] tabular-nums"
+          >
+            00%
+          </span>
+        </nav>
+
+        <div className="flex items-center gap-2.5">
+          <LabMagnetic strength={0.2}>
+            <button
+              type="button"
+              onClick={onToggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Mute tactile sound' : 'Enable tactile sound'}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
+                soundEnabled
+                  ? 'border-[#FF4D1C]/60 bg-[#FF4D1C]/12 text-[#F4F2ED]'
+                  : 'border-white/[0.12] bg-[#0B0B0E]/70 text-[#8F8B83] hover:border-white/25 hover:text-[#F4F2ED]'
+              }`}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {soundEnabled ? 'Sound On' : 'Sound Off'}
+              </span>
+            </button>
+          </LabMagnetic>
+
+          <LabMagnetic strength={0.22}>
+            <button
+              ref={closeBtnRef}
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/[0.15] bg-[#0B0B0E]/80 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F2ED] backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-[0.97]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Exit Lab</span>
+            </button>
+          </LabMagnetic>
+        </div>
+      </div>
+
+      <div className="h-px w-full bg-white/[0.08]">
+        <span
+          ref={progressBarRef}
+          className="block h-full w-full origin-left bg-[#FF4D1C] will-change-transform"
+          style={{ transform: 'scaleX(0)' }}
+        />
+      </div>
+    </header>
+  );
+}

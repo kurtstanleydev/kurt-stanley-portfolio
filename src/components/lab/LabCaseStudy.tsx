@@ -312,6 +312,8 @@ export function LabCaseStudy({
           {nextProject && nextProject.id !== project.id && (
             <button
               type="button"
+              data-lab-cursor="NEXT CASE"
+              data-lab-cursor-tone="accent"
               onClick={() => onSelectProject(nextProject)}
               className="group mt-10 flex w-full items-center justify-between border-t border-white/[0.12] pt-6 text-left transition-colors hover:border-[#FF4D1C]/60"
             >

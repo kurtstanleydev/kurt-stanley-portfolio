@@ -1,16 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft } from 'lucide-react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { ProjectItem } from '../../data/portfolio';
 import { useLabInertiaScroll } from './useLabInertiaScroll';
-import { LabScene3D, type LabHoverMediaState } from './LabScene3D';
-import { LabMagnetic } from './LabMagnetic';
+import { useLabReveal } from './useLabReveal';
+import {
+  LabScene3D,
+  type LabHoverMediaState,
+  type LabSceneInteraction,
+} from './LabScene3D';
+import { LabTopBar, type LabChapter } from './LabTopBar';
+import { LabCursor } from './LabCursor';
 import { LabEditorialHero } from './LabEditorialHero';
 import { LabWorkIndex } from './LabWorkIndex';
 import { LabPracticeSection } from './LabPracticeSection';
 import { LabClosingStage } from './LabClosingStage';
 import { LabCaseStudy } from './LabCaseStudy';
+import { createLabSoundEngine, type LabSoundEngine } from './labSound';
 import './labExperience.css';
 
 export interface LabOrigin {
@@ -25,6 +31,8 @@ export interface LabExperienceProps {
 }
 
 const CLOSE_ANIMATION_MS = 560;
+const INTERACTIVE_SELECTOR =
+  'button, a, input, textarea, select, video, [role="button"], [data-lab-native-scroll="true"]';
 
 export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
   const { data } = usePortfolio();
@@ -32,10 +40,13 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const progressLabelRef = useRef<HTMLSpanElement>(null);
+  const soundRef = useRef<LabSoundEngine | null>(null);
 
   const [rendered, setRendered] = useState(open);
   const [phase, setPhase] = useState<'entering' | 'open' | 'closing'>('entering');
   const [activeOrigin, setActiveOrigin] = useState<LabOrigin>(origin);
+  const [activeChapter, setActiveChapter] = useState<LabChapter>('hero');
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [highlightedSkill, setHighlightedSkill] = useState<string | null>(null);
   const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -46,6 +57,42 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     active: false,
   });
 
+  const interactionRef = useRef<LabSceneInteraction>({
+    rippleNonce: 0,
+    rippleNdcX: 0,
+    rippleNdcY: 0,
+    spinImpulseX: 0,
+    spinImpulseY: 0,
+  });
+
+  const dragStateRef = useRef({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+  });
+
+  if (!soundRef.current && typeof window !== 'undefined') {
+    soundRef.current = createLabSoundEngine();
+  }
+
+  useEffect(() => {
+    return () => {
+      soundRef.current?.dispose();
+      soundRef.current = null;
+    };
+  }, []);
+
+  const preloadUrls = useMemo(
+    () =>
+      data.projects
+        .map((p) => p.imageUrl)
+        .filter((url): url is string => Boolean(url)),
+    [data.projects]
+  );
+
   const handleProgressDom = useCallback((progress: number) => {
     if (progressBarRef.current) {
       progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
@@ -55,11 +102,47 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     }
   }, []);
 
+  const isActiveStage = rendered && phase !== 'closing';
+
   const { metricsRef, scrollToTop, scrollToElement } = useLabInertiaScroll(
     scrollRef,
-    rendered && phase !== 'closing',
+    isActiveStage,
     handleProgressDom
   );
+
+  useLabReveal(scrollRef, isActiveStage);
+
+  // Active chapter spy for architectural top rail
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!isActiveStage || !root || typeof IntersectionObserver === 'undefined') return;
+
+    const chapters = Array.from(root.querySelectorAll<HTMLElement>('[data-lab-chapter]'));
+    if (chapters.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let bestId: LabChapter | null = null;
+        let bestRatio = 0;
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= bestRatio) {
+            bestRatio = entry.intersectionRatio;
+            const id = entry.target.getAttribute('data-lab-chapter') as LabChapter | null;
+            if (id) bestId = id;
+          }
+        }
+        if (bestId) setActiveChapter(bestId);
+      },
+      {
+        root,
+        rootMargin: '-28% 0px -48% 0px',
+        threshold: [0.05, 0.2, 0.5],
+      }
+    );
+
+    chapters.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [isActiveStage]);
 
   useEffect(() => {
     if (closeTimerRef.current !== null) {
@@ -69,6 +152,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
 
     if (open) {
       setActiveOrigin(origin);
+      setActiveChapter('hero');
       setRendered(true);
       setPhase('entering');
       let raf2 = 0;
@@ -76,6 +160,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
         raf2 = window.requestAnimationFrame(() => {
           setPhase('open');
           scrollToTop(true);
+          soundRef.current?.playOpen();
           closeBtnRef.current?.focus({ preventScroll: true });
         });
       });
@@ -87,6 +172,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
 
     if (rendered) {
       hoverMediaRef.current.active = false;
+      soundRef.current?.playClose();
       setPhase('closing');
       closeTimerRef.current = window.setTimeout(() => {
         setRendered(false);
@@ -120,6 +206,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
       if (e.key !== 'Escape') return;
       e.preventDefault();
       if (inspectedProject) {
+        soundRef.current?.playClose();
         setInspectedProject(null);
       } else {
         onClose();
@@ -131,6 +218,71 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [rendered, inspectedProject, onClose]);
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      soundRef.current?.setEnabled(next);
+      return next;
+    });
+  }, []);
+
+  const handleTickSound = useCallback(() => {
+    soundRef.current?.playTick();
+  }, []);
+
+  const handleCopyChime = useCallback(() => {
+    soundRef.current?.playChime();
+  }, []);
+
+  const handleStagePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0 || inspectedProject) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest(INTERACTIVE_SELECTOR)) return;
+
+      dragStateRef.current = {
+        active: true,
+        moved: false,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+      };
+    },
+    [inspectedProject]
+  );
+
+  const handleStagePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag.active) return;
+
+    const dx = e.clientX - drag.lastX;
+    const dy = e.clientY - drag.lastY;
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (dist > 6) {
+      drag.moved = true;
+      interactionRef.current.spinImpulseX += dx * 0.015;
+      interactionRef.current.spinImpulseY += dy * 0.012;
+    }
+    drag.lastX = e.clientX;
+    drag.lastY = e.clientY;
+  }, []);
+
+  const handleStagePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag.active) return;
+    drag.active = false;
+
+    if (!drag.moved) {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      interactionRef.current.rippleNdcX = (e.clientX / w) * 2 - 1;
+      interactionRef.current.rippleNdcY = -(e.clientY / h) * 2 + 1;
+      interactionRef.current.rippleNonce += 1;
+      soundRef.current?.playRipple();
+    }
+  }, []);
 
   const handleHoverProject = useCallback(
     (project: ProjectItem | null, moodHex?: string) => {
@@ -148,7 +300,13 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
 
   const handleInspectProject = useCallback((project: ProjectItem) => {
     hoverMediaRef.current.active = false;
+    soundRef.current?.playOpen();
     setInspectedProject(project);
+  }, []);
+
+  const handleCloseCaseStudy = useCallback(() => {
+    soundRef.current?.playClose();
+    setInspectedProject(null);
   }, []);
 
   const handleSelectSkill = useCallback(
@@ -183,90 +341,39 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
       }
     >
       <div className="lab-stage">
-        {/* Persistent Three.js WebGL Stage: Liquid-Obsidian Sculpture + 3D Velocity Hover Plane */}
         <LabScene3D
           active={rendered}
+          preloadUrls={preloadUrls}
           scrollMetricsRef={metricsRef}
           hoverMediaRef={hoverMediaRef}
+          interactionRef={interactionRef}
         />
 
-        {/* Subtle editorial atmosphere veil for crisp legibility over 3D lighting */}
         <div className="lab-vignette" aria-hidden="true" />
+        <div className="lab-grain" aria-hidden="true" />
 
-        {/* Architectural Top Navigation Rail */}
-        <header className="lab-topbar">
-          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-10 lg:px-14">
-            <button
-              type="button"
-              onClick={() => scrollToTop(false)}
-              className="group inline-flex min-h-[40px] items-center gap-2.5 text-left"
-            >
-              <span className="inline-flex h-6 items-center rounded-sm bg-[#F4F2ED] px-1.5 font-mono text-[10px] font-semibold tracking-[-0.02em] text-[#070709]">
-                {data.profile.initials}
-              </span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F4F2ED]/85 transition-colors group-hover:text-white">
-                Studio Lab
-              </span>
-            </button>
+        <LabTopBar
+          initials={data.profile.initials}
+          activeChapter={activeChapter}
+          soundEnabled={soundEnabled}
+          progressLabelRef={progressLabelRef}
+          progressBarRef={progressBarRef}
+          closeBtnRef={closeBtnRef}
+          onScrollTop={() => scrollToTop(false)}
+          onJumpSection={scrollToElement}
+          onToggleSound={toggleSound}
+          onClose={triggerClose}
+          onTickSound={handleTickSound}
+        />
 
-            <nav
-              aria-label="Lab chapters"
-              className="hidden items-center gap-7 md:flex"
-            >
-              <button
-                type="button"
-                onClick={() => scrollToElement('lab-work')}
-                className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A09C94] transition-colors hover:text-[#F4F2ED]"
-              >
-                Work
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToElement('lab-practice')}
-                className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A09C94] transition-colors hover:text-[#F4F2ED]"
-              >
-                Practice
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToElement('lab-contact')}
-                className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#A09C94] transition-colors hover:text-[#F4F2ED]"
-              >
-                Contact
-              </button>
-              <span className="h-3 w-px bg-white/15" aria-hidden="true" />
-              <span
-                ref={progressLabelRef}
-                className="w-8 text-right font-mono text-[11px] text-[#78756E] tabular-nums"
-              >
-                00%
-              </span>
-            </nav>
-
-            <LabMagnetic strength={0.22}>
-              <button
-                ref={closeBtnRef}
-                type="button"
-                onClick={triggerClose}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/[0.15] bg-[#0B0B0E]/80 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F2ED] backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-[0.97]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Exit Lab</span>
-              </button>
-            </LabMagnetic>
-          </div>
-
-          <div className="h-px w-full bg-white/[0.08]">
-            <span
-              ref={progressBarRef}
-              className="block h-full w-full origin-left bg-[#FF4D1C] will-change-transform"
-              style={{ transform: 'scaleX(0)' }}
-            />
-          </div>
-        </header>
-
-        {/* Scrollable Editorial Canvas over the Persistent 3D Stage */}
-        <div ref={scrollRef} className="lab-scroll">
+        <div
+          ref={scrollRef}
+          onPointerDown={handleStagePointerDown}
+          onPointerMove={handleStagePointerMove}
+          onPointerUp={handleStagePointerUp}
+          onPointerCancel={handleStagePointerUp}
+          className="lab-scroll"
+        >
           <LabEditorialHero
             profile={data.profile}
             projects={data.projects}
@@ -278,9 +385,11 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
           <LabWorkIndex
             projects={data.projects}
             highlightedSkill={highlightedSkill}
+            scrollMetricsRef={metricsRef}
             onClearSkill={() => setHighlightedSkill(null)}
             onHoverProject={handleHoverProject}
             onInspectProject={handleInspectProject}
+            onTickSound={handleTickSound}
           />
 
           <LabPracticeSection
@@ -289,21 +398,25 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
             skills={data.skills}
             highlightedSkill={highlightedSkill}
             onSelectSkill={handleSelectSkill}
+            onTickSound={handleTickSound}
           />
 
           <LabClosingStage
             profile={data.profile}
             contact={data.contact}
             onExitLab={triggerClose}
+            onCopyChime={handleCopyChime}
           />
         </div>
 
         <LabCaseStudy
           project={inspectedProject}
           projects={data.projects}
-          onClose={() => setInspectedProject(null)}
+          onClose={handleCloseCaseStudy}
           onSelectProject={handleInspectProject}
         />
+
+        <LabCursor active={isActiveStage} />
       </div>
     </div>,
     document.body

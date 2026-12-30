@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, LayoutGrid, List, X } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
+import type { LabScrollMetrics } from './useLabInertiaScroll';
 
 export interface LabWorkIndexProps {
   projects: ProjectItem[];
   highlightedSkill: string | null;
+  scrollMetricsRef: React.RefObject<LabScrollMetrics>;
   onClearSkill: () => void;
   onHoverProject: (project: ProjectItem | null, moodHex?: string) => void;
   onInspectProject: (project: ProjectItem) => void;
+  onTickSound?: () => void;
 }
 
 const PROJECT_MOODS: Record<string, string> = {
@@ -32,12 +35,15 @@ function matchesSkill(project: ProjectItem, skill: string): boolean {
 export function LabWorkIndex({
   projects,
   highlightedSkill,
+  scrollMetricsRef,
   onClearSkill,
   onHoverProject,
   onInspectProject,
+  onTickSound,
 }: LabWorkIndexProps) {
   const [viewMode, setViewMode] = useState<'index' | 'plates'>('index');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const platesGridRef = useRef<HTMLDivElement>(null);
 
   const visibleProjects = useMemo(() => {
     if (!highlightedSkill) return projects;
@@ -45,7 +51,55 @@ export function LabWorkIndex({
     return filtered.length > 0 ? filtered : projects;
   }, [projects, highlightedSkill]);
 
+  // Velocity-coupled opposite-column parallax & subtle clamped skew in Plates mode
+  useEffect(() => {
+    if (viewMode !== 'plates') return;
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    const grid = platesGridRef.current;
+    if (!grid) return;
+
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-plate-card]'));
+    if (cards.length === 0) return;
+
+    let rafId = 0;
+    let smoothVel = 0;
+
+    const tick = () => {
+      if (!document.hidden) {
+        const rawVel = scrollMetricsRef.current?.velocity ?? 0;
+        smoothVel += (rawVel - smoothVel) * 0.14;
+        if (Math.abs(smoothVel) < 0.001) smoothVel = 0;
+
+        const skew = Math.max(-2.2, Math.min(2.2, smoothVel * 1.45));
+        const shift = Math.max(-14, Math.min(14, smoothVel * 8.5));
+
+        for (let i = 0; i < cards.length; i++) {
+          const dir = i % 2 === 0 ? -1 : 1;
+          cards[i].style.transform =
+            smoothVel === 0
+              ? ''
+              : `translate3d(0, ${(shift * dir).toFixed(2)}px, 0) skewY(${skew.toFixed(2)}deg)`;
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      cards.forEach((c) => {
+        c.style.transform = '';
+      });
+    };
+  }, [viewMode, scrollMetricsRef, visibleProjects.length]);
+
   const handleEnter = (project: ProjectItem) => {
+    if (hoveredId !== project.id) {
+      onTickSound?.();
+    }
     setHoveredId(project.id);
     onHoverProject(project, PROJECT_MOODS[project.id] ?? '#FF4D1C');
   };
@@ -58,19 +112,25 @@ export function LabWorkIndex({
   return (
     <section
       id="lab-work"
+      data-lab-chapter="work"
       className="relative px-5 py-24 sm:px-10 sm:py-32 lg:px-14"
     >
       <div className="mx-auto max-w-[1440px]">
         {/* Section Header */}
-        <div className="mb-12 flex flex-col gap-6 border-b border-white/[0.11] pb-8 md:flex-row md:items-end md:justify-between">
+        <div className="relative mb-12 flex flex-col gap-6 pb-8 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
               <span className="text-[#FF4D1C]">01</span> — Selected Archive
             </p>
-            <h2 className="text-[clamp(2.2rem,5.2vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-[#F4F2ED]">
-              Engineered Works
-              <span className="ml-3 align-top font-mono text-sm font-normal text-[#8A8882] tabular-nums">
-                ({String(visibleProjects.length).padStart(2, '0')})
+            <h2 className="overflow-hidden">
+              <span
+                data-lab-reveal
+                className="lab-scroll-reveal block text-[clamp(2.2rem,5.2vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-[#F4F2ED]"
+              >
+                Engineered Works
+                <span className="ml-3 align-top font-mono text-sm font-normal text-[#8A8882] tabular-nums">
+                  ({String(visibleProjects.length).padStart(2, '0')})
+                </span>
               </span>
             </h2>
           </div>
@@ -79,7 +139,10 @@ export function LabWorkIndex({
             {highlightedSkill && (
               <button
                 type="button"
-                onClick={onClearSkill}
+                onClick={() => {
+                  onTickSound?.();
+                  onClearSkill();
+                }}
                 className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#FF4D1C]/50 bg-[#FF4D1C]/12 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F4F2ED] transition-colors hover:bg-[#FF4D1C] hover:text-[#070709]"
               >
                 <span>Filter: {highlightedSkill}</span>
@@ -94,7 +157,10 @@ export function LabWorkIndex({
             >
               <button
                 type="button"
-                onClick={() => setViewMode('index')}
+                onClick={() => {
+                  onTickSound?.();
+                  setViewMode('index');
+                }}
                 className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
                   viewMode === 'index'
                     ? 'bg-[#F4F2ED] text-[#070709]'
@@ -107,6 +173,7 @@ export function LabWorkIndex({
               <button
                 type="button"
                 onClick={() => {
+                  onTickSound?.();
                   setViewMode('plates');
                   handleLeave();
                 }}
@@ -121,6 +188,12 @@ export function LabWorkIndex({
               </button>
             </div>
           </div>
+
+          <span
+            data-lab-hairline
+            aria-hidden="true"
+            className="lab-hairline-draw absolute right-0 bottom-0 left-0 h-px bg-white/[0.12]"
+          />
         </div>
 
         {/* INDEX MODE: Dennis Snellenberg hairline list driving the 3D WebGL hover media plane */}
@@ -135,6 +208,8 @@ export function LabWorkIndex({
                 <button
                   key={project.id}
                   type="button"
+                  data-lab-cursor="VIEW CASE"
+                  data-lab-cursor-tone="accent"
                   onMouseEnter={() => handleEnter(project)}
                   onFocus={() => handleEnter(project)}
                   onBlur={handleLeave}
@@ -206,8 +281,11 @@ export function LabWorkIndex({
             })}
           </div>
         ) : (
-          /* PLATES MODE: Asymmetric Basement editorial visual grid */
-          <div className="grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-12">
+          /* PLATES MODE: Asymmetric Basement editorial visual grid with velocity parallax */
+          <div
+            ref={platesGridRef}
+            className="grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-12"
+          >
             {visibleProjects.map((project, idx) => {
               const wide = idx % 3 === 0;
               const [shortTitle, subtitle] = project.title.split('—').map((s) => s.trim());
@@ -215,8 +293,12 @@ export function LabWorkIndex({
                 <button
                   key={project.id}
                   type="button"
+                  data-plate-card
+                  data-lab-cursor="VIEW CASE"
+                  data-lab-cursor-tone="accent"
+                  onMouseEnter={() => onTickSound?.()}
                   onClick={() => onInspectProject(project)}
-                  className={`group text-left ${
+                  className={`group text-left will-change-transform ${
                     wide ? 'md:col-span-12 lg:col-span-7' : 'md:col-span-6 lg:col-span-5'
                   } ${idx % 2 === 1 ? 'lg:mt-16' : ''}`}
                 >

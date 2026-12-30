@@ -3,11 +3,15 @@ export const SCULPTURE_VERTEX = /* glsl */ `
   uniform float uScrollProgress;
   uniform float uScrollVel;
   uniform vec2 uPointer;
+  uniform vec3 uRippleOrigin;
+  uniform float uRippleAge;
+  uniform float uRippleAmp;
 
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;
   varying vec3 vWorldPos;
   varying float vDisplace;
+  varying float vRippleGlow;
 
   float organicField(vec3 p, float t) {
     float w1 = sin(p.x * 2.1 + t * 0.65) * cos(p.y * 1.9 - t * 0.52);
@@ -31,6 +35,20 @@ export const SCULPTURE_VERTEX = /* glsl */ `
     float pointerWave = sin(pos.x * 2.2 - uPointer.x * 2.4 + pos.y * 1.6 + uPointer.y * 2.0) * 0.045;
     float disp = d0 * (0.095 + abs(velAmt) * 0.05) + pointerWave;
 
+    // Acoustic liquid ripple impulse expanding from click origin
+    float rippleGlow = 0.0;
+    if (uRippleAmp > 0.001 && uRippleAge >= 0.0 && uRippleAge < 2.6) {
+      vec3 dirPos = normalize(pos + vec3(0.0001));
+      vec3 dirOri = normalize(uRippleOrigin + vec3(0.0001));
+      float waveDist = distance(dirPos, dirOri);
+      float front = uRippleAge * 2.1;
+      float delta = waveDist - front;
+      float env = exp(-abs(delta) * 4.2) * exp(-uRippleAge * 1.35) * uRippleAmp;
+      float ring = sin(delta * 16.0) * env;
+      disp += ring * 0.15;
+      rippleGlow = clamp(abs(ring) * 2.6 + env * 0.55, 0.0, 1.0);
+    }
+
     // Finite-difference normal perturbation for liquid chrome highlights
     float eps = 0.035;
     float dx = organicField(pos + vec3(eps, 0.0, 0.0), uTime) - d0;
@@ -46,6 +64,7 @@ export const SCULPTURE_VERTEX = /* glsl */ `
     vNormalWorld = normalize(mat3(modelMatrix) * perturbedNormal);
     vViewDir = normalize(cameraPosition - worldPosition.xyz);
     vDisplace = disp;
+    vRippleGlow = rippleGlow;
 
     gl_Position = projectionMatrix * viewMatrix * worldPosition;
   }
@@ -53,6 +72,7 @@ export const SCULPTURE_VERTEX = /* glsl */ `
 
 export const SCULPTURE_FRAGMENT = /* glsl */ `
   uniform float uTime;
+  uniform float uScrollProgress;
   uniform float uScrollVel;
   uniform float uHoverActive;
   uniform vec3 uMoodColor;
@@ -61,11 +81,19 @@ export const SCULPTURE_FRAGMENT = /* glsl */ `
   varying vec3 vViewDir;
   varying vec3 vWorldPos;
   varying float vDisplace;
+  varying float vRippleGlow;
 
   void main() {
     vec3 N = normalize(vNormalWorld);
     vec3 V = normalize(vViewDir);
     vec3 R = reflect(-V, N);
+
+    // Chapter-aware material weights:
+    // Hero = glossy liquid chrome; Work = recessed matte carbon; Contact = molten vermilion rim
+    float workMatte =
+      smoothstep(0.15, 0.30, uScrollProgress) *
+      (1.0 - smoothstep(0.50, 0.66, uScrollProgress));
+    float contactWarm = smoothstep(0.75, 0.96, uScrollProgress);
 
     // Architectural studio three-point lighting
     vec3 keyDir = normalize(vec3(-0.65, 0.85, 0.55));
@@ -79,7 +107,8 @@ export const SCULPTURE_FRAGMENT = /* glsl */ `
     vec3 H2 = normalize(fillDir + V);
     vec3 H3 = normalize(rimDir + V);
 
-    float specKey = pow(max(dot(N, H1), 0.0), 72.0);
+    float specPow = mix(74.0, 26.0, workMatte);
+    float specKey = pow(max(dot(N, H1), 0.0), specPow);
     float specBroad = pow(max(dot(N, H1), 0.0), 14.0);
     float specFill = pow(max(dot(N, H2), 0.0), 32.0);
     float specRim = pow(max(dot(N, H3), 0.0), 22.0);
@@ -92,26 +121,32 @@ export const SCULPTURE_FRAGMENT = /* glsl */ `
     float envBand = smoothstep(0.08, 0.62, R.y) * 0.48 + smoothstep(-0.35, 0.08, R.y) * 0.12;
     float sheenStreak = pow(max(0.0, 1.0 - abs(R.y - 0.22 + sin(R.x * 2.4 + uTime * 0.2) * 0.08)), 9.0);
 
-    vec3 baseObsidian = vec3(0.036, 0.038, 0.044);
+    vec3 baseObsidian = mix(vec3(0.036, 0.038, 0.044), vec3(0.024, 0.025, 0.03), workMatte);
     vec3 warmStudio = vec3(0.96, 0.94, 0.89);
     vec3 coolSteel = vec3(0.62, 0.69, 0.82);
+    vec3 moltenVermilion = vec3(1.0, 0.30, 0.11);
+
+    float glossScale = mix(1.0, 0.42, workMatte);
 
     vec3 col = baseObsidian;
-    col += warmStudio * (keyDiff * 0.13 + specBroad * 0.14 + specKey * 0.82);
-    col += coolSteel * (fillDiff * 0.07 + specFill * 0.22 + envBand * 0.16);
-    col += warmStudio * sheenStreak * 0.26;
+    col += warmStudio * (keyDiff * 0.13 + specBroad * 0.14 * glossScale + specKey * 0.84 * glossScale);
+    col += coolSteel * (fillDiff * 0.07 + specFill * 0.22 * glossScale + envBand * 0.17 * glossScale);
+    col += warmStudio * sheenStreak * 0.26 * glossScale;
 
-    // Subtle liquid iridescence + mood accent only along grazing Fresnel edges
+    // Subtle liquid iridescence + mood accent along grazing Fresnel edges
     float velBoost = min(abs(uScrollVel) * 0.42, 0.48);
-    vec3 edgeAccent = mix(uMoodColor, vec3(1.0, 0.30, 0.11), 0.35);
-    col += mix(coolSteel, edgeAccent, 0.55 + uHoverActive * 0.3) * fresnel * (0.42 + velBoost);
-    col += edgeAccent * (fresnelTight * (0.58 + uHoverActive * 0.35) + specRim * 0.22);
+    vec3 edgeAccent = mix(uMoodColor, moltenVermilion, 0.35 + contactWarm * 0.55);
+    col += mix(coolSteel, edgeAccent, 0.55 + uHoverActive * 0.3 + contactWarm * 0.35) * fresnel * (0.42 + velBoost + contactWarm * 0.28);
+    col += edgeAccent * (fresnelTight * (0.58 + uHoverActive * 0.35 + contactWarm * 0.52) + specRim * (0.22 + contactWarm * 0.35));
+
+    // Luminous acoustic ripple crest pulse
+    col += mix(warmStudio, moltenVermilion, 0.42) * vRippleGlow * 0.68;
 
     // Micro ridge contrast from vertex displacement
-    col += warmStudio * smoothstep(0.04, 0.12, vDisplace) * 0.07;
+    col += warmStudio * smoothstep(0.04, 0.12, vDisplace) * 0.07 * glossScale;
 
     // Soft atmospheric depth dim when hovering project media plane
-    col *= mix(1.0, 0.68, uHoverActive);
+    col *= mix(1.0, 0.64, uHoverActive);
 
     // Filmic tone-curve compression
     col = col / (col + vec3(0.82));

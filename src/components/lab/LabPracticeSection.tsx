@@ -12,6 +12,7 @@ export interface LabPracticeSectionProps {
   skills: SkillGroup[];
   highlightedSkill: string | null;
   onSelectSkill: (skill: string) => void;
+  onTickSound?: () => void;
 }
 
 export function LabPracticeSection({
@@ -20,23 +21,36 @@ export function LabPracticeSection({
   skills,
   highlightedSkill,
   onSelectSkill,
+  onTickSound,
 }: LabPracticeSectionProps) {
   const [openService, setOpenService] = useState<string>(services[0]?.index ?? '01');
 
   return (
     <section
       id="lab-practice"
+      data-lab-chapter="practice"
       className="relative px-5 py-24 sm:px-10 sm:py-32 lg:px-14"
     >
       <div className="mx-auto max-w-[1440px]">
         {/* Asymmetric Editorial Statement + Capabilities Accordion */}
-        <div className="grid grid-cols-1 gap-12 border-t border-white/[0.11] pt-14 lg:grid-cols-12 lg:gap-16">
+        <div className="relative grid grid-cols-1 gap-12 pt-14 lg:grid-cols-12 lg:gap-16">
+          <span
+            data-lab-hairline
+            aria-hidden="true"
+            className="lab-hairline-draw absolute top-0 right-0 left-0 h-px bg-white/[0.12]"
+          />
+
           <div className="lg:col-span-5">
             <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
               <span className="text-[#FF4D1C]">02</span> — Practice & Capabilities
             </p>
-            <h2 className="text-[clamp(2rem,4.2vw,3.6rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-[#F4F2ED]">
-              Systems rigor beneath tactile interfaces.
+            <h2 className="overflow-hidden">
+              <span
+                data-lab-reveal
+                className="lab-scroll-reveal block text-[clamp(2rem,4.2vw,3.6rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-[#F4F2ED]"
+              >
+                Systems rigor beneath tactile interfaces.
+              </span>
             </h2>
             <p className="mt-6 max-w-[40ch] text-sm leading-[1.68] text-[#A09C94] sm:text-[15px]">
               From multi-tenant Laravel & PostgreSQL ERPs to native Rust browsers and
@@ -57,11 +71,14 @@ export function LabPracticeSection({
                     <button
                       type="button"
                       aria-expanded={isOpen}
-                      onClick={() =>
+                      data-lab-cursor={isOpen ? 'COLLAPSE' : 'EXPAND'}
+                      data-lab-cursor-tone="light"
+                      onClick={() => {
+                        onTickSound?.();
                         setOpenService((prev) =>
                           prev === service.index ? '' : service.index
-                        )
-                      }
+                        );
+                      }}
                       className="group flex w-full items-center justify-between gap-4 py-6 text-left"
                     >
                       <div className="flex items-baseline gap-4">
@@ -117,7 +134,13 @@ export function LabPracticeSection({
         </div>
 
         {/* Trajectory Ledger & Clickable Stack Matrix */}
-        <div className="mt-24 grid grid-cols-1 gap-14 border-t border-white/[0.11] pt-14 lg:grid-cols-12 lg:gap-16">
+        <div className="relative mt-24 grid grid-cols-1 gap-14 pt-14 lg:grid-cols-12 lg:gap-16">
+          <span
+            data-lab-hairline
+            aria-hidden="true"
+            className="lab-hairline-draw absolute top-0 right-0 left-0 h-px bg-white/[0.12]"
+          />
+
           <div className="lg:col-span-7">
             <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
               <span className="text-[#FF4D1C]">03</span> — Trajectory
@@ -173,7 +196,12 @@ export function LabPracticeSection({
                         <button
                           key={skill}
                           type="button"
-                          onClick={() => onSelectSkill(skill)}
+                          data-lab-cursor="FILTER"
+                          data-lab-cursor-tone="light"
+                          onClick={() => {
+                            onTickSound?.();
+                            onSelectSkill(skill);
+                          }}
                           className={`group inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-colors ${
                             active
                               ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
