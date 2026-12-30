@@ -83,66 +83,69 @@ export function LabCaseStudy({
       <div
         data-lab-native-scroll="true"
         onClick={(e) => e.stopPropagation()}
-        className="lab-case-sheet relative flex max-h-[94svh] w-full max-w-[1160px] flex-col overflow-y-auto rounded-t-xl border border-white/[0.12] bg-[#0B0B0E] text-[#F4F2ED] sm:rounded-xl"
+        className="lab-case-sheet relative flex max-h-[92svh] w-full max-w-[1160px] flex-col overflow-y-auto rounded-t-2xl border border-white/[0.12] bg-[#0B0B0E] text-[#F4F2ED] sm:max-h-[94svh] sm:rounded-xl"
       >
         {/* Top Sticky Case Bar */}
-        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.1] bg-[#0B0B0E]/92 px-5 py-4 backdrop-blur-md sm:px-8">
-          <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#8E8B84]">
-            <span className="text-[#FF4D1C] tabular-nums">{project.index}</span>
-            <span>/</span>
-            <span>{project.category}</span>
-            <span className="hidden sm:inline">/</span>
-            <span className="hidden tabular-nums sm:inline">{project.timeline}</span>
-          </div>
+        <div className="sticky top-0 z-20 border-b border-white/[0.1] bg-[#0B0B0E]/94 px-4 pt-2.5 pb-3.5 backdrop-blur-md sm:px-8 sm:py-4">
+          <div className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8B84] sm:gap-3 sm:text-[11px] sm:tracking-[0.18em]">
+              <span className="shrink-0 text-[#FF4D1C] tabular-nums">{project.index}</span>
+              <span className="shrink-0">/</span>
+              <span className="truncate">{project.category}</span>
+              <span className="hidden sm:inline">/</span>
+              <span className="hidden tabular-nums sm:inline">{project.timeline}</span>
+            </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onSelectProject(prevProject)}
-              aria-label="Previous project"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] text-[#C8C4BC] transition-colors hover:border-white/30 hover:text-white"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectProject(nextProject)}
-              aria-label="Next project"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] text-[#C8C4BC] transition-colors hover:border-white/30 hover:text-white"
-            >
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close case study"
-              className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.04] px-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F2ED] transition-colors hover:border-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#070709]"
-            >
-              <span>Close</span>
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => onSelectProject(prevProject)}
+                aria-label="Previous project"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] text-[#C8C4BC] transition-colors hover:border-white/30 hover:text-white active:scale-95"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectProject(nextProject)}
+                aria-label="Next project"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] text-[#C8C4BC] transition-colors hover:border-white/30 hover:text-white active:scale-95"
+              >
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close case study"
+                className="ml-0.5 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.04] px-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F4F2ED] transition-colors hover:border-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-95 sm:ml-1 sm:px-3.5 sm:text-[11px]"
+              >
+                <span className="hidden sm:inline">Close</span>
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Body */}
-        <div className="px-5 py-7 sm:px-8 sm:py-10">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+        <div className="px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:py-10">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-end lg:gap-6">
             <div className="lg:col-span-8">
-              <h2 className="text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-[#F4F2ED]">
+              <h2 className="text-[clamp(1.75rem,4.4vw,3.5rem)] leading-[1.04] font-semibold tracking-[-0.04em] text-[#F4F2ED]">
                 {shortTitle}
               </h2>
               {subtitle && (
-                <p className="mt-2 text-base text-[#9E9B94] sm:text-lg">{subtitle}</p>
+                <p className="mt-2 text-sm text-[#9E9B94] sm:text-lg">{subtitle}</p>
               )}
             </div>
-            <div className="flex flex-wrap gap-2.5 lg:col-span-4 lg:justify-end">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap lg:col-span-4 lg:justify-end">
               {liveHref && (
-                <LabMagnetic strength={0.2}>
+                <LabMagnetic strength={0.2} className="w-full sm:w-auto">
                   <a
                     href={liveHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="lab-pill-btn lab-pill-btn--primary"
+                    className="lab-pill-btn lab-pill-btn--primary w-full sm:w-auto"
                   >
                     <span className="relative z-10 inline-flex items-center gap-1.5 text-xs">
                       <span>Live Site</span>
@@ -152,12 +155,12 @@ export function LabCaseStudy({
                 </LabMagnetic>
               )}
               {repoHref && (
-                <LabMagnetic strength={0.2}>
+                <LabMagnetic strength={0.2} className="w-full sm:w-auto">
                   <a
                     href={repoHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="lab-pill-btn lab-pill-btn--ghost"
+                    className="lab-pill-btn lab-pill-btn--ghost w-full sm:w-auto"
                   >
                     <span className="relative z-10 inline-flex items-center gap-1.5 text-xs">
                       <span>Source</span>
@@ -171,9 +174,9 @@ export function LabCaseStudy({
 
           {/* Media Stage (Gallery + Optional Walkthrough Video) */}
           {(currentSlide || project.walkthroughUrl) && (
-            <div className="mt-8">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
+            <div className="mt-6 sm:mt-8">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="lab-no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
                   {slides.map((s, idx) => (
                     <button
                       key={s.label}
@@ -182,7 +185,7 @@ export function LabCaseStudy({
                         setMediaMode('gallery');
                         setActiveSlide(idx);
                       }}
-                      className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      className={`shrink-0 rounded-full px-3 py-1.5 font-mono text-[11px] transition-colors sm:py-1 ${
                         mediaMode === 'gallery' && activeSlide === idx
                           ? 'bg-[#F4F2ED] text-[#070709]'
                           : 'border border-white/[0.1] text-[#9E9B94] hover:text-[#F4F2ED]'
@@ -199,7 +202,7 @@ export function LabCaseStudy({
                     onClick={() =>
                       setMediaMode((prev) => (prev === 'video' ? 'gallery' : 'video'))
                     }
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors sm:px-3.5 sm:py-1 sm:text-[11px] ${
                       mediaMode === 'video'
                         ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
                         : 'border-white/[0.14] text-[#F4F2ED] hover:border-[#FF4D1C]'

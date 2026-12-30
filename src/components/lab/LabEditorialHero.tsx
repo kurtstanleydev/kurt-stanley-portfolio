@@ -69,17 +69,17 @@ export function LabEditorialHero({
     <section
       id="lab-hero"
       data-lab-chapter="hero"
-      className="relative flex min-h-[100svh] flex-col justify-between px-5 pt-24 pb-8 sm:px-10 sm:pt-28 lg:px-14"
+      className="relative flex min-h-[100svh] flex-col justify-between px-5 pt-20 pb-24 sm:px-10 sm:pt-28 md:pb-8 lg:px-14"
     >
       {/* Top Asymmetric Technical Manifest */}
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-8 pt-4 md:grid-cols-12 md:items-end md:pt-8">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-7 pt-4 md:grid-cols-12 md:items-end md:gap-8 md:pt-8">
         <div className="md:col-span-7">
-          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9B94]">
+          <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#9E9B94] sm:mb-5 sm:gap-x-4 sm:text-[11px] sm:tracking-[0.18em]">
             <span className="inline-flex items-center gap-2 text-[#F4F2ED]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
               <span>{profile.availabilityLabel}</span>
             </span>
-            <span className="hidden text-white/20 sm:inline">/</span>
+            <span className="text-white/20">/</span>
             <span className="tabular-nums">{profile.location}</span>
           </div>
 
@@ -101,17 +101,17 @@ export function LabEditorialHero({
           </h1>
         </div>
 
-        <div className="flex flex-col justify-end gap-6 md:col-span-5 md:pb-3 md:pl-8">
-          <p className="max-w-[38ch] text-base leading-[1.58] text-[#C8C4BC] sm:text-[17px]">
+        <div className="flex flex-col justify-end gap-5 md:col-span-5 md:gap-6 md:pb-3 md:pl-8">
+          <p className="max-w-[38ch] text-[15px] leading-[1.6] text-[#D4D0C8] sm:text-[17px] sm:text-[#C8C4BC]">
             {profile.intro}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <LabMagnetic>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <LabMagnetic className="w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => onJumpSection('lab-work')}
-                className="lab-pill-btn lab-pill-btn--primary group"
+                className="lab-pill-btn lab-pill-btn--primary group w-full sm:w-auto"
               >
                 <span className="relative z-10 inline-flex items-center gap-2">
                   <span>Selected Work</span>
@@ -127,13 +127,13 @@ export function LabEditorialHero({
             </LabMagnetic>
 
             {featured && (
-              <LabMagnetic strength={0.22}>
+              <LabMagnetic strength={0.22} className="w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => onInspectProject(featured)}
-                  className="lab-pill-btn lab-pill-btn--ghost"
+                  className="lab-pill-btn lab-pill-btn--ghost w-full sm:w-auto"
                 >
-                  <span className="relative z-10 font-mono text-[11px] uppercase tracking-[0.14em]">
+                  <span className="relative z-10 truncate font-mono text-[11px] uppercase tracking-[0.14em]">
                     Latest — {featured.title.split('—')[0].trim()}
                   </span>
                 </button>
@@ -144,7 +144,7 @@ export function LabEditorialHero({
       </div>
 
       {/* Bottom Velocity-Reactive Editorial Strip */}
-      <div className="mt-14 w-full border-t border-white/[0.1] pt-5">
+      <div className="mt-10 w-full border-t border-white/[0.1] pt-4 sm:mt-14 sm:pt-5">
         <div className="mx-auto mb-3 flex max-w-[1440px] items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882]">
           <span>EDITION 02 // SPATIAL STUDIO</span>
           <span className="hidden sm:inline">{profile.focusSummary}</span>

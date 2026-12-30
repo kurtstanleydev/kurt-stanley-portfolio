@@ -113,26 +113,26 @@ export function LabWorkIndex({
     <section
       id="lab-work"
       data-lab-chapter="work"
-      className="relative px-5 py-24 sm:px-10 sm:py-32 lg:px-14"
+      className="relative px-5 py-16 sm:px-10 sm:py-28 lg:px-14 lg:py-32"
     >
       <div className="mx-auto max-w-[1440px]">
         {/* Section Header */}
-        <div className="relative mb-12 flex flex-col gap-6 pb-8 md:flex-row md:items-end md:justify-between">
+        <div className="relative mb-8 flex flex-col gap-5 pb-6 sm:mb-12 sm:gap-6 sm:pb-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
+            <p className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882] sm:mb-3">
               <span className="text-[#FF4D1C]">01</span> — Selected Archive
             </p>
             <h2 data-lab-reveal className="overflow-hidden">
-              <span className="lab-scroll-reveal block text-[clamp(2.2rem,5.2vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-[#F4F2ED]">
+              <span className="lab-scroll-reveal block text-[clamp(2rem,5.2vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-[#F4F2ED]">
                 Engineered Works
-                <span className="ml-3 align-top font-mono text-sm font-normal text-[#8A8882] tabular-nums">
+                <span className="ml-2.5 align-top font-mono text-xs font-normal text-[#8A8882] tabular-nums sm:ml-3 sm:text-sm">
                   ({String(visibleProjects.length).padStart(2, '0')})
                 </span>
               </span>
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
             {highlightedSkill && (
               <button
                 type="button"
@@ -158,7 +158,7 @@ export function LabWorkIndex({
                   onTickSound?.();
                   setViewMode('index');
                 }}
-                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors sm:min-h-[32px] ${
                   viewMode === 'index'
                     ? 'bg-[#F4F2ED] text-[#070709]'
                     : 'text-[#A09C94] hover:text-[#F4F2ED]'
@@ -174,7 +174,7 @@ export function LabWorkIndex({
                   setViewMode('plates');
                   handleLeave();
                 }}
-                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors sm:min-h-[32px] ${
                   viewMode === 'plates'
                     ? 'bg-[#F4F2ED] text-[#070709]'
                     : 'text-[#A09C94] hover:text-[#F4F2ED]'
@@ -193,7 +193,7 @@ export function LabWorkIndex({
           />
         </div>
 
-        {/* INDEX MODE: Dennis Snellenberg hairline list driving the 3D WebGL hover media plane */}
+        {/* INDEX MODE: Compact thumb-friendly catalog on mobile; hairline 3D hover list on desktop */}
         {viewMode === 'index' ? (
           <div onMouseLeave={handleLeave} className="border-b border-white/[0.11]">
             {visibleProjects.map((project) => {
@@ -212,23 +212,47 @@ export function LabWorkIndex({
                     handleLeave();
                     onInspectProject(project);
                   }}
-                  className={`lab-index-row group block w-full border-t border-white/[0.11] py-7 text-left transition-opacity duration-200 sm:py-9 ${
+                  className={`lab-index-row group block w-full border-t border-white/[0.11] py-4 text-left transition-[opacity,background-color] duration-200 active:bg-white/[0.04] md:py-9 ${
                     isDimmed ? 'md:opacity-35' : 'opacity-100'
                   }`}
                 >
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-center md:gap-6">
-                    {/* Mobile inline editorial plate */}
-                    {project.imageUrl && (
-                      <div className="mb-2 overflow-hidden rounded-md border border-white/[0.1] bg-[#101014] md:hidden">
+                  {/* Mobile compact architectural row */}
+                  <div className="flex items-center justify-between gap-3.5 md:hidden">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8A8882]">
+                        <span className="text-[#FF4D1C] tabular-nums">{project.index}</span>
+                        <span>/</span>
+                        <span className="truncate">{project.category}</span>
+                        <span className="tabular-nums">{project.year}</span>
+                      </div>
+                      <span className="mt-1 block truncate text-lg leading-tight font-semibold tracking-[-0.025em] text-[#F4F2ED]">
+                        {shortTitle}
+                      </span>
+                      {subtitle && (
+                        <span className="mt-0.5 block truncate text-xs text-[#9E9B94]">
+                          {subtitle}
+                        </span>
+                      )}
+                    </div>
+
+                    {project.imageUrl ? (
+                      <div className="relative h-14 w-[84px] shrink-0 overflow-hidden rounded-md border border-white/[0.12] bg-[#101014]">
                         <img
                           src={project.imageUrl}
                           alt={project.title}
                           loading="lazy"
-                          className="aspect-[16/10] w-full object-cover object-top"
+                          className="h-full w-full object-cover object-top"
                         />
                       </div>
+                    ) : (
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.14] text-[#F4F2ED]">
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      </span>
                     )}
+                  </div>
 
+                  {/* Desktop Dennis Snellenberg hairline row */}
+                  <div className="hidden md:grid md:grid-cols-12 md:items-center md:gap-6">
                     <div className="flex items-baseline gap-4 md:col-span-6">
                       <span
                         className={`font-mono text-xs tabular-nums transition-colors duration-200 ${
@@ -259,7 +283,7 @@ export function LabWorkIndex({
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between md:col-span-2 md:justify-end md:gap-5">
+                    <div className="flex items-center justify-end gap-5 md:col-span-2">
                       <span className="font-mono text-xs text-[#8E8B84] tabular-nums">
                         {project.year}
                       </span>
@@ -276,10 +300,10 @@ export function LabWorkIndex({
             })}
           </div>
         ) : (
-          /* PLATES MODE: Asymmetric Basement editorial visual grid with velocity parallax */
+          /* PLATES MODE: Full visual cards on mobile; asymmetric velocity grid on desktop */
           <div
             ref={platesGridRef}
-            className="grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-12"
+            className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-12 md:gap-y-14"
           >
             {visibleProjects.map((project, idx) => {
               const wide = idx % 3 === 0;

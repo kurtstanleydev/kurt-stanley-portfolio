@@ -18,10 +18,10 @@ export const DESKTOP_KEYS: readonly CameraKeyframe[] = [
 ];
 
 export const MOBILE_KEYS: readonly CameraKeyframe[] = [
-  { p: 0.0, cam: [0.0, 0.1, 6.6], look: [0.0, 0.0, 0.0], mesh: [0.22, 0.35, -0.5], scale: 0.88 },
-  { p: 0.35, cam: [0.0, 0.15, 7.1], look: [0.0, 0.0, 0.0], mesh: [-0.35, 0.1, -1.1], scale: 0.82 },
-  { p: 0.72, cam: [0.0, -0.25, 6.4], look: [0.0, 0.0, 0.0], mesh: [0.28, -0.15, -0.8], scale: 0.9 },
-  { p: 1.0, cam: [0.0, 0.05, 5.8], look: [0.0, 0.0, 0.0], mesh: [0.0, 0.05, -0.5], scale: 0.96 },
+  { p: 0.0, cam: [0.0, 0.08, 7.45], look: [0.0, 0.0, 0.0], mesh: [0.35, 0.28, -0.7], scale: 0.78 },
+  { p: 0.35, cam: [0.0, 0.12, 7.85], look: [0.0, 0.0, 0.0], mesh: [-0.42, 0.08, -1.25], scale: 0.74 },
+  { p: 0.72, cam: [0.0, -0.2, 7.2], look: [0.0, 0.0, 0.0], mesh: [0.32, -0.14, -0.95], scale: 0.8 },
+  { p: 1.0, cam: [0.0, 0.04, 6.75], look: [0.0, 0.0, 0.0], mesh: [0.0, 0.04, -0.65], scale: 0.85 },
 ];
 
 export function lerp(a: number, b: number, t: number): number {

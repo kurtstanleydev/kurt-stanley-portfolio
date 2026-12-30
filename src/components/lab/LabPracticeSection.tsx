@@ -29,11 +29,11 @@ export function LabPracticeSection({
     <section
       id="lab-practice"
       data-lab-chapter="practice"
-      className="relative px-5 py-24 sm:px-10 sm:py-32 lg:px-14"
+      className="relative px-5 py-16 sm:px-10 sm:py-28 lg:px-14 lg:py-32"
     >
       <div className="mx-auto max-w-[1440px]">
         {/* Asymmetric Editorial Statement + Capabilities Accordion */}
-        <div className="relative grid grid-cols-1 gap-12 pt-14 lg:grid-cols-12 lg:gap-16">
+        <div className="relative grid grid-cols-1 gap-9 pt-10 sm:gap-12 sm:pt-14 lg:grid-cols-12 lg:gap-16">
           <span
             data-lab-hairline
             aria-hidden="true"
@@ -129,7 +129,7 @@ export function LabPracticeSection({
         </div>
 
         {/* Trajectory Ledger & Clickable Stack Matrix */}
-        <div className="relative mt-24 grid grid-cols-1 gap-14 pt-14 lg:grid-cols-12 lg:gap-16">
+        <div className="relative mt-16 grid grid-cols-1 gap-12 pt-10 sm:mt-24 sm:gap-14 sm:pt-14 lg:grid-cols-12 lg:gap-16">
           <span
             data-lab-hairline
             aria-hidden="true"
@@ -195,7 +195,7 @@ export function LabPracticeSection({
                             onTickSound?.();
                             onSelectSkill(skill);
                           }}
-                          className={`group inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-colors ${
+                          className={`group inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-colors active:scale-[0.97] ${
                             active
                               ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
                               : 'border-white/[0.11] bg-white/[0.02] text-[#D4D0C8] hover:border-white/30 hover:bg-white/[0.06]'

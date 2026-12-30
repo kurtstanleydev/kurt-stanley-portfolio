@@ -111,7 +111,7 @@ export function LabMagnetic({
       onPointerLeave={onPointerLeave}
       className={`inline-flex will-change-transform ${className}`}
     >
-      <div ref={innerRef} className="inline-flex items-center justify-center will-change-transform">
+      <div ref={innerRef} className="inline-flex w-full items-center justify-center will-change-transform">
         {children}
       </div>
     </div>

@@ -39,6 +39,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const progressLabelRef = useRef<HTMLSpanElement>(null);
+  const mobileProgressLabelRef = useRef<HTMLSpanElement>(null);
   const soundRef = useRef<LabSoundEngine | null>(null);
 
   const [rendered, setRendered] = useState(open);
@@ -67,6 +68,8 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
   const dragStateRef = useRef({
     active: false,
     moved: false,
+    isFinePointer: false,
+    startedAt: 0,
     startX: 0,
     startY: 0,
     lastX: 0,
@@ -96,8 +99,12 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     if (progressBarRef.current) {
       progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
     }
+    const pctText = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
     if (progressLabelRef.current) {
-      progressLabelRef.current.textContent = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
+      progressLabelRef.current.textContent = pctText;
+    }
+    if (mobileProgressLabelRef.current) {
+      mobileProgressLabelRef.current.textContent = pctText;
     }
   }, []);
 
@@ -243,6 +250,8 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
       dragStateRef.current = {
         active: true,
         moved: false,
+        isFinePointer: e.pointerType === 'mouse' || e.pointerType === 'pen',
+        startedAt: performance.now(),
         startX: e.clientX,
         startY: e.clientY,
         lastX: e.clientX,
@@ -261,8 +270,11 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
     if (dist > 6) {
       drag.moved = true;
-      interactionRef.current.spinImpulseX += dx * 0.015;
-      interactionRef.current.spinImpulseY += dy * 0.012;
+      // Keep mobile touch scrolling 100% pure native momentum without 3D drag jitter
+      if (drag.isFinePointer) {
+        interactionRef.current.spinImpulseX += dx * 0.015;
+        interactionRef.current.spinImpulseY += dy * 0.012;
+      }
     }
     drag.lastX = e.clientX;
     drag.lastY = e.clientY;
@@ -273,7 +285,8 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     if (!drag.active) return;
     drag.active = false;
 
-    if (!drag.moved) {
+    const elapsedMs = performance.now() - drag.startedAt;
+    if (!drag.moved && elapsedMs < 260) {
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
       interactionRef.current.rippleNdcX = (e.clientX / w) * 2 - 1;
@@ -355,7 +368,9 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
           initials={data.profile.initials}
           activeChapter={activeChapter}
           soundEnabled={soundEnabled}
+          hideMobileDock={Boolean(inspectedProject)}
           progressLabelRef={progressLabelRef}
+          mobileProgressLabelRef={mobileProgressLabelRef}
           progressBarRef={progressBarRef}
           closeBtnRef={closeBtnRef}
           onScrollTop={() => scrollToTop(false)}
