@@ -44,11 +44,8 @@ export function LabPracticeSection({
             <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
               <span className="text-[#FF4D1C]">02</span> — Practice & Capabilities
             </p>
-            <h2 className="overflow-hidden">
-              <span
-                data-lab-reveal
-                className="lab-scroll-reveal block text-[clamp(2rem,4.2vw,3.6rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-[#F4F2ED]"
-              >
+            <h2 data-lab-reveal className="overflow-hidden">
+              <span className="lab-scroll-reveal block text-[clamp(2rem,4.2vw,3.6rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-[#F4F2ED]">
                 Systems rigor beneath tactile interfaces.
               </span>
             </h2>

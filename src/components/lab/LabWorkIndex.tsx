@@ -122,11 +122,8 @@ export function LabWorkIndex({
             <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
               <span className="text-[#FF4D1C]">01</span> — Selected Archive
             </p>
-            <h2 className="overflow-hidden">
-              <span
-                data-lab-reveal
-                className="lab-scroll-reveal block text-[clamp(2.2rem,5.2vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-[#F4F2ED]"
-              >
+            <h2 data-lab-reveal className="overflow-hidden">
+              <span className="lab-scroll-reveal block text-[clamp(2.2rem,5.2vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-[#F4F2ED]">
                 Engineered Works
                 <span className="ml-3 align-top font-mono text-sm font-normal text-[#8A8882] tabular-nums">
                   ({String(visibleProjects.length).padStart(2, '0')})

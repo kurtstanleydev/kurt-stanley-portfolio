@@ -112,7 +112,8 @@
   will-change: transform, opacity;
 }
 
-.lab-scroll-reveal.is-revealed {
+.lab-scroll-reveal.is-revealed,
+[data-lab-reveal].is-revealed .lab-scroll-reveal {
   opacity: 1;
   transform: translateY(0);
 }

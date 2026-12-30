@@ -65,14 +65,11 @@ export function LabClosingStage({
     >
       <div className="mx-auto w-full max-w-[1440px]">
         <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
-          <span className="text-[#FF4D1C]">05</span> — Next Conversation
+          <span className="text-[#FF4D1C]">05</span> — Contact
         </p>
 
-        <h2 className="max-w-[14ch] overflow-hidden">
-          <span
-            data-lab-reveal
-            className="lab-scroll-reveal block text-[clamp(2.8rem,8.4vw,7.4rem)] leading-[0.9] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
-          >
+        <h2 data-lab-reveal className="max-w-[14ch] overflow-hidden pb-2">
+          <span className="lab-scroll-reveal block text-[clamp(2.8rem,8.4vw,7.4rem)] leading-[0.92] font-semibold tracking-[-0.05em] text-[#F4F2ED]">
             Let&apos;s build something built to last
             <span className="text-[#FF4D1C]">.</span>
           </span>
