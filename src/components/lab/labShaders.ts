@@ -85,50 +85,49 @@ export const SCULPTURE_FRAGMENT = /* glsl */ `
     vec3 H2 = normalize(fillDir + V);
     vec3 H3 = normalize(rimDir + V);
 
-    float specPow = mix(96.0, 38.0, workMatte);
+    float specPow = mix(128.0, 56.0, workMatte);
     float specKey = pow(max(dot(N, H1), 0.0), specPow);
-    float specBroad = pow(max(dot(N, H1), 0.0), 16.0);
-    float specFill = pow(max(dot(N, H2), 0.0), 42.0);
-    float specRim = pow(max(dot(N, H3), 0.0), 26.0);
+    float specBroad = pow(max(dot(N, H1), 0.0), 22.0);
+    float specFill = pow(max(dot(N, H2), 0.0), 54.0);
+    float specRim = pow(max(dot(N, H3), 0.0), 34.0);
 
     float ndv = clamp(dot(N, V), 0.0, 1.0);
-    float fresnel = pow(1.0 - ndv, 3.0);
-    float fresnelEdge = pow(1.0 - ndv, 5.2);
+    float fresnel = pow(1.0 - ndv, 3.4);
+    float fresnelEdge = pow(1.0 - ndv, 6.0);
 
-    // Subtle brushed-titanium studio softbox strip reflection
-    float envBand = smoothstep(0.06, 0.66, R.y) * 0.46 + smoothstep(-0.35, 0.06, R.y) * 0.10;
-    float sheenStreak = pow(max(0.0, 1.0 - abs(R.y - 0.24 + sin(R.x * 2.2 + uTime * 0.18) * 0.06)), 11.0);
+    // Restrained dark-studio softbox horizon reflection (keeps flat faces deep jet-black)
+    float envBand = smoothstep(0.18, 0.74, R.y) * 0.16 + smoothstep(-0.35, 0.18, R.y) * 0.04;
+    float sheenStreak = pow(max(0.0, 1.0 - abs(R.y - 0.32 + sin(R.x * 2.2 + uTime * 0.18) * 0.05)), 18.0);
 
     // Subtle machined micro-grain along titanium planes
-    float microBrush = sin(vLocalPos.x * 48.0 + vLocalPos.y * 12.0) * 0.012;
+    float microBrush = sin(vLocalPos.x * 46.0 + vLocalPos.y * 14.0) * 0.005;
 
-    vec3 baseObsidian = mix(vec3(0.038, 0.040, 0.046), vec3(0.025, 0.026, 0.031), workMatte) + microBrush;
-    vec3 warmStudio = vec3(0.96, 0.94, 0.89);
-    vec3 coolSteel = vec3(0.66, 0.73, 0.85);
+    vec3 baseObsidian = mix(vec3(0.016, 0.017, 0.021), vec3(0.012, 0.013, 0.016), workMatte) + microBrush;
+    vec3 warmStudio = vec3(0.96, 0.94, 0.90);
+    vec3 coolSteel = vec3(0.68, 0.74, 0.86);
     vec3 moltenVermilion = vec3(1.0, 0.30, 0.11);
 
-    float glossScale = mix(1.0, 0.55, workMatte);
+    float glossScale = mix(1.0, 0.62, workMatte);
 
     vec3 col = baseObsidian;
-    col += warmStudio * (keyDiff * 0.16 + specBroad * 0.16 * glossScale + specKey * 0.92 * glossScale);
-    col += coolSteel * (fillDiff * 0.08 + specFill * 0.26 * glossScale + envBand * 0.20 * glossScale);
-    col += warmStudio * sheenStreak * 0.30 * glossScale;
+    col += warmStudio * (keyDiff * 0.065 + specBroad * 0.09 * glossScale + specKey * 0.95 * glossScale);
+    col += coolSteel * (fillDiff * 0.04 + specFill * 0.24 * glossScale + envBand * glossScale);
+    col += warmStudio * sheenStreak * 0.22 * glossScale;
 
-    // Internal molten seam bounce light (strongest on inner faces near core (0,0,0))
+    // Internal molten seam bounce light (concentrated strictly inside inner cube crevices near core)
     float distCenter = length(vLocalPos);
     vec3 radialDir = normalize(vLocalPos + vec3(0.0001));
-    float inwardFace = clamp(-dot(normalize(vLocalNorm), radialDir) * 0.75 + 0.35, 0.0, 1.0);
-    float coreProximity = 1.0 - smoothstep(0.28, 1.38, distCenter);
-    float seamIntensity = coreProximity * inwardFace * (0.48 + contactWarm * 0.82 + workMatte * 0.22);
+    float inwardFace = smoothstep(-0.15, 0.65, -dot(normalize(vLocalNorm), radialDir));
+    float coreProximity = 1.0 - smoothstep(0.24, 1.18, distCenter);
+    float seamIntensity = coreProximity * inwardFace * (0.52 + contactWarm * 0.95 + workMatte * 0.25);
 
-    vec3 edgeAccent = mix(uMoodColor, moltenVermilion, 0.42 + contactWarm * 0.55);
-    col += edgeAccent * seamIntensity * 1.15;
+    vec3 edgeAccent = mix(uMoodColor, moltenVermilion, 0.45 + contactWarm * 0.55);
+    col += edgeAccent * seamIntensity * 1.25;
 
-    // Grazing titanium & mood rim highlights
-    float velBoost = min(abs(uScrollVel) * 0.36, 0.44);
-    col += mix(coolSteel, edgeAccent, 0.38 + uHoverActive * 0.38 + contactWarm * 0.45 + practiceNodes * 0.18)
-      * fresnel * (0.40 + velBoost + contactWarm * 0.24);
-    col += edgeAccent * (fresnelEdge * (0.48 + uHoverActive * 0.35 + contactWarm * 0.55) + specRim * (0.20 + contactWarm * 0.36));
+    // Grazing brushed-titanium bevel edges + subtle mood rim
+    float velBoost = min(abs(uScrollVel) * 0.32, 0.42);
+    col += mix(coolSteel, warmStudio, 0.35) * fresnel * (0.34 + velBoost);
+    col += edgeAccent * (fresnelEdge * (0.42 + uHoverActive * 0.38 + contactWarm * 0.58 + practiceNodes * 0.22) + specRim * (0.18 + contactWarm * 0.36));
 
     // Luminous ripple shockwave flash
     col += mix(warmStudio, moltenVermilion, 0.45) * vRippleGlow * 0.78;

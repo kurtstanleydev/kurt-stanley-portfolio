@@ -335,12 +335,12 @@ export function LabScene3D({
         const s = lerp(sculptureGroup.scale.x, pose.scale, Math.min(1, dt * 4.5));
         sculptureGroup.scale.setScalar(s);
 
-        // Heroic isometric pitch + continuous gentle orbit + drag momentum
+        // Crisp 3-face isometric pitch (~24-32 deg) + continuous orbit + drag momentum
         sculptureGroup.rotation.y =
-          0.68 + elapsed * 0.19 + progress * Math.PI * 1.45 + pointerSmooth.x * 0.32 + spinOffsetY;
+          0.74 + elapsed * 0.18 + progress * Math.PI * 1.35 + pointerSmooth.x * 0.30 + spinOffsetY;
         sculptureGroup.rotation.x =
-          0.42 + Math.sin(elapsed * 0.15) * 0.16 + progress * 0.45 - pointerSmooth.y * 0.24 + spinOffsetX;
-        sculptureGroup.rotation.z = Math.cos(elapsed * 0.11) * 0.08;
+          0.44 + Math.sin(elapsed * 0.15) * 0.10 + Math.sin(progress * Math.PI) * 0.18 - pointerSmooth.y * 0.22 + spinOffsetX;
+        sculptureGroup.rotation.z = Math.cos(elapsed * 0.11) * 0.06;
 
         sculptureUniforms.uTime.value = elapsed;
         sculptureUniforms.uScrollProgress.value = progress;

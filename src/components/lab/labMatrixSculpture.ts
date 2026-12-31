@@ -35,29 +35,42 @@ export interface LabMatrixSculpture {
 }
 
 /**
- * Builds a perfectly symmetrical chamfered titanium cube centered at (0,0,0).
- * Real 45-degree chamfer bevels catch sharp studio softbox edge highlights.
+ * Builds a true 1:1:1 machined cube with smooth analytic beveled edges and corners.
+ * Flat faces stay razor-crisp obsidian while edges sweep smoothly through 90° to catch
+ * sharp studio titanium specular highlights without ExtrudeGeometry faceting.
  */
-function createChamferedCubeGeometry(totalSize: number, bevel: number): THREE.BufferGeometry {
-  const halfCore = totalSize * 0.5 - bevel;
-  const shape = new THREE.Shape();
-  shape.moveTo(-halfCore, -halfCore);
-  shape.lineTo(halfCore, -halfCore);
-  shape.lineTo(halfCore, halfCore);
-  shape.lineTo(-halfCore, halfCore);
-  shape.closePath();
+function createBeveledCubeGeometry(totalSize: number, bevelRadius: number): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(totalSize, totalSize, totalSize, 5, 5, 5);
+  const pos = geo.attributes.position;
+  const norm = geo.attributes.normal;
+  const halfInner = Math.max(0.001, totalSize * 0.5 - bevelRadius);
+  const v = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const d = new THREE.Vector3();
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: totalSize - bevel * 2,
-    bevelEnabled: true,
-    bevelSegments: 2,
-    steps: 1,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-    curveSegments: 1,
-  });
-  geo.center();
-  geo.computeVertexNormals();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    c.set(
+      THREE.MathUtils.clamp(v.x, -halfInner, halfInner),
+      THREE.MathUtils.clamp(v.y, -halfInner, halfInner),
+      THREE.MathUtils.clamp(v.z, -halfInner, halfInner)
+    );
+    d.subVectors(v, c);
+    const len = d.length();
+    if (len > 1e-5) {
+      d.divideScalar(len);
+      pos.setXYZ(
+        i,
+        c.x + d.x * bevelRadius,
+        c.y + d.y * bevelRadius,
+        c.z + d.z * bevelRadius
+      );
+      norm.setXYZ(i, d.x, d.y, d.z);
+    }
+  }
+
+  pos.needsUpdate = true;
+  norm.needsUpdate = true;
   return geo;
 }
 
@@ -114,18 +127,18 @@ export function createMatrixSculpture(
   blockMaterial: THREE.ShaderMaterial
 ): LabMatrixSculpture {
   const group = new THREE.Group();
-  const blockGeo = createChamferedCubeGeometry(0.62, 0.048);
+  const blockGeo = createBeveledCubeGeometry(0.58, 0.055);
   const instancedMesh = new THREE.InstancedMesh(blockGeo, blockMaterial, BLOCK_COUNT);
   instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   instancedMesh.frustumCulled = false;
   group.add(instancedMesh);
 
-  // Subtle glowing inner architectural core exposed when the monolith separates
-  const coreGeo = new THREE.OctahedronGeometry(0.46, 0);
+  // Compact glowing inner ember core exposed when the monolith separates
+  const coreGeo = new THREE.OctahedronGeometry(0.28, 1);
   const coreMaterial = new THREE.MeshBasicMaterial({
     color: new THREE.Color('#FF4D1C'),
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.28,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -187,7 +200,7 @@ export function createMatrixSculpture(
       const b = meta[i];
 
       // 1. HERO: Tight 3x3x3 machined obsidian monolith (middle Y slice subtly counter-breathes)
-      const heroStep = 0.695;
+      const heroStep = 0.715;
       const hx0 = b.ix * heroStep;
       const hy0 = b.iy * heroStep;
       const hz0 = b.iz * heroStep;
@@ -199,8 +212,8 @@ export function createMatrixSculpture(
       qHero.setFromEuler(eScratch);
 
       // 2. WORK: Exploded modular blueprint — tiered layers rotated into architectural blueprint
-      const workSpreadXZ = 1.06 + hoverExpand;
-      const workSpreadY = 1.18 + hoverExpand * 0.6;
+      const workSpreadXZ = 1.04 + hoverExpand;
+      const workSpreadY = 1.12 + hoverExpand * 0.55;
       const layerAngle = b.iy * 0.58 + Math.sin(elapsed * 0.35 + b.iy) * 0.08 + velTwist * 0.18;
       const cW = Math.cos(layerAngle);
       const sW = Math.sin(layerAngle);
@@ -236,8 +249,8 @@ export function createMatrixSculpture(
         qPractice.setFromEuler(eScratch);
       }
 
-      // 4. CONTACT: Reassembled heroic 3x3x3 monolith with warm breathing vermilion seams
-      const contactStep = 0.725 + contactBreathe;
+      // 4. CONTACT: Reassembled heroic 3x3x3 monolith with crisp glowing seams on all 3 axes
+      const contactStep = 0.735 + contactBreathe;
       pContact.set(b.ix * contactStep, b.iy * contactStep, b.iz * contactStep);
       eScratch.set(0, 0, 0);
       qContact.setFromEuler(eScratch);
@@ -299,15 +312,15 @@ export function createMatrixSculpture(
 
     instancedMesh.instanceMatrix.needsUpdate = true;
 
-    // Inner molten core breathes brighter as the monolith explodes or warms up in Contact
-    const coreExposure = Math.max(wWork * 0.85, wPractice * 0.75, wContact * 0.92);
-    const coreScale = 0.72 + coreExposure * 0.42 + Math.sin(elapsed * 1.8) * 0.04;
+    // Inner molten core glows softly when exposed, never washing out behind UI
+    const coreExposure = Math.max(wWork * 0.85, wPractice * 0.65, wContact * 0.75);
+    const coreScale = 0.68 + coreExposure * 0.32 + Math.sin(elapsed * 1.8) * 0.04;
     coreMesh.scale.setScalar(coreScale);
     coreMesh.rotation.y = -elapsed * 0.55;
     coreMesh.rotation.x = elapsed * 0.35;
-    coreColorScratch.copy(moodColor).lerp(moltenColor, 0.45 + wContact * 0.55);
+    coreColorScratch.copy(moodColor).lerp(moltenColor, 0.5 + wContact * 0.5);
     coreMaterial.color.copy(coreColorScratch);
-    coreMaterial.opacity = (0.16 + coreExposure * 0.48) * (1 - hoverActive * 0.45);
+    coreMaterial.opacity = (0.12 + coreExposure * 0.30) * (1 - hoverActive * 0.5);
   };
 
   return {
