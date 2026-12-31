@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, FileText, FlaskConical, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { FlaskConical, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { getShortcutLabel } from '../utils/platform';
 import { toggleColorScheme } from '../utils/theme';
@@ -330,13 +330,13 @@ export function Navbar({
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={toggleColorScheme}
             data-theme-toggle="true"
             title="Toggle color theme"
-            className="group surface-card inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.94] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-10 sm:w-10"
+            className="group inline-flex h-11 w-11 items-center justify-center rounded-md text-zinc-500 transition-[color,background-color,transform] duration-150 ease-out hover:bg-zinc-950/[0.05] hover:text-zinc-950 active:scale-[0.94] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-zinc-50 sm:h-9 sm:w-9"
           >
             <span data-theme-icon="true" className="relative h-4 w-4" aria-hidden="true">
               <Moon className="absolute inset-0 h-4 w-4 rotate-0 scale-100 opacity-100 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-12 motion-reduce:transition-none motion-reduce:transform-none dark:rotate-90 dark:scale-50 dark:opacity-0" />
@@ -350,25 +350,16 @@ export function Navbar({
             type="button"
             onClick={handleOpenCommandMenu}
             aria-label="Open command menu"
-            className="surface-card inline-flex h-11 w-11 items-center justify-center gap-2 rounded-md bg-white p-0 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-10 sm:w-10 lg:h-auto lg:min-h-[40px] lg:w-auto lg:px-3"
+            title={`Command menu (${shortcutLabel})`}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-zinc-500 transition-[color,background-color,transform] duration-150 ease-out hover:bg-zinc-950/[0.05] hover:text-zinc-950 active:scale-[0.96] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-zinc-50 sm:h-9 sm:w-9"
           >
-            <Search className="h-4 w-4 text-zinc-600 dark:text-zinc-400 lg:h-3.5 lg:w-3.5 lg:text-zinc-500 dark:lg:text-zinc-400" aria-hidden="true" />
-            <kbd className="hidden font-mono text-[11px] font-normal text-zinc-600 dark:text-zinc-400 lg:inline-flex">
-              {shortcutLabel}
-            </kbd>
+            <Search className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            onPointerEnter={prefetchLabBundle}
-            onFocus={prefetchLabBundle}
-            onClick={handleOpenLab}
-            aria-label="Enter experimental Lab redesign"
-            className="surface-card hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-300 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:inline-flex"
-          >
-            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Lab</span>
-          </button>
+          <span
+            aria-hidden="true"
+            className="mx-1.5 hidden h-4 w-px bg-zinc-950/[0.1] dark:bg-white/[0.12] sm:block"
+          />
 
           {resumeHref &&
             (!isExternalResume && onOpenResume ? (
@@ -376,12 +367,9 @@ export function Navbar({
                 type="button"
                 onClick={onOpenResume}
                 aria-label="Preview or download Resume PDF"
-                className="surface-card hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:ring-white/25 sm:inline-flex lg:px-3.5"
+                className="hidden h-9 items-center rounded-md px-2.5 text-[13px] font-medium tracking-[-0.01em] text-zinc-600 transition-[color,background-color,transform] duration-150 ease-out hover:bg-zinc-950/[0.05] hover:text-zinc-950 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-zinc-50 sm:inline-flex"
               >
-                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  Resume<span className="hidden lg:inline"> PDF</span>
-                </span>
+                Resume
               </button>
             ) : (
               <a
@@ -390,14 +378,23 @@ export function Navbar({
                 target={isExternalResume ? '_blank' : undefined}
                 rel={isExternalResume ? 'noopener noreferrer' : undefined}
                 aria-label="Download Resume PDF"
-                className="surface-card hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:ring-white/25 sm:inline-flex lg:px-3.5"
+                className="hidden h-9 items-center rounded-md px-2.5 text-[13px] font-medium tracking-[-0.01em] text-zinc-600 transition-[color,background-color,transform] duration-150 ease-out hover:bg-zinc-950/[0.05] hover:text-zinc-950 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-zinc-50 sm:inline-flex"
               >
-                <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  Resume<span className="hidden lg:inline"> PDF</span>
-                </span>
+                Resume
               </a>
             ))}
+
+          <button
+            type="button"
+            onPointerEnter={prefetchLabBundle}
+            onFocus={prefetchLabBundle}
+            onClick={handleOpenLab}
+            aria-label="Enter experimental Lab redesign"
+            className="surface-card ml-1 hidden h-9 items-center gap-1.5 rounded-md bg-white px-3 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-white dark:hover:ring-white/25 sm:inline-flex"
+          >
+            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Lab</span>
+          </button>
 
           <button
             ref={menuButtonRef}
@@ -410,7 +407,7 @@ export function Navbar({
             aria-label={
               mobileOpen ? 'Close navigation menu' : 'Open navigation menu'
             }
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 md:hidden"
+            className="ml-1 inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 md:hidden"
           >
             <span className="relative h-4 w-4" aria-hidden="true">
               <Menu
