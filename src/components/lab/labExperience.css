@@ -20,8 +20,11 @@
 }
 
 .lab-portal--closing {
-  transform: translate3d(0, -102%, 0);
-  transition: transform 500ms var(--lab-ease-cinema);
+  background-color: transparent;
+}
+
+.lab-stage--hidden {
+  background: transparent;
 }
 
 .lab-stage {
@@ -727,6 +730,160 @@
   }
 }
 
+.lab-exit-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.lab-exit-curtain--splitting {
+  pointer-events: none;
+}
+
+.lab-exit-curtain[data-tension='1'] .lab-intro-atmosphere {
+  opacity: 0.25;
+}
+
+.lab-exit-curtain[data-tension='2'] .lab-intro-atmosphere {
+  opacity: 0.55;
+}
+
+.lab-exit-curtain[data-tension='3'] .lab-intro-atmosphere {
+  opacity: 0.9;
+}
+
+.lab-exit-curtain--splitting .lab-intro-atmosphere {
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.lab-exit-shutter {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 50.6%;
+  background-color: #040406;
+  will-change: transform;
+}
+
+.lab-exit-shutter--top {
+  top: 0;
+}
+
+.lab-exit-shutter--bottom {
+  bottom: 0;
+}
+
+.lab-exit-curtain--sealing .lab-exit-shutter--top {
+  animation: labVaultSealTop 420ms var(--lab-ease-cinema) forwards;
+}
+
+.lab-exit-curtain--sealing .lab-exit-shutter--bottom {
+  animation: labVaultSealBottom 420ms var(--lab-ease-cinema) forwards;
+}
+
+.lab-exit-curtain--holding .lab-exit-shutter--top,
+.lab-exit-curtain--holding .lab-exit-shutter--bottom {
+  transform: translate3d(0, 0, 0);
+}
+
+.lab-exit-curtain--splitting .lab-exit-shutter--top {
+  animation: labVaultOpenTop 760ms var(--lab-ease-cinema) 140ms forwards;
+}
+
+.lab-exit-curtain--splitting .lab-exit-shutter--bottom {
+  animation: labVaultOpenBottom 760ms var(--lab-ease-cinema) 140ms forwards;
+}
+
+.lab-exit-seam {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(244, 242, 237, 0.52) 24%,
+    rgba(255, 77, 28, 0.96) 50%,
+    rgba(244, 242, 237, 0.52) 76%,
+    transparent 100%
+  );
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: center;
+}
+
+.lab-exit-curtain--sealing .lab-exit-seam {
+  animation: labSeamFlash 540ms var(--lab-ease-out) 120ms forwards;
+}
+
+.lab-exit-curtain--splitting .lab-exit-seam {
+  animation: labSeamFlash 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lab-exit-stack {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.14em;
+  transform: scale(0.975);
+  transition: transform 2400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lab-exit-stack.lab-intro-headline--drift {
+  transform: scale(1.02);
+}
+
+.lab-exit-lead,
+.lab-exit-reply {
+  transform: none;
+  transition: none;
+  max-width: 18ch;
+}
+
+.lab-exit-dot {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.18em);
+  transition: opacity 220ms ease, transform 280ms var(--lab-ease-out);
+}
+
+.lab-exit-dot--in {
+  opacity: 0.78;
+  transform: translateY(0);
+}
+
+.lab-exit-qmark {
+  display: inline-block;
+  margin-left: 0.03em;
+}
+
+.lab-exit-qmark--blink {
+  animation: labQmarkBlink 660ms steps(2, jump-none) 360ms infinite;
+}
+
+@keyframes labQmarkBlink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
 .lab-world-shell {
   animation: labWorldEnter 680ms var(--lab-ease-out) backwards;
 }
@@ -767,6 +924,9 @@
   .lab-vault-shutter,
   .lab-vault-seam,
   .lab-vault-caption,
+  .lab-exit-shutter,
+  .lab-exit-seam,
+  .lab-exit-qmark,
   .lab-world-shell {
     animation: none;
   }

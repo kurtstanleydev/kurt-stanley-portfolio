@@ -45,20 +45,12 @@ export function useLabVaultTransition() {
     [clearVaultTimers]
   );
 
-  const sealVault = useCallback(
-    (kicker: string, title: string) => {
-      clearVaultTimers();
-      setVault({ phase: 'sealing', kicker, title });
-    },
-    [clearVaultTimers]
-  );
-
   const resetVault = useCallback(() => {
     clearVaultTimers();
     setVault(null);
   }, [clearVaultTimers]);
 
-  return { vault, runVaultSwap, sealVault, resetVault };
+  return { vault, runVaultSwap, resetVault };
 }
 
 export interface LabTransitionCurtainProps {
@@ -71,7 +63,6 @@ export interface LabTransitionCurtainProps {
  * Cinema-grade twin obsidian vault-shutter transition shared across:
  * - Lab -> 3D Spatial Exhibition (seal -> swap -> split open)
  * - 3D Spatial Exhibition -> Lab (seal -> swap -> split open)
- * - Lab / Exhibition -> Minimal Site (seal with seam lock -> glide upward to reveal Minimal Site)
  */
 export function LabTransitionCurtain({
   phase,

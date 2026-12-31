@@ -6,6 +6,7 @@ import { useLabInertiaScroll } from './useLabInertiaScroll';
 import { useLabChapterSpy, useLabDomProgress, useLabReveal, useLabStagePointer } from './useLabReveal';
 import type { LabHoverMediaState, LabSceneInteraction } from './LabScene3D';
 import { LabIntroCurtain } from './LabIntroCurtain';
+import { LabExitCurtain } from './LabExitCurtain';
 import { LabTopBar, type LabChapter } from './LabTopBar';
 import { LabEditorialHero } from './LabEditorialHero';
 import { LabWorkIndex } from './LabWorkIndex';
@@ -31,8 +32,7 @@ export interface LabExperienceProps {
   onClose: () => void;
 }
 
-const CLOSE_SEAL_MS = 430;
-const CLOSE_TOTAL_MS = 920;
+const REDUCED_CLOSE_MS = 220;
 
 export function LabExperience({ open, onClose }: LabExperienceProps) {
   const { data } = usePortfolio();
@@ -44,8 +44,10 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const [rendered, setRendered] = useState(open);
   const [phase, setPhase] = useState<'entering' | 'open' | 'sealing-exit' | 'closing'>('entering');
   const [worldMode, setWorldMode] = useState<'editorial' | 'world'>('editorial');
-  const { vault, runVaultSwap, sealVault, resetVault } = useLabVaultTransition();
+  const { vault, runVaultSwap, resetVault } = useLabVaultTransition();
   const [introActive, setIntroActive] = useState(false);
+  const [exitActive, setExitActive] = useState(false);
+  const [stageSealedHidden, setStageSealedHidden] = useState(false);
   const [introRunKey, setIntroRunKey] = useState(0);
   const [heroRevealed, setHeroRevealed] = useState(false);
   const [activeChapter, setActiveChapter] = useState<LabChapter>('hero');
@@ -54,7 +56,6 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const [highlightedSkill, setHighlightedSkill] = useState<string | null>(null);
   const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
   const closeTimerRef = useRef<number | null>(null);
-  const exitLiftTimerRef = useRef<number | null>(null);
 
   const hoverMediaRef = useRef<LabHoverMediaState>({
     imageUrl: null,
@@ -82,10 +83,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   }, []);
 
   const preloadUrls = useMemo(
-    () =>
-      data.projects
-        .map((p) => p.imageUrl)
-        .filter((url): url is string => Boolean(url)),
+    () => data.projects.map((p) => p.imageUrl).filter((url): url is string => Boolean(url)),
     [data.projects]
   );
 
@@ -143,14 +141,12 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-    if (exitLiftTimerRef.current !== null) {
-      window.clearTimeout(exitLiftTimerRef.current);
-      exitLiftTimerRef.current = null;
-    }
     if (open) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       setWorldMode('editorial');
       resetVault();
+      setExitActive(false);
+      setStageSealedHidden(false);
       setActiveChapter('hero');
       setIntroActive(!reducedMotion);
       setHeroRevealed(reducedMotion);
@@ -184,34 +180,28 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       hoverMediaRef.current.active = false;
       setIntroActive(false);
+      resetVault();
       soundRef.current?.playExitVault();
       soundRef.current?.stopAllContinuous();
 
-      const finishClose = () => {
-        setRendered(false);
-        setWorldMode('editorial');
-        resetVault();
-        setInspectedProject(null);
-      };
-
       if (reducedMotion) {
         setPhase('closing');
-        closeTimerRef.current = window.setTimeout(finishClose, 220);
+        closeTimerRef.current = window.setTimeout(() => {
+          setRendered(false);
+          setWorldMode('editorial');
+          setInspectedProject(null);
+        }, REDUCED_CLOSE_MS);
       } else {
         setPhase('sealing-exit');
-        sealVault('Closing Lab', 'Minimal Edition');
-        exitLiftTimerRef.current = window.setTimeout(() => setPhase('closing'), CLOSE_SEAL_MS);
-        closeTimerRef.current = window.setTimeout(finishClose, CLOSE_TOTAL_MS);
+        setExitActive(true);
       }
     }
-  }, [open, rendered, resetVault, scrollToTop, sealVault]);
+  }, [open, rendered, resetVault, scrollToTop]);
 
   // Smoothly mute continuous Lab audio whenever the browser tab is backgrounded
   useEffect(() => {
     if (!rendered) return;
-    const onVisibility = () => {
-      soundRef.current?.setMutedTemporarily(document.hidden);
-    };
+    const onVisibility = () => soundRef.current?.setMutedTemporarily(document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
@@ -229,7 +219,6 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     if (!rendered) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || worldMode === 'world') return;
       e.preventDefault();
@@ -259,7 +248,6 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const handleTickSound = useCallback(() => soundRef.current?.playTick(), []);
   const handleCopyChime = useCallback(() => soundRef.current?.playChime(), []);
   const handleRippleSound = useCallback(() => soundRef.current?.playRipple(), []);
-
   const stagePointer = useLabStagePointer(
     Boolean(inspectedProject) || worldMode !== 'editorial',
     interactionRef,
@@ -311,14 +299,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   );
 
   const handleIntroBeat = useCallback((i: number) => soundRef.current?.playIntroBeat(i), []);
-  const handleIntroWord = useCallback(
-    (b: number, w: number, dim: boolean) => soundRef.current?.playIntroWord(b, w, dim),
-    []
-  );
-  const handleIntroSuspenseSwell = useCallback(
-    () => soundRef.current?.playIntroSuspenseSwell(),
-    []
-  );
+  const handleIntroWord = useCallback((b: number, w: number, dim: boolean) => soundRef.current?.playIntroWord(b, w, dim), []);
+  const handleIntroSuspenseSwell = useCallback(() => soundRef.current?.playIntroSuspenseSwell(), []);
   const handleIntroBeatAccent = useCallback(() => soundRef.current?.playIntroLock(), []);
   const handleIntroRevealStart = useCallback(() => {
     setHeroRevealed(true);
@@ -327,10 +309,23 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   }, []);
   const handleIntroComplete = useCallback(() => setIntroActive(false), []);
 
+  const handleExitSealed = useCallback(() => {
+    setStageSealedHidden(true);
+    setPhase('closing');
+  }, []);
+  const handleExitComplete = useCallback(() => {
+    setExitActive(false);
+    setStageSealedHidden(false);
+    setRendered(false);
+    setWorldMode('editorial');
+    setInspectedProject(null);
+  }, []);
+
   if (!rendered || typeof document === 'undefined') return null;
 
-  const portalClass = `lab-portal${phase === 'open' || phase === 'sealing-exit' ? ' lab-portal--open' : ''}${phase === 'closing' ? ' lab-portal--closing' : ''}`;
-  const stageClass = `lab-stage${introActive && !heroRevealed ? ' lab-stage--primed' : ''}${introActive && heroRevealed ? ' lab-stage--revealing' : ''}${phase === 'sealing-exit' ? ' lab-stage--exiting' : ''}`;
+  const isPortalShown = phase === 'open' || phase === 'sealing-exit' || (phase === 'closing' && exitActive);
+  const portalClass = `lab-portal${isPortalShown ? ' lab-portal--open' : ''}${phase === 'closing' ? ' lab-portal--closing' : ''}`;
+  const stageClass = `lab-stage${stageSealedHidden ? ' lab-stage--hidden' : ''}${introActive && !heroRevealed ? ' lab-stage--primed' : ''}${introActive && heroRevealed ? ' lab-stage--revealing' : ''}${phase === 'sealing-exit' ? ' lab-stage--exiting' : ''}`;
 
   return createPortal(
     <div
@@ -340,7 +335,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       className={portalClass}
     >
       <div className={stageClass}>
-        {worldMode !== 'world' && (
+        {!stageSealedHidden && worldMode !== 'world' && (
           <Suspense fallback={null}>
             <LazyLabScene3D
               active={rendered}
@@ -352,10 +347,14 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
           </Suspense>
         )}
 
-        <div className="lab-vignette" aria-hidden="true" />
-        <div className="lab-grain" aria-hidden="true" />
+        {!stageSealedHidden && (
+          <>
+            <div className="lab-vignette" aria-hidden="true" />
+            <div className="lab-grain" aria-hidden="true" />
+          </>
+        )}
 
-        {worldMode !== 'world' && (
+        {!stageSealedHidden && worldMode !== 'world' && (
           <>
             <LabTopBar
               initials={data.profile.initials}
@@ -440,7 +439,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
           </>
         )}
 
-        {worldMode === 'world' && (
+        {!stageSealedHidden && worldMode === 'world' && (
           <Suspense
             fallback={
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040508] font-mono text-[11px] uppercase tracking-[0.24em] text-[#9E9B94]">
@@ -463,6 +462,18 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
             phase={vault.phase}
             kicker={vault.kicker}
             title={vault.title}
+          />
+        )}
+
+        {exitActive && (
+          <LabExitCurtain
+            onSealed={handleExitSealed}
+            onWordReveal={(wIdx) => soundRef.current?.playIntroWord(0, wIdx, false)}
+            onDotReveal={(dIdx) => soundRef.current?.playIntroWord(1, dIdx, true)}
+            onSuspenseSwell={handleIntroSuspenseSwell}
+            onRightReveal={handleIntroBeatAccent}
+            onSplitStart={() => soundRef.current?.playIntroRelease()}
+            onComplete={handleExitComplete}
           />
         )}
 
