@@ -5,6 +5,10 @@ export interface LabIntroCurtainProps {
   runKey: number;
   /** Called as each of the 3 thriller text beats enters for synced cinema audio. */
   onBeat?: (beatIndex: number) => void;
+  /** Called as each individual word rises from its baseline mask for tactile thriller foley. */
+  onWordReveal?: (beatIndex: number, wordIndex: number, dimmed: boolean) => void;
+  /** Called during the 760ms suspense pause right after "But..." for a tension vacuum swell. */
+  onSuspenseSwell?: () => void;
   /** Called right as "here you go." lands after the "But..." suspense pause. */
   onBeatAccent?: () => void;
   /** Called the moment the vault shutters unlock so the hero + stage settle in sync. */
@@ -83,6 +87,8 @@ const MIN_SKIP_MS = 300;
 export function LabIntroCurtain({
   runKey,
   onBeat,
+  onWordReveal,
+  onSuspenseSwell,
   onBeatAccent,
   onRevealStart,
   onComplete,
@@ -95,16 +101,20 @@ export function LabIntroCurtain({
   const splitRef = useRef(false);
   const timersRef = useRef<number[]>([]);
   const onBeatRef = useRef(onBeat);
+  const onWordRevealRef = useRef(onWordReveal);
+  const onSuspenseSwellRef = useRef(onSuspenseSwell);
   const onBeatAccentRef = useRef(onBeatAccent);
   const onRevealStartRef = useRef(onRevealStart);
   const onCompleteRef = useRef(onComplete);
 
   useEffect(() => {
     onBeatRef.current = onBeat;
+    onWordRevealRef.current = onWordReveal;
+    onSuspenseSwellRef.current = onSuspenseSwell;
     onBeatAccentRef.current = onBeatAccent;
     onRevealStartRef.current = onRevealStart;
     onCompleteRef.current = onComplete;
-  }, [onBeat, onBeatAccent, onRevealStart, onComplete]);
+  }, [onBeat, onWordReveal, onSuspenseSwell, onBeatAccent, onRevealStart, onComplete]);
 
   const clearScheduled = useCallback(() => {
     for (const id of timersRef.current) {
@@ -155,7 +165,22 @@ export function LabIntroCurtain({
         }, beat.inAtMs)
       );
 
+      // Schedule crisp per-word cinema micro-foley synced to each word's baseline rise
+      beat.words.forEach((word, wIdx) => {
+        timersRef.current.push(
+          window.setTimeout(() => {
+            onWordRevealRef.current?.(idx, wIdx, Boolean(word.dim));
+          }, beat.inAtMs + word.delayMs + 40)
+        );
+      });
+
       if (idx === BEATS.length - 1) {
+        // Suspense reverse-breath vacuum swell during the 760ms silence after "But..."
+        timersRef.current.push(
+          window.setTimeout(() => {
+            onSuspenseSwellRef.current?.();
+          }, beat.inAtMs + 220)
+        );
         timersRef.current.push(
           window.setTimeout(() => {
             onBeatAccentRef.current?.();

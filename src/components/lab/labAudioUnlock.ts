@@ -1,8 +1,24 @@
 let sharedAudioCtx: AudioContext | null = null;
+let resumeListenersAttached = false;
+
+function ensureGestureResume() {
+  if (resumeListenersAttached || typeof window === 'undefined') return;
+  resumeListenersAttached = true;
+
+  const tryResume = () => {
+    if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+      void sharedAudioCtx.resume().catch(() => {});
+    }
+  };
+
+  window.addEventListener('pointerdown', tryResume, { passive: true, capture: true });
+  window.addEventListener('keydown', tryResume, { passive: true, capture: true });
+}
 
 /**
  * Synchronously creates and resumes a shared AudioContext inside a direct user gesture
- * (e.g. clicking the Lab button) so lazy-loaded Lab sound starts cleanly across Safari/Chrome/iOS.
+ * (e.g. clicking the Lab button) so lazy-loaded Lab & Museum sound starts cleanly across
+ * Brave, Chrome, Safari, and iOS.
  */
 export function unlockLabAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -21,6 +37,7 @@ export function unlockLabAudioContext(): AudioContext | null {
   if (sharedAudioCtx.state === 'suspended') {
     void sharedAudioCtx.resume().catch(() => {});
   }
+  ensureGestureResume();
   return sharedAudioCtx;
 }
 

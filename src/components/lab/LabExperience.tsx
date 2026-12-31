@@ -249,17 +249,9 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     });
   }, []);
 
-  const handleTickSound = useCallback(() => {
-    soundRef.current?.playTick();
-  }, []);
-
-  const handleCopyChime = useCallback(() => {
-    soundRef.current?.playChime();
-  }, []);
-
-  const handleRippleSound = useCallback(() => {
-    soundRef.current?.playRipple();
-  }, []);
+  const handleTickSound = useCallback(() => soundRef.current?.playTick(), []);
+  const handleCopyChime = useCallback(() => soundRef.current?.playChime(), []);
+  const handleRippleSound = useCallback(() => soundRef.current?.playRipple(), []);
 
   const stagePointer = useLabStagePointer(
     Boolean(inspectedProject) || worldMode !== 'editorial',
@@ -270,12 +262,10 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const handleMobileMoodChange = useCallback((moodHex: string) => {
     hoverMediaRef.current.moodHex = moodHex;
   }, []);
-
   const handleMobileSpin = useCallback((dx: number, dy = 0) => {
     interactionRef.current.spinImpulseX += dx;
     interactionRef.current.spinImpulseY += dy;
   }, []);
-
   const handleMobileRipple = useCallback((clientX: number, clientY: number) => {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
@@ -285,31 +275,26 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     soundRef.current?.playRipple();
   }, []);
 
-  const handleHoverProject = useCallback(
-    (project: ProjectItem | null, moodHex?: string) => {
-      if (!project || !project.imageUrl) {
-        hoverMediaRef.current.active = false;
-        hoverMediaRef.current.moodHex = '#FF4D1C';
-        return;
-      }
-      hoverMediaRef.current.imageUrl = project.imageUrl;
-      hoverMediaRef.current.moodHex = moodHex ?? '#FF4D1C';
-      hoverMediaRef.current.active = true;
-    },
-    []
-  );
+  const handleHoverProject = useCallback((project: ProjectItem | null, moodHex?: string) => {
+    if (!project || !project.imageUrl) {
+      hoverMediaRef.current.active = false;
+      hoverMediaRef.current.moodHex = '#FF4D1C';
+      return;
+    }
+    hoverMediaRef.current.imageUrl = project.imageUrl;
+    hoverMediaRef.current.moodHex = moodHex ?? '#FF4D1C';
+    hoverMediaRef.current.active = true;
+  }, []);
 
   const handleInspectProject = useCallback((project: ProjectItem) => {
     hoverMediaRef.current.active = false;
     soundRef.current?.playOpen();
     setInspectedProject(project);
   }, []);
-
   const handleCloseCaseStudy = useCallback(() => {
     soundRef.current?.playClose();
     setInspectedProject(null);
   }, []);
-
   const handleSelectSkill = useCallback(
     (skill: string) => {
       setHighlightedSkill((prev) => (prev === skill ? null : skill));
@@ -318,23 +303,22 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     [scrollToElement]
   );
 
-  const handleIntroBeat = useCallback((beatIdx: number) => {
-    soundRef.current?.playIntroBeat(beatIdx);
-  }, []);
-
-  const handleIntroBeatAccent = useCallback(() => {
-    soundRef.current?.playIntroLock();
-  }, []);
-
+  const handleIntroBeat = useCallback((i: number) => soundRef.current?.playIntroBeat(i), []);
+  const handleIntroWord = useCallback(
+    (b: number, w: number, dim: boolean) => soundRef.current?.playIntroWord(b, w, dim),
+    []
+  );
+  const handleIntroSuspenseSwell = useCallback(
+    () => soundRef.current?.playIntroSuspenseSwell(),
+    []
+  );
+  const handleIntroBeatAccent = useCallback(() => soundRef.current?.playIntroLock(), []);
   const handleIntroRevealStart = useCallback(() => {
     setHeroRevealed(true);
     soundRef.current?.playIntroRelease();
     soundRef.current?.startAmbient();
   }, []);
-
-  const handleIntroComplete = useCallback(() => {
-    setIntroActive(false);
-  }, []);
+  const handleIntroComplete = useCallback(() => setIntroActive(false), []);
 
   if (!rendered || typeof document === 'undefined') return null;
 
@@ -486,6 +470,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
           <LabIntroCurtain
             runKey={introRunKey}
             onBeat={handleIntroBeat}
+            onWordReveal={handleIntroWord}
+            onSuspenseSwell={handleIntroSuspenseSwell}
             onBeatAccent={handleIntroBeatAccent}
             onRevealStart={handleIntroRevealStart}
             onComplete={handleIntroComplete}
