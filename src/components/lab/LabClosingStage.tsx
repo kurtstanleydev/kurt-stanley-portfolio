@@ -1,17 +1,27 @@
-import { useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Check, Copy } from 'lucide-react';
+import { useState, type RefObject } from 'react';
+import { ArrowDown, ArrowLeft, ArrowUpRight, Check, Copy } from 'lucide-react';
 import type { PortfolioData } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
 import { LabMagnetic } from './LabMagnetic';
 
 export interface LabClosingStageProps {
   contact: PortfolioData['contact'];
+  overscrollBarRef: RefObject<HTMLSpanElement | null>;
+  overscrollLabelRef: RefObject<HTMLSpanElement | null>;
+  mobileOverscrollBarRef: RefObject<HTMLSpanElement | null>;
+  mobileOverscrollLabelRef: RefObject<HTMLSpanElement | null>;
+  onEnterWorld: () => void;
   onExitLab: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   onCopyChime?: () => void;
 }
 
 export function LabClosingStage({
   contact,
+  overscrollBarRef,
+  overscrollLabelRef,
+  mobileOverscrollBarRef,
+  mobileOverscrollLabelRef,
+  onEnterWorld,
   onExitLab,
   onCopyChime,
 }: LabClosingStageProps) {
@@ -109,7 +119,7 @@ export function LabClosingStage({
             ))}
           </div>
 
-          <div className="pt-1">
+          <div className="flex items-center justify-between pt-1">
             <button
               type="button"
               onClick={onExitLab}
@@ -119,11 +129,38 @@ export function LabClosingStage({
               <span>Minimal Site</span>
             </button>
           </div>
+
+          {/* Mobile Lusion Overscroll Gateway into 3D Driving Proving Ground */}
+          <button
+            type="button"
+            onClick={onEnterWorld}
+            className="group block w-full pt-3 text-left"
+          >
+            <div className="h-[2px] w-full overflow-hidden bg-white/[0.1]">
+              <span
+                ref={mobileOverscrollBarRef}
+                className="block h-full w-full origin-left bg-[#FF4D1C]"
+                style={{ transform: 'scaleX(0)' }}
+              />
+            </div>
+            <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em]">
+              <span className="inline-flex items-center gap-1.5 text-[#C8C4BC]">
+                <span className="text-[#FF4D1C]">04</span>
+                <span>Pull Up or Tap — Drive 3D World</span>
+              </span>
+              <span
+                ref={mobileOverscrollLabelRef}
+                className="text-[#8A8882] tabular-nums"
+              >
+                00%
+              </span>
+            </div>
+          </button>
         </div>
       </div>
 
       {/* DESKTOP CLOSING STAGE — framed strictly within one viewport at 100% scroll */}
-      <div className="hidden min-h-[min(100svh,900px)] flex-col justify-between px-10 pt-[84px] pb-7 md:flex lg:px-14 lg:pb-9">
+      <div className="hidden min-h-[min(100svh,900px)] flex-col justify-between px-10 pt-[84px] pb-5 md:flex lg:px-14 lg:pb-7">
         <div className="mx-auto w-full max-w-[1440px]">
           <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
             <span className="text-[#FF4D1C]">05</span> — Contact
@@ -220,6 +257,40 @@ export function LabClosingStage({
                 </a>
               </LabMagnetic>
             ))}
+          </div>
+        </div>
+
+        {/* Desktop Lusion-Style Overscroll Tension Rail into Proving Ground */}
+        <div className="mx-auto mt-6 w-full max-w-[1440px]">
+          <div className="h-[2px] w-full overflow-hidden bg-white/[0.09]">
+            <span
+              ref={overscrollBarRef}
+              className="block h-full w-full origin-left bg-[#FF4D1C]"
+              style={{ transform: 'scaleX(0)' }}
+            />
+          </div>
+          <div className="mt-2.5 flex items-center justify-between gap-4">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882]">
+              <ArrowDown className="lab-overscroll-arrow h-3 w-3 text-[#FF4D1C]" aria-hidden="true" />
+              <span>Keep scrolling past the end — Proving Ground 3D</span>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <span
+                ref={overscrollLabelRef}
+                className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#FF4D1C] tabular-nums"
+              >
+                00%
+              </span>
+              <button
+                type="button"
+                onClick={onEnterWorld}
+                className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#C8C4BC] transition-colors hover:text-[#F4F2ED]"
+              >
+                <span>Enter</span>
+                <ArrowUpRight className="h-3 w-3 text-[#FF4D1C]" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

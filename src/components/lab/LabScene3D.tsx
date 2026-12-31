@@ -281,6 +281,7 @@ export function LabScene3D({
         const scroll = scrollMetricsRef.current;
         const progress = scroll ? scroll.progress : 0;
         const scrollVel = scroll ? scroll.velocity : 0;
+        const overscroll = scroll ? scroll.overscroll : 0;
 
         const inter = interactionRef.current;
         if (inter) {
@@ -325,19 +326,19 @@ export function LabScene3D({
         );
         camera.position.x = lerp(camera.position.x, pose.camX + pointerSmooth.x * 0.36, Math.min(1, dt * 5.2));
         camera.position.y = lerp(camera.position.y, pose.camY + pointerSmooth.y * 0.24, Math.min(1, dt * 5.2));
-        camera.position.z = lerp(camera.position.z, pose.camZ, Math.min(1, dt * 5.2));
+        camera.position.z = lerp(camera.position.z, pose.camZ - overscroll * 2.1, Math.min(1, dt * 5.2));
         lookTarget.set(pose.lookX, pose.lookY, pose.lookZ);
         camera.lookAt(lookTarget);
 
         sculptureGroup.position.x = lerp(sculptureGroup.position.x, pose.meshX, Math.min(1, dt * 4.5));
         sculptureGroup.position.y = lerp(sculptureGroup.position.y, pose.meshY, Math.min(1, dt * 4.5));
         sculptureGroup.position.z = lerp(sculptureGroup.position.z, pose.meshZ, Math.min(1, dt * 4.5));
-        const s = lerp(sculptureGroup.scale.x, pose.scale, Math.min(1, dt * 4.5));
+        const s = lerp(sculptureGroup.scale.x, pose.scale * (1 + overscroll * 0.24), Math.min(1, dt * 4.5));
         sculptureGroup.scale.setScalar(s);
 
-        // Crisp 3-face isometric pitch (~24-32 deg) + continuous orbit + drag momentum
+        // Crisp 3-face isometric pitch (~24-32 deg) + continuous orbit + drag momentum + overscroll charge
         sculptureGroup.rotation.y =
-          0.74 + elapsed * 0.18 + progress * Math.PI * 1.35 + pointerSmooth.x * 0.30 + spinOffsetY;
+          0.74 + elapsed * 0.18 + progress * Math.PI * 1.35 + overscroll * Math.PI * 1.6 + pointerSmooth.x * 0.30 + spinOffsetY;
         sculptureGroup.rotation.x =
           0.44 + Math.sin(elapsed * 0.15) * 0.10 + Math.sin(progress * Math.PI) * 0.18 - pointerSmooth.y * 0.22 + spinOffsetX;
         sculptureGroup.rotation.z = Math.cos(elapsed * 0.11) * 0.06;

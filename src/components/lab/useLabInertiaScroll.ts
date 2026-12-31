@@ -6,24 +6,27 @@ export interface LabScrollMetrics {
   maxScroll: number;
   progress: number;
   velocity: number;
+  overscroll: number;
 }
 
 export interface LabInertiaScrollApi {
   metricsRef: RefObject<LabScrollMetrics>;
   scrollToTop: (immediate?: boolean) => void;
   scrollToElement: (id: string) => void;
+  resetOverscroll: () => void;
 }
 
 /**
  * Silky inertia scroll engine for desktop wheel input (Dennis Snellenberg / Lusion feel)
  * while preserving native touch momentum scrolling on phones/tablets.
- * Emits scroll metrics strictly via ref so the 3D WebGL stage and velocity strips run at 60fps
- * with zero React re-renders.
+ * Includes a Lusion-style rubber-band overscroll charge (0 -> 1) past 100% scroll
+ * to seamlessly launch the interactive 3D driving playground.
  */
 export function useLabInertiaScroll(
   containerRef: RefObject<HTMLDivElement | null>,
   enabled: boolean,
-  onProgressDom?: (progress: number, velocity: number) => void
+  onProgressDom?: (progress: number, velocity: number, overscroll: number) => void,
+  onOverscrollComplete?: () => void
 ): LabInertiaScrollApi {
   const metricsRef = useRef<LabScrollMetrics>({
     scrollY: 0,
@@ -31,10 +34,17 @@ export function useLabInertiaScroll(
     maxScroll: 1,
     progress: 0,
     velocity: 0,
+    overscroll: 0,
   });
 
   const onProgressRef = useRef(onProgressDom);
   onProgressRef.current = onProgressDom;
+  const onOverscrollCompleteRef = useRef(onOverscrollComplete);
+  onOverscrollCompleteRef.current = onOverscrollComplete;
+
+  const overscrollTargetRef = useRef(0);
+  const overscrollTriggeredRef = useRef(false);
+  const lastOverscrollInputAtRef = useRef(0);
 
   const isAnimatingToTargetRef = useRef(false);
   const useWheelInertiaRef = useRef(false);
@@ -46,9 +56,16 @@ export function useLabInertiaScroll(
     return Math.max(0, Math.min(max, y));
   }, []);
 
+  const resetOverscroll = useCallback(() => {
+    overscrollTargetRef.current = 0;
+    overscrollTriggeredRef.current = false;
+    metricsRef.current.overscroll = 0;
+  }, []);
+
   const scrollToTop = useCallback((immediate = false) => {
     const el = containerRef.current;
     if (!el) return;
+    resetOverscroll();
     metricsRef.current.targetY = 0;
     if (immediate) {
       el.scrollTop = 0;
@@ -61,7 +78,7 @@ export function useLabInertiaScroll(
     } else {
       el.scrollTo({ top: 0, behavior: prefersReducedRef.current ? 'auto' : 'smooth' });
     }
-  }, [containerRef]);
+  }, [containerRef, resetOverscroll]);
 
   const scrollToElement = useCallback(
     (id: string) => {
@@ -103,24 +120,92 @@ export function useLabInertiaScroll(
     m.maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
     m.progress = m.scrollY / m.maxScroll;
     m.velocity = 0;
+    m.overscroll = 0;
+    overscrollTargetRef.current = 0;
+    overscrollTriggeredRef.current = false;
 
     let rafId = 0;
     let lastScrollTop = el.scrollTop;
     let isPointerDraggingScrollbar = false;
+    let touchPullActive = false;
+    let touchStartY = 0;
+
+    const OVERSCROLL_WHEEL_SPAN = 640;
+    const OVERSCROLL_TOUCH_SPAN = 200;
 
     const onWheel = (e: WheelEvent) => {
-      if (!useWheelInertia) return;
       // Allow nested scrollable overlays (like Case Study modal) to scroll natively
       const target = e.target as HTMLElement | null;
       if (target?.closest('[data-lab-native-scroll="true"]')) return;
 
-      e.preventDefault();
       let delta = e.deltaY;
       if (e.deltaMode === 1) delta *= 36;
       else if (e.deltaMode === 2) delta *= el.clientHeight * 0.85;
 
+      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+      m.maxScroll = maxScroll;
+      const curScroll = useWheelInertia ? m.scrollY : el.scrollTop;
+      const atBottom =
+        curScroll >= maxScroll - 18 && (!useWheelInertia || m.targetY >= maxScroll - 3);
+
+      if (atBottom && delta > 0 && !overscrollTriggeredRef.current) {
+        e.preventDefault();
+        overscrollTargetRef.current = Math.min(
+          1,
+          overscrollTargetRef.current + delta / OVERSCROLL_WHEEL_SPAN
+        );
+        lastOverscrollInputAtRef.current = performance.now();
+        return;
+      }
+
+      if (overscrollTargetRef.current > 0 && delta < 0) {
+        e.preventDefault();
+        overscrollTargetRef.current = Math.max(
+          0,
+          overscrollTargetRef.current + (delta * 1.45) / OVERSCROLL_WHEEL_SPAN
+        );
+        lastOverscrollInputAtRef.current = performance.now();
+        if (overscrollTargetRef.current > 0.01) return;
+      }
+
+      if (!useWheelInertia) return;
+      e.preventDefault();
       m.targetY = clampTarget(el, m.targetY + delta * 1.05);
       isAnimatingToTargetRef.current = true;
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-lab-native-scroll="true"]')) return;
+      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+      if (el.scrollTop >= maxScroll - 6) {
+        touchPullActive = true;
+        touchStartY = e.touches[0].clientY;
+      } else {
+        touchPullActive = false;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!touchPullActive || e.touches.length !== 1 || overscrollTriggeredRef.current) return;
+      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+      if (el.scrollTop < maxScroll - 8) {
+        touchPullActive = false;
+        overscrollTargetRef.current = 0;
+        return;
+      }
+      const pullUp = touchStartY - e.touches[0].clientY;
+      if (pullUp > 10) {
+        overscrollTargetRef.current = Math.min(1, (pullUp - 10) / OVERSCROLL_TOUCH_SPAN);
+        lastOverscrollInputAtRef.current = performance.now();
+      } else {
+        overscrollTargetRef.current = 0;
+      }
+    };
+
+    const onTouchEnd = () => {
+      touchPullActive = false;
     };
 
     const onScroll = () => {
@@ -198,13 +283,47 @@ export function useLabInertiaScroll(
       if (Math.abs(m.velocity) < 0.0005) m.velocity = 0;
 
       m.progress = Math.max(0, Math.min(1, m.scrollY / maxScroll));
-      onProgressRef.current?.(m.progress, m.velocity);
+
+      // Decay overscroll back to 0 smoothly if user pauses scrolling before reaching 100%
+      if (m.progress < 0.985) {
+        overscrollTargetRef.current = 0;
+      } else if (
+        !touchPullActive &&
+        !overscrollTriggeredRef.current &&
+        overscrollTargetRef.current > 0 &&
+        overscrollTargetRef.current < 0.995 &&
+        now - lastOverscrollInputAtRef.current > 380
+      ) {
+        overscrollTargetRef.current = Math.max(0, overscrollTargetRef.current - dt * 1.15);
+      }
+
+      const overscrollRate = overscrollTargetRef.current >= 0.995 ? 20 : 12;
+      const overscrollEase = 1 - Math.exp(-overscrollRate * dt);
+      m.overscroll += (overscrollTargetRef.current - m.overscroll) * overscrollEase;
+      if (m.overscroll < 0.001) m.overscroll = 0;
+
+      if (
+        !overscrollTriggeredRef.current &&
+        overscrollTargetRef.current >= 0.995 &&
+        (m.overscroll >= 0.88 || now - lastOverscrollInputAtRef.current > 120)
+      ) {
+        overscrollTriggeredRef.current = true;
+        m.overscroll = 1;
+        onProgressRef.current?.(m.progress, m.velocity, 1);
+        onOverscrollCompleteRef.current?.();
+      } else {
+        onProgressRef.current?.(m.progress, m.velocity, m.overscroll);
+      }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: true });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
     el.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('keydown', onKeyDown);
@@ -214,11 +333,15 @@ export function useLabInertiaScroll(
       window.cancelAnimationFrame(rafId);
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
       el.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [clampTarget, containerRef, enabled]);
 
-  return { metricsRef, scrollToTop, scrollToElement };
+  return { metricsRef, scrollToTop, scrollToElement, resetOverscroll };
 }

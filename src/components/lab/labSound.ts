@@ -28,7 +28,7 @@ export interface LabSoundEngine {
   playIntroRelease: () => void;
   startAmbient: () => void;
   stopAllContinuous: () => void;
-  setScrollMood: (progress: number, velocity: number) => void;
+  setScrollMood: (progress: number, velocity: number, overscroll?: number) => void;
   playTick: () => void;
   playRipple: () => void;
   playOpen: () => void;
@@ -316,14 +316,15 @@ export function createLabSoundEngine(): LabSoundEngine {
       stopIntroDrone(0.32);
       stopAmbientBed(0.35);
     },
-    setScrollMood: (progress: number, velocity: number) => {
+    setScrollMood: (progress: number, velocity: number, overscroll = 0) => {
       if (!ambientNodes || !buses || !isAudible()) return;
       const chapterLift = progress > 0.72 ? (progress - 0.72) * 280 : progress * 110;
       const velLift = Math.min(Math.abs(velocity) * 220, 260);
+      const chargeLift = overscroll * 640;
       ambientNodes.filter.frequency.setTargetAtTime(
-        210 + chapterLift + velLift,
+        210 + chapterLift + velLift + chargeLift,
         buses.ctx.currentTime,
-        0.28
+        0.22
       );
     },
     playTick: () => {

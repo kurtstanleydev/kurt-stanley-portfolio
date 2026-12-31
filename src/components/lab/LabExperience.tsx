@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { ProjectItem } from '../../data/portfolio';
 import { useLabInertiaScroll } from './useLabInertiaScroll';
-import { useLabChapterSpy, useLabReveal } from './useLabReveal';
+import { useLabChapterSpy, useLabDomProgress, useLabReveal, useLabStagePointer } from './useLabReveal';
 import type { LabHoverMediaState, LabSceneInteraction } from './LabScene3D';
 import { LabIntroCurtain } from './LabIntroCurtain';
 import { LabTopBar, type LabChapter } from './LabTopBar';
@@ -19,26 +19,30 @@ const LazyLabScene3D = lazy(() =>
   import('./LabScene3D').then((m) => ({ default: m.LabScene3D }))
 );
 
+let worldChunkPrefetched = false;
+const loadDrivingWorld = () => import('./world/LabDrivingWorld');
+const LazyLabDrivingWorld = lazy(() =>
+  loadDrivingWorld().then((m) => ({ default: m.LabDrivingWorld }))
+);
+
 export interface LabExperienceProps {
   open: boolean;
   onClose: () => void;
 }
 
 const CLOSE_ANIMATION_MS = 480;
-const INTERACTIVE_SELECTOR =
-  'button, a, input, textarea, select, video, [role="button"], [data-lab-native-scroll="true"]';
+const WORLD_WARP_MS = 340;
 
 export function LabExperience({ open, onClose }: LabExperienceProps) {
   const { data } = usePortfolio();
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const progressBarRef = useRef<HTMLSpanElement>(null);
-  const progressLabelRef = useRef<HTMLSpanElement>(null);
-  const mobileProgressLabelRef = useRef<HTMLSpanElement>(null);
   const soundRef = useRef<LabSoundEngine | null>(null);
+  const domProgress = useLabDomProgress(scrollRef, soundRef);
 
   const [rendered, setRendered] = useState(open);
   const [phase, setPhase] = useState<'entering' | 'open' | 'closing'>('entering');
+  const [worldMode, setWorldMode] = useState<'editorial' | 'warping' | 'world'>('editorial');
   const [introActive, setIntroActive] = useState(false);
   const [introRunKey, setIntroRunKey] = useState(0);
   const [heroRevealed, setHeroRevealed] = useState(false);
@@ -48,6 +52,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const [highlightedSkill, setHighlightedSkill] = useState<string | null>(null);
   const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const warpTimerRef = useRef<number | null>(null);
 
   const hoverMediaRef = useRef<LabHoverMediaState>({
     imageUrl: null,
@@ -61,17 +66,6 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     rippleNdcY: 0,
     spinImpulseX: 0,
     spinImpulseY: 0,
-  });
-
-  const dragStateRef = useRef({
-    active: false,
-    moved: false,
-    isFinePointer: false,
-    startedAt: 0,
-    startX: 0,
-    startY: 0,
-    lastX: 0,
-    lastY: 0,
   });
 
   if (!soundRef.current && typeof window !== 'undefined') {
@@ -93,39 +87,70 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     [data.projects]
   );
 
-  const handleProgressDom = useCallback((progress: number, velocity: number) => {
-    if (progressBarRef.current) {
-      progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+  // Prefetch the lazy 3D driving world chunk once the visitor reaches Contact
+  useEffect(() => {
+    if (activeChapter === 'contact' && !worldChunkPrefetched) {
+      worldChunkPrefetched = true;
+      void loadDrivingWorld();
     }
-    const pctText = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
-    if (progressLabelRef.current) {
-      progressLabelRef.current.textContent = pctText;
-    }
-    if (mobileProgressLabelRef.current) {
-      mobileProgressLabelRef.current.textContent = pctText;
-    }
-    soundRef.current?.setScrollMood(progress, velocity);
+  }, [activeChapter]);
+
+  const launchDrivingWorld = useCallback(() => {
+    setWorldMode((prev) => {
+      if (prev !== 'editorial') return prev;
+      worldChunkPrefetched = true;
+      void loadDrivingWorld();
+      hoverMediaRef.current.active = false;
+      setInspectedProject(null);
+      soundRef.current?.playIntroRelease();
+      soundRef.current?.stopAllContinuous();
+      if (warpTimerRef.current !== null) window.clearTimeout(warpTimerRef.current);
+      warpTimerRef.current = window.setTimeout(() => {
+        setWorldMode('world');
+      }, WORLD_WARP_MS);
+      return 'warping';
+    });
   }, []);
 
-  const isActiveStage = rendered && phase !== 'closing';
+  const isEditorialActive = rendered && phase !== 'closing' && worldMode === 'editorial';
 
-  const { metricsRef, scrollToTop, scrollToElement } = useLabInertiaScroll(
+  const { metricsRef, scrollToTop, scrollToElement, resetOverscroll } = useLabInertiaScroll(
     scrollRef,
-    isActiveStage,
-    handleProgressDom
+    isEditorialActive,
+    domProgress.handleProgressDom,
+    launchDrivingWorld
   );
 
-  useLabReveal(scrollRef, isActiveStage);
-  useLabChapterSpy<LabChapter>(scrollRef, isActiveStage, setActiveChapter);
+  const handleBackFromWorld = useCallback(() => {
+    if (warpTimerRef.current !== null) {
+      window.clearTimeout(warpTimerRef.current);
+      warpTimerRef.current = null;
+    }
+    resetOverscroll();
+    if (scrollRef.current) scrollRef.current.style.transform = '';
+    setActiveChapter('hero');
+    setWorldMode('editorial');
+    if (soundPrefRef.current) {
+      soundRef.current?.startAmbient();
+    }
+  }, [resetOverscroll]);
+
+  useLabReveal(scrollRef, isEditorialActive);
+  useLabChapterSpy<LabChapter>(scrollRef, isEditorialActive, setActiveChapter);
 
   useEffect(() => {
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
+    if (warpTimerRef.current !== null) {
+      window.clearTimeout(warpTimerRef.current);
+      warpTimerRef.current = null;
+    }
 
     if (open) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setWorldMode('editorial');
       setActiveChapter('hero');
       setIntroActive(!reducedMotion);
       setHeroRevealed(reducedMotion);
@@ -163,6 +188,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     if (rendered) {
       hoverMediaRef.current.active = false;
       setIntroActive(false);
+      setWorldMode('editorial');
       soundRef.current?.playClose();
       soundRef.current?.stopAllContinuous();
       setPhase('closing');
@@ -198,7 +224,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || worldMode === 'world') return;
       e.preventDefault();
       if (inspectedProject) {
         soundRef.current?.playClose();
@@ -212,7 +238,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [rendered, inspectedProject, onClose]);
+  }, [rendered, inspectedProject, worldMode, onClose]);
 
   const toggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
@@ -231,60 +257,15 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     soundRef.current?.playChime();
   }, []);
 
-  const handleStagePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.button !== 0 || inspectedProject) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.closest(INTERACTIVE_SELECTOR)) return;
+  const handleRippleSound = useCallback(() => {
+    soundRef.current?.playRipple();
+  }, []);
 
-      dragStateRef.current = {
-        active: true,
-        moved: false,
-        isFinePointer: e.pointerType === 'mouse' || e.pointerType === 'pen',
-        startedAt: performance.now(),
-        startX: e.clientX,
-        startY: e.clientY,
-        lastX: e.clientX,
-        lastY: e.clientY,
-      };
-    },
-    [inspectedProject]
+  const stagePointer = useLabStagePointer(
+    Boolean(inspectedProject) || worldMode !== 'editorial',
+    interactionRef,
+    handleRippleSound
   );
-
-  const handleStagePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragStateRef.current;
-    if (!drag.active) return;
-
-    const dx = e.clientX - drag.lastX;
-    const dy = e.clientY - drag.lastY;
-    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
-    if (dist > 6) {
-      drag.moved = true;
-      // Keep mobile touch scrolling 100% pure native momentum without 3D drag jitter
-      if (drag.isFinePointer) {
-        interactionRef.current.spinImpulseX += dx * 0.015;
-        interactionRef.current.spinImpulseY += dy * 0.012;
-      }
-    }
-    drag.lastX = e.clientX;
-    drag.lastY = e.clientY;
-  }, []);
-
-  const handleStagePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragStateRef.current;
-    if (!drag.active) return;
-    drag.active = false;
-
-    const elapsedMs = performance.now() - drag.startedAt;
-    if (!drag.moved && elapsedMs < 260) {
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      interactionRef.current.rippleNdcX = (e.clientX / w) * 2 - 1;
-      interactionRef.current.rippleNdcY = -(e.clientY / h) * 2 + 1;
-      interactionRef.current.rippleNonce += 1;
-      soundRef.current?.playRipple();
-    }
-  }, []);
 
   const handleMobileMoodChange = useCallback((moodHex: string) => {
     hoverMediaRef.current.moodHex = moodHex;
@@ -381,88 +362,126 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       className={portalClass}
     >
       <div className={stageClass}>
-        <Suspense fallback={null}>
-          <LazyLabScene3D
-            active={rendered}
-            preloadUrls={preloadUrls}
-            scrollMetricsRef={metricsRef}
-            hoverMediaRef={hoverMediaRef}
-            interactionRef={interactionRef}
-          />
-        </Suspense>
+        {worldMode !== 'world' && (
+          <Suspense fallback={null}>
+            <LazyLabScene3D
+              active={rendered}
+              preloadUrls={preloadUrls}
+              scrollMetricsRef={metricsRef}
+              hoverMediaRef={hoverMediaRef}
+              interactionRef={interactionRef}
+            />
+          </Suspense>
+        )}
 
         <div className="lab-vignette" aria-hidden="true" />
         <div className="lab-grain" aria-hidden="true" />
 
-        <LabTopBar
-          initials={data.profile.initials}
-          activeChapter={activeChapter}
-          soundEnabled={soundEnabled}
-          hideMobileDock={Boolean(inspectedProject)}
-          progressLabelRef={progressLabelRef}
-          mobileProgressLabelRef={mobileProgressLabelRef}
-          progressBarRef={progressBarRef}
-          closeBtnRef={closeBtnRef}
-          onScrollTop={() => scrollToTop(false)}
-          onJumpSection={scrollToElement}
-          onToggleSound={toggleSound}
-          onClose={triggerClose}
-          onTickSound={handleTickSound}
-        />
+        {worldMode !== 'world' && (
+          <>
+            <LabTopBar
+              initials={data.profile.initials}
+              activeChapter={activeChapter}
+              soundEnabled={soundEnabled}
+              hideMobileDock={Boolean(inspectedProject)}
+              progressLabelRef={domProgress.progressLabelRef}
+              mobileProgressLabelRef={domProgress.mobileProgressLabelRef}
+              progressBarRef={domProgress.progressBarRef}
+              closeBtnRef={closeBtnRef}
+              onScrollTop={() => scrollToTop(false)}
+              onJumpSection={scrollToElement}
+              onToggleSound={toggleSound}
+              onClose={triggerClose}
+              onTickSound={handleTickSound}
+            />
 
-        <div
-          ref={scrollRef}
-          onPointerDown={handleStagePointerDown}
-          onPointerMove={handleStagePointerMove}
-          onPointerUp={handleStagePointerUp}
-          onPointerCancel={handleStagePointerUp}
-          className="lab-scroll"
-        >
-          <LabEditorialHero
-            profile={data.profile}
-            projects={data.projects}
-            revealed={heroRevealed}
-            scrollMetricsRef={metricsRef}
-            onJumpSection={scrollToElement}
-            onInspectProject={handleInspectProject}
-            onHeroSpin={handleMobileSpin}
-            onHeroRipple={handleMobileRipple}
-          />
+            <div
+              ref={scrollRef}
+              onPointerDown={stagePointer.onPointerDown}
+              onPointerMove={stagePointer.onPointerMove}
+              onPointerUp={stagePointer.onPointerUp}
+              onPointerCancel={stagePointer.onPointerUp}
+              className="lab-scroll"
+            >
+              <LabEditorialHero
+                profile={data.profile}
+                projects={data.projects}
+                revealed={heroRevealed}
+                scrollMetricsRef={metricsRef}
+                onJumpSection={scrollToElement}
+                onInspectProject={handleInspectProject}
+                onHeroSpin={handleMobileSpin}
+                onHeroRipple={handleMobileRipple}
+              />
 
-          <LabWorkIndex
-            projects={data.projects}
-            highlightedSkill={highlightedSkill}
-            scrollMetricsRef={metricsRef}
-            onClearSkill={() => setHighlightedSkill(null)}
-            onHoverProject={handleHoverProject}
-            onInspectProject={handleInspectProject}
-            onMobileMoodChange={handleMobileMoodChange}
-            onMobileSwipeSpin={handleMobileSpin}
-            onTickSound={handleTickSound}
-          />
+              <LabWorkIndex
+                projects={data.projects}
+                highlightedSkill={highlightedSkill}
+                scrollMetricsRef={metricsRef}
+                onClearSkill={() => setHighlightedSkill(null)}
+                onHoverProject={handleHoverProject}
+                onInspectProject={handleInspectProject}
+                onMobileMoodChange={handleMobileMoodChange}
+                onMobileSwipeSpin={handleMobileSpin}
+                onTickSound={handleTickSound}
+              />
 
-          <LabPracticeSection
-            services={data.services}
-            experience={data.experience}
-            skills={data.skills}
-            highlightedSkill={highlightedSkill}
-            onSelectSkill={handleSelectSkill}
-            onTickSound={handleTickSound}
-          />
+              <LabPracticeSection
+                services={data.services}
+                experience={data.experience}
+                skills={data.skills}
+                highlightedSkill={highlightedSkill}
+                onSelectSkill={handleSelectSkill}
+                onTickSound={handleTickSound}
+              />
 
-          <LabClosingStage
-            contact={data.contact}
-            onExitLab={triggerClose}
-            onCopyChime={handleCopyChime}
-          />
-        </div>
+              <LabClosingStage
+                contact={data.contact}
+                overscrollBarRef={domProgress.overscrollBarRef}
+                overscrollLabelRef={domProgress.overscrollLabelRef}
+                mobileOverscrollBarRef={domProgress.mobileOverscrollBarRef}
+                mobileOverscrollLabelRef={domProgress.mobileOverscrollLabelRef}
+                onEnterWorld={launchDrivingWorld}
+                onExitLab={triggerClose}
+                onCopyChime={handleCopyChime}
+              />
+            </div>
 
-        <LabCaseStudy
-          project={inspectedProject}
-          projects={data.projects}
-          onClose={handleCloseCaseStudy}
-          onSelectProject={handleInspectProject}
-        />
+            <LabCaseStudy
+              project={inspectedProject}
+              projects={data.projects}
+              onClose={handleCloseCaseStudy}
+              onSelectProject={handleInspectProject}
+            />
+          </>
+        )}
+
+        {worldMode === 'warping' && (
+          <div className="lab-world-warp" aria-hidden="true">
+            <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[#FF4D1C]">
+              Entering Proving Ground
+            </span>
+          </div>
+        )}
+
+        {worldMode === 'world' && (
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#07080c] font-mono text-[11px] uppercase tracking-[0.24em] text-[#9E9B94]">
+                Initializing Proving Ground…
+              </div>
+            }
+          >
+            <LazyLabDrivingWorld
+              data={data}
+              soundEnabled={soundEnabled}
+              onToggleSound={toggleSound}
+              onBackToLab={handleBackFromWorld}
+              onExitMinimal={triggerClose}
+              onCopyChime={handleCopyChime}
+            />
+          </Suspense>
+        )}
 
         {introActive && (
           <LabIntroCurtain
