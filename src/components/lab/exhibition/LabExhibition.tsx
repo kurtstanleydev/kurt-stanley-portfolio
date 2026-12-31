@@ -252,13 +252,6 @@ export function LabExhibition({
                 );
               })}
             </div>
-
-            <p className="hidden font-mono text-[9px] uppercase tracking-[0.24em] text-[#7D7A74] md:block">
-              WASD Move · Drag to look · Scroll to stroll · Click to inspect
-            </p>
-            <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#7D7A74] md:hidden">
-              Pad to walk · Drag to look · Tap to inspect
-            </p>
           </div>
         </footer>
       )}

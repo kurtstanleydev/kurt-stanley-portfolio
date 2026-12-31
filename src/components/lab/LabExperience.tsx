@@ -12,6 +12,7 @@ import { LabWorkIndex } from './LabWorkIndex';
 import { LabPracticeSection } from './LabPracticeSection';
 import { LabClosingStage } from './LabClosingStage';
 import { LabCaseStudy } from './LabCaseStudy';
+import { LabTransitionCurtain, useLabVaultTransition } from './LabTransitionCurtain';
 import { createLabSoundEngine, type LabSoundEngine } from './labSound';
 import './labExperience.css';
 
@@ -30,8 +31,8 @@ export interface LabExperienceProps {
   onClose: () => void;
 }
 
-const CLOSE_ANIMATION_MS = 480;
-const WORLD_WARP_MS = 340;
+const CLOSE_SEAL_MS = 430;
+const CLOSE_TOTAL_MS = 920;
 
 export function LabExperience({ open, onClose }: LabExperienceProps) {
   const { data } = usePortfolio();
@@ -41,8 +42,9 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const domProgress = useLabDomProgress(scrollRef, soundRef);
 
   const [rendered, setRendered] = useState(open);
-  const [phase, setPhase] = useState<'entering' | 'open' | 'closing'>('entering');
-  const [worldMode, setWorldMode] = useState<'editorial' | 'warping' | 'world'>('editorial');
+  const [phase, setPhase] = useState<'entering' | 'open' | 'sealing-exit' | 'closing'>('entering');
+  const [worldMode, setWorldMode] = useState<'editorial' | 'world'>('editorial');
+  const { vault, runVaultSwap, sealVault, resetVault } = useLabVaultTransition();
   const [introActive, setIntroActive] = useState(false);
   const [introRunKey, setIntroRunKey] = useState(0);
   const [heroRevealed, setHeroRevealed] = useState(false);
@@ -52,7 +54,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const [highlightedSkill, setHighlightedSkill] = useState<string | null>(null);
   const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
   const closeTimerRef = useRef<number | null>(null);
-  const warpTimerRef = useRef<number | null>(null);
+  const exitLiftTimerRef = useRef<number | null>(null);
 
   const hoverMediaRef = useRef<LabHoverMediaState>({
     imageUrl: null,
@@ -95,45 +97,43 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     }
   }, [activeChapter]);
 
-  const launchDrivingWorld = useCallback(() => {
-    setWorldMode((prev) => {
-      if (prev !== 'editorial') return prev;
-      exhibitionChunkPrefetched = true;
-      void loadExhibition();
-      hoverMediaRef.current.active = false;
-      setInspectedProject(null);
-      soundRef.current?.playIntroRelease();
-      soundRef.current?.stopAllContinuous();
-      if (warpTimerRef.current !== null) window.clearTimeout(warpTimerRef.current);
-      warpTimerRef.current = window.setTimeout(() => {
-        setWorldMode('world');
-      }, WORLD_WARP_MS);
-      return 'warping';
-    });
-  }, []);
+  const launchExhibition = useCallback(() => {
+    if (worldMode !== 'editorial' || vault) return;
+    exhibitionChunkPrefetched = true;
+    void loadExhibition();
+    hoverMediaRef.current.active = false;
+    setInspectedProject(null);
+    soundRef.current?.playIntroRelease();
+    soundRef.current?.stopAllContinuous();
+    runVaultSwap('06 // Spatial Exhibition', 'Entering Museum', () => setWorldMode('world'), 460, 720);
+  }, [runVaultSwap, vault, worldMode]);
 
-  const isEditorialActive = rendered && phase !== 'closing' && worldMode === 'editorial';
+  const isEditorialActive =
+    rendered && phase === 'open' && worldMode === 'editorial' && !vault;
 
   const { metricsRef, scrollToTop, scrollToElement, resetOverscroll } = useLabInertiaScroll(
     scrollRef,
     isEditorialActive,
     domProgress.handleProgressDom,
-    launchDrivingWorld
+    launchExhibition
   );
 
   const handleBackFromWorld = useCallback(() => {
-    if (warpTimerRef.current !== null) {
-      window.clearTimeout(warpTimerRef.current);
-      warpTimerRef.current = null;
-    }
-    resetOverscroll();
-    if (scrollRef.current) scrollRef.current.style.transform = '';
-    setActiveChapter('hero');
-    setWorldMode('editorial');
-    if (soundPrefRef.current) {
-      soundRef.current?.startAmbient();
-    }
-  }, [resetOverscroll]);
+    soundRef.current?.playExitVault();
+    runVaultSwap(
+      'Returning',
+      'Studio Lab',
+      () => {
+        resetOverscroll();
+        domProgress.resetDomProgress();
+        setActiveChapter('hero');
+        setWorldMode('editorial');
+        if (soundPrefRef.current) soundRef.current?.startAmbient();
+      },
+      410,
+      700
+    );
+  }, [domProgress, resetOverscroll, runVaultSwap]);
 
   useLabReveal(scrollRef, isEditorialActive);
   useLabChapterSpy<LabChapter>(scrollRef, isEditorialActive, setActiveChapter);
@@ -143,20 +143,18 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-    if (warpTimerRef.current !== null) {
-      window.clearTimeout(warpTimerRef.current);
-      warpTimerRef.current = null;
+    if (exitLiftTimerRef.current !== null) {
+      window.clearTimeout(exitLiftTimerRef.current);
+      exitLiftTimerRef.current = null;
     }
-
     if (open) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       setWorldMode('editorial');
+      resetVault();
       setActiveChapter('hero');
       setIntroActive(!reducedMotion);
       setHeroRevealed(reducedMotion);
-      if (!reducedMotion) {
-        setIntroRunKey((k) => k + 1);
-      }
+      if (!reducedMotion) setIntroRunKey((k) => k + 1);
       setRendered(true);
       setPhase('entering');
 
@@ -164,11 +162,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       setSoundEnabled(wantSound);
       if (wantSound) {
         soundRef.current?.setEnabled(true);
-        if (reducedMotion) {
-          soundRef.current?.startAmbient();
-        } else {
-          soundRef.current?.startIntroScore();
-        }
+        if (reducedMotion) soundRef.current?.startAmbient();
+        else soundRef.current?.startIntroScore();
       }
 
       let raf2 = 0;
@@ -186,18 +181,30 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     }
 
     if (rendered) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       hoverMediaRef.current.active = false;
       setIntroActive(false);
-      setWorldMode('editorial');
-      soundRef.current?.playClose();
+      soundRef.current?.playExitVault();
       soundRef.current?.stopAllContinuous();
-      setPhase('closing');
-      closeTimerRef.current = window.setTimeout(() => {
+
+      const finishClose = () => {
         setRendered(false);
+        setWorldMode('editorial');
+        resetVault();
         setInspectedProject(null);
-      }, CLOSE_ANIMATION_MS);
+      };
+
+      if (reducedMotion) {
+        setPhase('closing');
+        closeTimerRef.current = window.setTimeout(finishClose, 220);
+      } else {
+        setPhase('sealing-exit');
+        sealVault('Closing Lab', 'Minimal Edition');
+        exitLiftTimerRef.current = window.setTimeout(() => setPhase('closing'), CLOSE_SEAL_MS);
+        closeTimerRef.current = window.setTimeout(finishClose, CLOSE_TOTAL_MS);
+      }
     }
-  }, [open, rendered, scrollToTop]);
+  }, [open, rendered, resetVault, scrollToTop, sealVault]);
 
   // Smoothly mute continuous Lab audio whenever the browser tab is backgrounded
   useEffect(() => {
@@ -322,21 +329,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
 
   if (!rendered || typeof document === 'undefined') return null;
 
-  const portalClass = [
-    'lab-portal',
-    phase === 'open' ? 'lab-portal--open' : '',
-    phase === 'closing' ? 'lab-portal--closing' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  const stageClass = [
-    'lab-stage',
-    introActive && !heroRevealed ? 'lab-stage--primed' : '',
-    introActive && heroRevealed ? 'lab-stage--revealing' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const portalClass = `lab-portal${phase === 'open' || phase === 'sealing-exit' ? ' lab-portal--open' : ''}${phase === 'closing' ? ' lab-portal--closing' : ''}`;
+  const stageClass = `lab-stage${introActive && !heroRevealed ? ' lab-stage--primed' : ''}${introActive && heroRevealed ? ' lab-stage--revealing' : ''}${phase === 'sealing-exit' ? ' lab-stage--exiting' : ''}`;
 
   return createPortal(
     <div
@@ -425,11 +419,17 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
                 overscrollLabelRef={domProgress.overscrollLabelRef}
                 mobileOverscrollBarRef={domProgress.mobileOverscrollBarRef}
                 mobileOverscrollLabelRef={domProgress.mobileOverscrollLabelRef}
-                onEnterWorld={launchDrivingWorld}
+                onEnterWorld={launchExhibition}
                 onExitLab={triggerClose}
                 onCopyChime={handleCopyChime}
               />
             </div>
+
+            <div
+              ref={domProgress.overscrollVeilRef}
+              className="lab-overscroll-veil"
+              aria-hidden="true"
+            />
 
             <LabCaseStudy
               project={inspectedProject}
@@ -440,18 +440,10 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
           </>
         )}
 
-        {worldMode === 'warping' && (
-          <div className="lab-world-warp" aria-hidden="true">
-            <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[#FF4D1C]">
-              Entering 3D Exhibition
-            </span>
-          </div>
-        )}
-
         {worldMode === 'world' && (
           <Suspense
             fallback={
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050508] font-mono text-[11px] uppercase tracking-[0.24em] text-[#9E9B94]">
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040508] font-mono text-[11px] uppercase tracking-[0.24em] text-[#9E9B94]">
                 Preparing Exhibition…
               </div>
             }
@@ -464,6 +456,14 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
               onExitMinimal={triggerClose}
             />
           </Suspense>
+        )}
+
+        {vault && (
+          <LabTransitionCurtain
+            phase={vault.phase}
+            kicker={vault.kicker}
+            title={vault.title}
+          />
         )}
 
         {introActive && (

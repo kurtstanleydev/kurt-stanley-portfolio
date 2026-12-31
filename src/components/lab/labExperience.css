@@ -20,7 +20,7 @@
 }
 
 .lab-portal--closing {
-  transform: translate3d(0, 100%, 0);
+  transform: translate3d(0, -102%, 0);
   transition: transform 500ms var(--lab-ease-cinema);
 }
 
@@ -46,6 +46,15 @@
   transition:
     transform 1180ms cubic-bezier(0.16, 1, 0.3, 1) 280ms,
     opacity 780ms ease 280ms;
+}
+
+.lab-stage--exiting .lab-scroll,
+.lab-stage--exiting .lab-world-shell {
+  transform: scale(0.955);
+  opacity: 0.45;
+  transition:
+    transform 420ms var(--lab-ease-cinema),
+    opacity 360ms ease;
 }
 
 .lab-vignette {
@@ -524,21 +533,182 @@
   }
 }
 
-.lab-world-warp {
+/* Live Lusion Overscroll Bottom Tension Veil (scales smoothly in 1:1 sync with scroll charge) */
+.lab-overscroll-veil {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 46;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  background: linear-gradient(
+    to top,
+    rgba(4, 5, 8, 0.96) 0%,
+    rgba(4, 5, 8, 0.72) 55%,
+    rgba(255, 77, 28, 0.14) 98%,
+    rgba(255, 77, 28, 0.75) 100%
+  );
+  will-change: transform, opacity;
+}
+
+/* Cinema Vault-Shutter Transition (Lab <-> Museum & Lab -> Minimal Exit) */
+.lab-vault {
   position: fixed;
   inset: 0;
-  z-index: 54;
+  z-index: 58;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #040406;
-  animation: labWorldWarpIn 340ms var(--lab-ease-cinema) forwards;
+  pointer-events: none;
+  overflow: hidden;
 }
 
-@keyframes labWorldWarpIn {
+.lab-vault-shutter {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 50.6%;
+  background-color: #040406;
+  will-change: transform;
+}
+
+.lab-vault-shutter--top {
+  top: 0;
+}
+
+.lab-vault-shutter--bottom {
+  bottom: 0;
+}
+
+.lab-vault--sealing .lab-vault-shutter--top {
+  animation: labVaultSealTop 420ms var(--lab-ease-cinema) forwards;
+}
+
+.lab-vault--sealing .lab-vault-shutter--bottom {
+  animation: labVaultSealBottom 420ms var(--lab-ease-cinema) forwards;
+}
+
+.lab-vault--opening .lab-vault-shutter--top {
+  animation: labVaultOpenTop 680ms var(--lab-ease-cinema) 60ms forwards;
+}
+
+.lab-vault--opening .lab-vault-shutter--bottom {
+  animation: labVaultOpenBottom 680ms var(--lab-ease-cinema) 60ms forwards;
+}
+
+@keyframes labVaultSealTop {
+  from {
+    transform: translate3d(0, -104%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes labVaultSealBottom {
+  from {
+    transform: translate3d(0, 104%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes labVaultOpenTop {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -104%, 0);
+  }
+}
+
+@keyframes labVaultOpenBottom {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 104%, 0);
+  }
+}
+
+.lab-vault-seam {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(244, 242, 237, 0.52) 24%,
+    rgba(255, 77, 28, 0.96) 50%,
+    rgba(244, 242, 237, 0.52) 76%,
+    transparent 100%
+  );
+  transform-origin: center;
+  opacity: 0;
+}
+
+.lab-vault--sealing .lab-vault-seam {
+  animation: labVaultSeamIn 440ms var(--lab-ease-out) 120ms forwards;
+}
+
+.lab-vault--opening .lab-vault-seam {
+  animation: labVaultSeamOut 460ms var(--lab-ease-out) forwards;
+}
+
+@keyframes labVaultSeamIn {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  65% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.72;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes labVaultSeamOut {
+  0% {
+    opacity: 0.85;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1.06);
+  }
+}
+
+.lab-vault-caption {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  will-change: transform, opacity;
+}
+
+.lab-vault--sealing .lab-vault-caption {
+  animation: labVaultCaptionIn 360ms var(--lab-ease-out) 110ms backwards;
+}
+
+.lab-vault--opening .lab-vault-caption {
+  animation: labVaultCaptionOut 260ms ease forwards;
+}
+
+@keyframes labVaultCaptionIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 12%, 0);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
@@ -546,14 +716,25 @@
   }
 }
 
+@keyframes labVaultCaptionOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+}
+
 .lab-world-shell {
-  animation: labWorldEnter 460ms var(--lab-ease-out) backwards;
+  animation: labWorldEnter 680ms var(--lab-ease-out) backwards;
 }
 
 @keyframes labWorldEnter {
   from {
-    opacity: 0;
-    transform: scale(1.03);
+    opacity: 0.4;
+    transform: scale(1.04);
   }
   to {
     opacity: 1;
@@ -583,7 +764,9 @@
   .lab-reveal-line,
   .lab-case-sheet,
   .lab-overscroll-arrow,
-  .lab-world-warp,
+  .lab-vault-shutter,
+  .lab-vault-seam,
+  .lab-vault-caption,
   .lab-world-shell {
     animation: none;
   }

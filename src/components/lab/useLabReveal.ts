@@ -13,6 +13,7 @@ export function useLabDomProgress(
   const overscrollLabelRef = useRef<HTMLSpanElement>(null);
   const mobileOverscrollBarRef = useRef<HTMLSpanElement>(null);
   const mobileOverscrollLabelRef = useRef<HTMLSpanElement>(null);
+  const overscrollVeilRef = useRef<HTMLDivElement>(null);
 
   const handleProgressDom = useCallback(
     (progress: number, velocity: number, overscroll: number) => {
@@ -31,13 +32,42 @@ export function useLabDomProgress(
       if (mobileOverscrollLabelRef.current) mobileOverscrollLabelRef.current.textContent = overText;
 
       if (scrollRef.current) {
-        scrollRef.current.style.transform =
-          overscroll > 0.002 ? `translate3d(0, ${(-overscroll * 24).toFixed(1)}px, 0)` : '';
+        if (overscroll > 0.002) {
+          const liftPx = (-overscroll * 44).toFixed(1);
+          const recede = (1 - overscroll * 0.042).toFixed(4);
+          scrollRef.current.style.transform = `translate3d(0, ${liftPx}px, 0) scale(${recede})`;
+          scrollRef.current.style.opacity = (1 - overscroll * 0.45).toFixed(3);
+        } else {
+          scrollRef.current.style.transform = '';
+          scrollRef.current.style.opacity = '';
+        }
       }
+
+      if (overscrollVeilRef.current) {
+        if (overscroll > 0.002) {
+          overscrollVeilRef.current.style.opacity = Math.min(1, overscroll * 1.4).toFixed(3);
+          overscrollVeilRef.current.style.transform = `scaleY(${(overscroll * 0.42).toFixed(4)})`;
+        } else {
+          overscrollVeilRef.current.style.opacity = '0';
+          overscrollVeilRef.current.style.transform = 'scaleY(0)';
+        }
+      }
+
       soundRef.current?.setScrollMood(progress, velocity, overscroll);
     },
     [scrollRef, soundRef]
   );
+
+  const resetDomProgress = useCallback(() => {
+    if (scrollRef.current) {
+      scrollRef.current.style.transform = '';
+      scrollRef.current.style.opacity = '';
+    }
+    if (overscrollVeilRef.current) {
+      overscrollVeilRef.current.style.opacity = '0';
+      overscrollVeilRef.current.style.transform = 'scaleY(0)';
+    }
+  }, [scrollRef]);
 
   return {
     progressBarRef,
@@ -47,7 +77,9 @@ export function useLabDomProgress(
     overscrollLabelRef,
     mobileOverscrollBarRef,
     mobileOverscrollLabelRef,
+    overscrollVeilRef,
     handleProgressDom,
+    resetDomProgress,
   };
 }
 

@@ -3,6 +3,7 @@ import {
   createNoiseBuffer,
   createStereoReverbBuffer,
   playChimeCue,
+  playExitVaultCue,
   playIntroBeatCue,
   playIntroLockCue,
   playIntroReleaseCue,
@@ -38,6 +39,7 @@ export interface LabSoundEngine {
   playRipple: () => void;
   playOpen: () => void;
   playClose: () => void;
+  playExitVault: () => void;
   playChime: () => void;
   dispose: () => void;
 }
@@ -462,6 +464,11 @@ export function createLabSoundEngine(): LabSoundEngine {
       if (!isAudible()) return;
       const b = ensureBuses();
       if (b) playSweepCue(b, 220, 110, 0.055);
+    },
+    playExitVault: () => {
+      if (!isAudible()) return;
+      const b = ensureBuses();
+      if (b) playExitVaultCue(b);
     },
     playChime: () => {
       if (!isAudible()) return;

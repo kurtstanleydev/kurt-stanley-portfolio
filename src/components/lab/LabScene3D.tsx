@@ -326,14 +326,14 @@ export function LabScene3D({
         );
         camera.position.x = lerp(camera.position.x, pose.camX + pointerSmooth.x * 0.36, Math.min(1, dt * 5.2));
         camera.position.y = lerp(camera.position.y, pose.camY + pointerSmooth.y * 0.24, Math.min(1, dt * 5.2));
-        camera.position.z = lerp(camera.position.z, pose.camZ - overscroll * 2.1, Math.min(1, dt * 5.2));
+        camera.position.z = lerp(camera.position.z, pose.camZ - overscroll * 3.1, Math.min(1, dt * 5.2));
         lookTarget.set(pose.lookX, pose.lookY, pose.lookZ);
         camera.lookAt(lookTarget);
 
         sculptureGroup.position.x = lerp(sculptureGroup.position.x, pose.meshX, Math.min(1, dt * 4.5));
         sculptureGroup.position.y = lerp(sculptureGroup.position.y, pose.meshY, Math.min(1, dt * 4.5));
         sculptureGroup.position.z = lerp(sculptureGroup.position.z, pose.meshZ, Math.min(1, dt * 4.5));
-        const s = lerp(sculptureGroup.scale.x, pose.scale * (1 + overscroll * 0.24), Math.min(1, dt * 4.5));
+        const s = lerp(sculptureGroup.scale.x, pose.scale * (1 + overscroll * 0.34), Math.min(1, dt * 4.5));
         sculptureGroup.scale.setScalar(s);
 
         // Crisp 3-face isometric pitch (~24-32 deg) + continuous orbit + drag momentum + overscroll charge

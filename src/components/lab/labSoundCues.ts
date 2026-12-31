@@ -408,6 +408,45 @@ export function playRippleCue(buses: LabAudioBuses) {
   overtone.stop(t + 0.32);
 }
 
+export function playExitVaultCue(buses: LabAudioBuses) {
+  const { ctx, dryBus, wetBus, noiseBuffer } = buses;
+  const t = ctx.currentTime;
+
+  // Heavy obsidian shutter hydraulic seal + low pitch-down lock
+  const sub = ctx.createOscillator();
+  const g = ctx.createGain();
+  sub.type = 'triangle';
+  sub.frequency.setValueAtTime(164, t);
+  sub.frequency.exponentialRampToValueAtTime(48, t + 0.42);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.18, t + 0.025);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.54);
+  sub.connect(g);
+  g.connect(dryBus);
+  g.connect(wetBus);
+  sub.start(t);
+  sub.stop(t + 0.58);
+
+  if (noiseBuffer) {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1150, t);
+    bp.frequency.exponentialRampToValueAtTime(220, t + 0.44);
+    bp.Q.setValueAtTime(1.5, t);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t);
+    ng.gain.linearRampToValueAtTime(0.12, t + 0.06);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(dryBus);
+    ng.connect(wetBus);
+    src.start(t, 0.15, 0.52);
+  }
+}
+
 export function playSweepCue(
   buses: LabAudioBuses,
   startHz: number,

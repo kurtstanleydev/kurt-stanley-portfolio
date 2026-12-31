@@ -106,13 +106,14 @@ export function createExhibitionScene(
   const visitorFillLight = new THREE.PointLight(0xffe9d4, 5.5, 16, 1.6);
   scene.add(visitorFillLight);
 
-  // First-person player state (starts on left side looking diagonally down the curved gallery wall!)
+  // First-person player state — begins slightly back & higher for a smooth 1.4s arrival dolly glide!
   const playerPos = new THREE.Vector3(-8.4, 1.48, -2.0);
   const playerVel = new THREE.Vector3(0, 0, 0);
   let yaw = -0.66;
   let pitch = 0.015;
   let targetYaw = yaw;
   let targetPitch = pitch;
+  let arrivalAge = 0;
 
   let autoTargetPos: THREE.Vector3 | null = null;
   let autoTargetYaw: number | null = null;
@@ -206,6 +207,7 @@ export function createExhibitionScene(
     },
     resize,
     tick: (dt, elapsed, walkInput) => {
+      arrivalAge += dt;
       const hasManualWalk =
         Math.abs(walkInput.forward) > 0.01 || Math.abs(walkInput.strafe) > 0.01;
       if (hasManualWalk) {
@@ -292,10 +294,19 @@ export function createExhibitionScene(
         moveSpeed > 0.2 ? Math.sin(stridePhase * 2) * Math.min(0.036, moveSpeed * 0.0055) : 0;
       const idleBreath = Math.sin(elapsed * 1.1) * 0.008;
 
-      camera.position.set(playerPos.x, 1.5 + headBob + idleBreath, playerPos.z);
+      // Smooth 1.4s cinema arrival dolly stepping forward into the lit rotunda as vault shutters split open
+      const arrivalEase = Math.exp(-arrivalAge * 2.6);
+      const arrivalBack = arrivalEase * 3.8;
+      const arrivalLift = arrivalEase * 0.55;
+
+      camera.position.set(
+        playerPos.x + Math.sin(yaw) * arrivalBack,
+        1.5 + headBob + idleBreath + arrivalLift,
+        playerPos.z + Math.cos(yaw) * arrivalBack
+      );
       const parallaxYaw = isDragging || isCoarse ? 0 : -pointerSmooth.x * 0.065;
       const parallaxPitch = isDragging || isCoarse ? 0 : pointerSmooth.y * 0.035;
-      euler.set(pitch + parallaxPitch, yaw + parallaxYaw, 0);
+      euler.set(pitch + parallaxPitch - arrivalEase * 0.08, yaw + parallaxYaw, 0);
       camera.quaternion.setFromEuler(euler);
 
       visitorFillLight.position.set(camera.position.x, 3.2, camera.position.z);
