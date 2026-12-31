@@ -11,6 +11,7 @@ export interface LabExhibitionCanvasProps {
   requestedIndex: { index: number; nonce: number } | null;
   requestedStep: { dir: -1 | 1; nonce: number } | null;
   onFocusIndexChange: (index: number) => void;
+  onHoverIndexChange: (index: number) => void;
   onInspectProject: (project: ProjectItem) => void;
   onBackToLab: () => void;
 }
@@ -22,6 +23,7 @@ export function LabExhibitionCanvas({
   requestedIndex,
   requestedStep,
   onFocusIndexChange,
+  onHoverIndexChange,
   onInspectProject,
   onBackToLab,
 }: LabExhibitionCanvasProps) {
@@ -34,9 +36,12 @@ export function LabExhibitionCanvas({
   const sceneApiRef = useRef<ExhibitionSceneApi | null>(null);
   const audioRef = useRef<ExhibitionAudioEngine | null>(null);
   const focusedIdxRef = useRef(0);
+  const hoveredIdxRef = useRef(-1);
 
   const onFocusRef = useRef(onFocusIndexChange);
   onFocusRef.current = onFocusIndexChange;
+  const onHoverRef = useRef(onHoverIndexChange);
+  onHoverRef.current = onHoverIndexChange;
   const onInspectRef = useRef(onInspectProject);
   onInspectRef.current = onInspectProject;
   const onBackRef = useRef(onBackToLab);
@@ -136,12 +141,8 @@ export function LabExhibitionCanvas({
         const ndcY = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
         const hit = api.pickAtNdc(ndcX, ndcY);
         if (hit) {
-          if (hit.isFocused) {
-            audio.playOpen();
-            onInspectRef.current(projects[hit.projectIndex]);
-          } else {
-            api.focusIndex(hit.projectIndex);
-          }
+          audio.playOpen();
+          onInspectRef.current(projects[hit.projectIndex]);
         }
       }
     };
@@ -212,11 +213,16 @@ export function LabExhibitionCanvas({
 
       if (!document.hidden) {
         elapsed += dt;
-        const { focusedIndex, velocityAbs, hovered } = api.tick(dt, elapsed);
+        const { focusedIndex, hoveredIndex, velocityAbs } = api.tick(dt, elapsed);
         audio.setGlideVelocity(velocityAbs);
 
         if (!dragging) {
-          renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab';
+          renderer.domElement.style.cursor = hoveredIndex >= 0 ? 'pointer' : 'grab';
+        }
+
+        if (hoveredIndex !== hoveredIdxRef.current) {
+          hoveredIdxRef.current = hoveredIndex;
+          onHoverRef.current(hoveredIndex);
         }
 
         if (focusedIndex !== focusedIdxRef.current) {

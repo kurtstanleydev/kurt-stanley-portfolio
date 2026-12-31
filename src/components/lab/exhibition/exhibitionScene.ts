@@ -3,19 +3,11 @@ import type { ProjectItem } from '../../../data/portfolio';
 import {
   FLOOR_FRAGMENT,
   FLOOR_VERTEX,
+  MIST_FRAGMENT,
+  MIST_VERTEX,
   PLATE_FRAGMENT,
   PLATE_VERTEX,
 } from './exhibitionShaders';
-
-export const EXHIBITION_MOOD_COLORS = [
-  '#FF4D1C',
-  '#3B82F6',
-  '#10B981',
-  '#F59E0B',
-  '#A855F7',
-  '#EC4899',
-  '#06B6D4',
-] as const;
 
 export interface ExhibitionSceneApi {
   addImpulse: (delta: number) => void;
@@ -28,42 +20,32 @@ export interface ExhibitionSceneApi {
   resize: (width: number, height: number) => void;
   tick: (dt: number, elapsed: number) => {
     focusedIndex: number;
+    hoveredIndex: number;
     velocityAbs: number;
-    hovered: boolean;
   };
   dispose: () => void;
 }
 
-interface PlateEntry {
-  project: ProjectItem;
-  index: number;
-  moodColor: THREE.Color;
-  mesh: THREE.Mesh;
+interface PlateUniforms {
+  uTexture: { value: THREE.Texture };
+  uPlaneAspect: { value: number };
+  uTexAspect: { value: number };
+  uFocus: { value: number };
+  uHover: { value: number };
+  uVelocity: { value: number };
+  uOpacity: { value: number };
+  uIsReflection: { value: number };
+  uCameraPos: { value: THREE.Vector3 };
+}
+
+interface SlotEntry {
+  slotIndex: number;
+  projectIndex: number;
+  group: THREE.Group;
+  hitMesh: THREE.Mesh;
   mirrorMesh: THREE.Mesh;
-  uniforms: {
-    uTexture: { value: THREE.Texture };
-    uPlaneAspect: { value: number };
-    uTexAspect: { value: number };
-    uFocus: { value: number };
-    uHover: { value: number };
-    uVelocity: { value: number };
-    uOpacity: { value: number };
-    uIsReflection: { value: number };
-    uTime: { value: number };
-    uMoodColor: { value: THREE.Color };
-  };
-  mirrorUniforms: {
-    uTexture: { value: THREE.Texture };
-    uPlaneAspect: { value: number };
-    uTexAspect: { value: number };
-    uFocus: { value: number };
-    uHover: { value: number };
-    uVelocity: { value: number };
-    uOpacity: { value: number };
-    uIsReflection: { value: number };
-    uTime: { value: number };
-    uMoodColor: { value: THREE.Color };
-  };
+  uniforms: PlateUniforms;
+  mirrorUniforms: PlateUniforms;
 }
 
 function createPlaceholderPlateTexture(idxStr: string, title: string): THREE.CanvasTexture {
@@ -72,7 +54,7 @@ function createPlaceholderPlateTexture(idxStr: string, title: string): THREE.Can
   canvas.height = 320;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#0f1016';
+    ctx.fillStyle = '#0e1016';
     ctx.fillRect(0, 0, 512, 320);
     ctx.fillStyle = '#FF4D1C';
     ctx.font = '600 22px ui-monospace, monospace';
@@ -87,10 +69,10 @@ function createPlaceholderPlateTexture(idxStr: string, title: string): THREE.Can
 }
 
 /**
- * Pure Three.js Infinite 3D Spatial Exhibition scene:
- * Seamless wrapped concave museum arc of curved glass project plates floating over
- * a synchronized wet-obsidian reflective tile floor, with inertia glide, magnetic
- * center snapping, pointer parallax, and atmospheric dark-studio mist motes.
+ * First-Person Circular 3D Spatial Exhibition Rotunda:
+ * Places the viewer INSIDE a grand dark circular museum gallery hall looking diagonally
+ * down a sweeping curved wall of thick smoked-glass exhibition slabs receding into
+ * smoky dark-studio mist, with anisotropic blurred reflections across honed wet basalt tiles.
  */
 export function createExhibitionScene(
   renderer: THREE.WebGLRenderer,
@@ -98,10 +80,10 @@ export function createExhibitionScene(
   isCoarse: boolean
 ): ExhibitionSceneApi {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050508);
+  scene.background = new THREE.Color(0x040508);
 
-  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.2, 120);
-  camera.position.set(0, 1.95, 11.4);
+  // Human-eye first-person perspective FOV
+  const camera = new THREE.PerspectiveCamera(54, 16 / 9, 0.2, 120);
 
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
@@ -120,41 +102,94 @@ export function createExhibitionScene(
     return t;
   };
 
-  const count = Math.max(1, projects.length);
-  const plateW = 4.55;
-  const plateH = 2.84;
+  const projectCount = Math.max(1, projects.length);
+  // 2 full cycles around a 360-degree rotunda (14 glass monoliths) so the curved wall never breaks!
+  const totalSlots = projectCount * 2;
+  const rotundaRadius = 15.2;
+  const slotAngleStep = (Math.PI * 2) / totalSlots;
+
+  const plateW = 5.25;
+  const plateH = 3.18;
+  const plateDepth = 0.14;
   const plateAspect = plateW / plateH;
-  const plateGeo = trackGeo(new THREE.PlaneGeometry(plateW, plateH, 28, 18));
 
+  const frontGeo = trackGeo(new THREE.PlaneGeometry(plateW, plateH, 24, 14));
+  const slabFrameGeo = trackGeo(new THREE.BoxGeometry(plateW + 0.08, plateH + 0.08, plateDepth));
+  const slabMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0x0b0d13,
+      transparent: true,
+      opacity: 0.92,
+    })
+  );
+
+  // Preload one shared texture entry per unique project
   const loader = new THREE.TextureLoader();
-  const entries: PlateEntry[] = [];
-  const primaryMeshes: THREE.Mesh[] = [];
-  let disposed = false;
-
-  projects.forEach((project, idx) => {
-    const moodHex = EXHIBITION_MOOD_COLORS[idx % EXHIBITION_MOOD_COLORS.length];
-    const moodColor = new THREE.Color(moodHex);
-    const placeholder = trackTex(
+  const projectMedia = projects.map((project, idx) => ({
+    tex: trackTex(
       createPlaceholderPlateTexture(String(idx + 1).padStart(2, '0'), project.title)
+    ) as THREE.Texture,
+    aspect: 16 / 10,
+    listeners: [] as Array<(t: THREE.Texture, a: number) => void>,
+  }));
+
+  let disposed = false;
+  projects.forEach((project, idx) => {
+    if (!project.imageUrl) return;
+    loader.load(
+      project.imageUrl,
+      (tex) => {
+        if (disposed) {
+          tex.dispose();
+          return;
+        }
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        textures.push(tex);
+        const img = tex.image as { width?: number; height?: number } | undefined;
+        const aspect = img && img.width && img.height ? img.width / img.height : 16 / 10;
+        projectMedia[idx].tex = tex;
+        projectMedia[idx].aspect = aspect;
+        projectMedia[idx].listeners.forEach((fn) => fn(tex, aspect));
+      },
+      undefined,
+      () => {}
     );
+  });
+
+  const slots: SlotEntry[] = [];
+  const hitMeshes: THREE.Mesh[] = [];
+  const plateCenterY = 2.08;
+
+  for (let s = 0; s < totalSlots; s++) {
+    const projectIndex = s % projectCount;
+    const media = projectMedia[projectIndex];
 
     const makeUniforms = (isReflection: number) => ({
-      uTexture: { value: placeholder as THREE.Texture },
+      uTexture: { value: media.tex },
       uPlaneAspect: { value: plateAspect },
-      uTexAspect: { value: 16 / 10 },
-      uFocus: { value: idx === 0 ? 1 : 0 },
+      uTexAspect: { value: media.aspect },
+      uFocus: { value: 0 },
       uHover: { value: 0 },
       uVelocity: { value: 0 },
       uOpacity: { value: 1 },
       uIsReflection: { value: isReflection },
-      uTime: { value: 0 },
-      uMoodColor: { value: moodColor },
+      uCameraPos: { value: camera.position.clone() },
     });
 
     const uniforms = makeUniforms(0);
     const mirrorUniforms = makeUniforms(1);
 
-    const mat = trackMat(
+    media.listeners.push((tex, aspect) => {
+      uniforms.uTexture.value = tex;
+      uniforms.uTexAspect.value = aspect;
+      mirrorUniforms.uTexture.value = tex;
+      mirrorUniforms.uTexAspect.value = aspect;
+    });
+
+    const frontMat = trackMat(
       new THREE.ShaderMaterial({
         vertexShader: PLATE_VERTEX,
         fragmentShader: PLATE_FRAGMENT,
@@ -175,61 +210,42 @@ export function createExhibitionScene(
       })
     );
 
-    const mesh = new THREE.Mesh(plateGeo, mat);
-    mesh.renderOrder = 4;
-    mesh.userData.projectIndex = idx;
-    scene.add(mesh);
-    primaryMeshes.push(mesh);
+    const group = new THREE.Group();
+    const slabBody = new THREE.Mesh(slabFrameGeo, slabMat);
+    slabBody.position.z = -plateDepth * 0.5 - 0.06;
+    slabBody.renderOrder = 3;
 
-    const mirrorMesh = new THREE.Mesh(plateGeo, mirrorMat);
+    const hitMesh = new THREE.Mesh(frontGeo, frontMat);
+    hitMesh.position.z = 0.02;
+    hitMesh.renderOrder = 4;
+    hitMesh.userData.projectIndex = projectIndex;
+    hitMesh.userData.slotIndex = s;
+    group.add(slabBody, hitMesh);
+    scene.add(group);
+    hitMeshes.push(hitMesh);
+
+    const mirrorMesh = new THREE.Mesh(frontGeo, mirrorMat);
     mirrorMesh.scale.y = -1;
     mirrorMesh.renderOrder = 1;
     scene.add(mirrorMesh);
 
-    if (project.imageUrl) {
-      loader.load(
-        project.imageUrl,
-        (tex) => {
-          if (disposed) {
-            tex.dispose();
-            return;
-          }
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.minFilter = THREE.LinearFilter;
-          tex.magFilter = THREE.LinearFilter;
-          tex.generateMipmaps = false;
-          textures.push(tex);
-          const img = tex.image as { width?: number; height?: number } | undefined;
-          const aspect = img && img.width && img.height ? img.width / img.height : 16 / 10;
-          uniforms.uTexture.value = tex;
-          uniforms.uTexAspect.value = aspect;
-          mirrorUniforms.uTexture.value = tex;
-          mirrorUniforms.uTexAspect.value = aspect;
-        },
-        undefined,
-        () => {}
-      );
-    }
-
-    entries.push({
-      project,
-      index: idx,
-      moodColor,
-      mesh,
+    slots.push({
+      slotIndex: s,
+      projectIndex,
+      group,
+      hitMesh,
       mirrorMesh,
       uniforms,
       mirrorUniforms,
     });
-  });
+  }
 
-  // Wet Reflective Obsidian Tile Floor rendered over inverted mirror plates
-  const activeMood = new THREE.Color(EXHIBITION_MOOD_COLORS[0]);
+  // Wet Honed-Basalt Architectural Floor over the blurred reflection layer
   const floorUniforms = {
-    uGlideOffset: { value: 0 },
-    uMoodColor: { value: activeMood },
+    uAngleOffset: { value: 0 },
     uCameraPos: { value: camera.position.clone() },
   };
-  const floorGeo = trackGeo(new THREE.PlaneGeometry(76, 76));
+  const floorGeo = trackGeo(new THREE.CircleGeometry(42, 64));
   floorGeo.rotateX(-Math.PI / 2);
   const floorMat = trackMat(
     new THREE.ShaderMaterial({
@@ -245,22 +261,43 @@ export function createExhibitionScene(
   floorMesh.renderOrder = 2;
   scene.add(floorMesh);
 
-  // Atmospheric dark-studio floating dust motes
-  const dustCount = isCoarse ? 55 : 130;
+  // Smoky Dark-Studio Volumetric Horizon Mist Cylinder right behind the glass wall
+  const mistUniforms = { uTime: { value: 0 } };
+  const mistGeo = trackGeo(new THREE.CylinderGeometry(rotundaRadius + 4.8, rotundaRadius + 4.8, 12, 48, 1, true));
+  const mistMat = trackMat(
+    new THREE.ShaderMaterial({
+      vertexShader: MIST_VERTEX,
+      fragmentShader: MIST_FRAGMENT,
+      uniforms: mistUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  const mistCylinder = new THREE.Mesh(mistGeo, mistMat);
+  mistCylinder.position.y = 4.2;
+  mistCylinder.renderOrder = 0;
+  scene.add(mistCylinder);
+
+  // Subtle ambient studio air dust motes
+  const dustCount = isCoarse ? 40 : 95;
   const dustPos = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
-    dustPos[i * 3] = (Math.random() - 0.5) * 28;
-    dustPos[i * 3 + 1] = 0.4 + Math.random() * 6.5;
-    dustPos[i * 3 + 2] = -10 + Math.random() * 14;
+    const a = Math.random() * Math.PI * 2;
+    const r = 4 + Math.random() * 14;
+    dustPos[i * 3] = Math.cos(a) * r;
+    dustPos[i * 3 + 1] = 0.5 + Math.random() * 5.2;
+    dustPos[i * 3 + 2] = Math.sin(a) * r;
   }
   const dustGeo = trackGeo(new THREE.BufferGeometry());
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
   const dustMat = trackMat(
     new THREE.PointsMaterial({
-      color: 0xd8dce8,
-      size: 0.055,
+      color: 0xcbd4e8,
+      size: 0.042,
       transparent: true,
-      opacity: 0.26,
+      opacity: 0.2,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     })
@@ -269,7 +306,7 @@ export function createExhibitionScene(
   dustPoints.renderOrder = 3;
   scene.add(dustPoints);
 
-  // Continuous infinite glide state
+  // Continuous first-person walk/glide state along the circular gallery wall
   let glide = 0;
   let targetGlide = 0;
   let smoothVel = 0;
@@ -281,20 +318,15 @@ export function createExhibitionScene(
   const pointerSmooth = new THREE.Vector2(0, 0);
   const raycaster = new THREE.Raycaster();
   const rayNdc = new THREE.Vector2();
-  const lookTarget = new THREE.Vector3(0, 1.5, -1.2);
-  let hoveredIndex = -1;
+  const lookTarget = new THREE.Vector3();
+  let hoveredSlot = -1;
 
-  const wrapSigned = (rawDelta: number) => {
-    const half = count * 0.5;
-    let d = ((rawDelta % count) + count) % count;
-    if (d > half) d -= count;
-    return d;
-  };
-
-  const getNearestIndex = (val: number) => ((Math.round(val) % count) + count) % count;
+  const getNearestProjectIndex = (val: number) =>
+    ((Math.round(val) % projectCount) + projectCount) % projectCount;
 
   const resize = (w: number, h: number) => {
     camera.aspect = w / Math.max(1, h);
+    camera.fov = camera.aspect < 0.85 ? 62 : 52;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
   };
@@ -302,7 +334,7 @@ export function createExhibitionScene(
   return {
     addImpulse: (delta) => {
       targetGlide += delta;
-      snapTimeout = 0.28;
+      snapTimeout = 0.3;
     },
     setDragVelocity: (deltaIndex) => {
       targetGlide += deltaIndex;
@@ -310,12 +342,14 @@ export function createExhibitionScene(
     },
     setDragging: (active) => {
       isDragging = active;
-      if (!active) snapTimeout = 0.14;
+      if (!active) snapTimeout = 0.16;
     },
-    focusIndex: (index) => {
-      const currentWrapped = ((targetGlide % count) + count) % count;
-      const shortest = wrapSigned(index - currentWrapped);
-      targetGlide += shortest;
+    focusIndex: (projectIdx) => {
+      const curMod = ((targetGlide % projectCount) + projectCount) % projectCount;
+      let diff = projectIdx - curMod;
+      if (diff > projectCount * 0.5) diff -= projectCount;
+      if (diff < -projectCount * 0.5) diff += projectCount;
+      targetGlide += diff;
       snapTimeout = 0;
     },
     stepIndex: (dir) => {
@@ -328,11 +362,11 @@ export function createExhibitionScene(
     pickAtNdc: (x, y) => {
       rayNdc.set(x, y);
       raycaster.setFromCamera(rayNdc, camera);
-      const hits = raycaster.intersectObjects(primaryMeshes, false);
+      const hits = raycaster.intersectObjects(hitMeshes, false);
       if (hits.length === 0) return null;
-      const idx = hits[0].object.userData.projectIndex as number;
-      const focused = getNearestIndex(glide);
-      return { projectIndex: idx, isFocused: idx === focused };
+      const projectIndex = hits[0].object.userData.projectIndex as number;
+      const focused = getNearestProjectIndex(glide);
+      return { projectIndex, isFocused: projectIndex === focused };
     },
     resize,
     tick: (dt, elapsed) => {
@@ -342,105 +376,107 @@ export function createExhibitionScene(
         if (snapTimeout > 0) {
           snapTimeout = Math.max(0, snapTimeout - dt);
         } else {
-          // Gentle magnetic snap toward nearest plate when idle
           const snapped = Math.round(targetGlide);
-          targetGlide += (snapped - targetGlide) * Math.min(1, dt * 6.5);
+          targetGlide += (snapped - targetGlide) * Math.min(1, dt * 5.2);
         }
       }
 
       const prevGlide = glide;
-      const followRate = isDragging ? 14 : 7.8;
+      const followRate = isDragging ? 13 : 6.8;
       glide += (targetGlide - glide) * (1 - Math.exp(-followRate * dt));
       const instantVel = (glide - prevGlide) / Math.max(0.008, dt);
-      smoothVel += (instantVel - smoothVel) * Math.min(1, dt * 10);
+      smoothVel += (instantVel - smoothVel) * Math.min(1, dt * 9.5);
 
-      pointerSmooth.lerp(pointerTarget, Math.min(1, dt * 6));
+      pointerSmooth.lerp(pointerTarget, Math.min(1, dt * 4.8));
 
-      // Pull camera back so the full sweeping gallery arc + wet obsidian floor reflections breathe cleanly
+      // FIRST-PERSON ARCHITECTURAL GALLERY CAMERA:
+      // Stands close along the left curving wall looking diagonally down the sweeping 360-deg arc
+      // so the foreground plate towers close on the left while 4-5 plates curve gracefully to the right!
       const isPortrait = camera.aspect < 0.85;
-      const baseZ = isPortrait ? 13.8 : 9.45;
-      const arrivalPull = Math.exp(-arrivalAge * 3.1) * 3.6;
+      const arrivalSweep = Math.exp(-arrivalAge * 2.4);
 
-      camera.position.x = THREE.MathUtils.lerp(
-        camera.position.x,
-        pointerSmooth.x * 0.55,
-        Math.min(1, dt * 5)
+      const eyeX = (isPortrait ? -2.4 : -9.2) + pointerSmooth.x * 0.45 - arrivalSweep * 1.8;
+      const eyeY = (isPortrait ? 1.56 : 1.44) + pointerSmooth.y * 0.16 + arrivalSweep * 0.8;
+      const eyeZ = (isPortrait ? 1.4 : -2.2) + arrivalSweep * 3.2;
+
+      camera.position.set(eyeX, eyeY, eyeZ);
+
+      // Look tangentially down the sweeping glass wall & glossy honed basalt floor
+      lookTarget.set(
+        (isPortrait ? -0.4 : 4.2) + pointerSmooth.x * 1.1,
+        (isPortrait ? 1.58 : 1.62) + pointerSmooth.y * 0.42,
+        -13.8
       );
-      camera.position.y = THREE.MathUtils.lerp(
-        camera.position.y,
-        (isPortrait ? 1.85 : 1.92) + pointerSmooth.y * 0.2,
-        Math.min(1, dt * 5)
-      );
-      camera.position.z = THREE.MathUtils.lerp(
-        camera.position.z,
-        baseZ + arrivalPull + Math.min(0.65, Math.abs(smoothVel) * 0.18),
-        Math.min(1, dt * 5.2)
-      );
-      lookTarget.set(pointerSmooth.x * 0.18, isPortrait ? 1.15 : 1.12, -1.6);
       camera.lookAt(lookTarget);
 
-      // Raycast hover detection on desktop fine pointer
+      // Raycast hover detection
       if (!isCoarse && !isDragging) {
         raycaster.setFromCamera(pointerTarget, camera);
-        const hits = raycaster.intersectObjects(primaryMeshes, false);
-        hoveredIndex = hits.length > 0 ? (hits[0].object.userData.projectIndex as number) : -1;
+        const hits = raycaster.intersectObjects(hitMeshes, false);
+        hoveredSlot = hits.length > 0 ? (hits[0].object.userData.slotIndex as number) : -1;
       } else {
-        hoveredIndex = -1;
+        hoveredSlot = -1;
       }
 
-      const focusedIndex = getNearestIndex(glide);
-      activeMood.lerp(entries[focusedIndex].moodColor, Math.min(1, dt * 4.5));
+      // Place slot 0 (LikhangKamay) dead-center of the first-person sightline (+0.36 rad)
+      // so slots -2/-1 tower dramatically in left foreground while +1/+2/+3 curve right into depth!
+      const heroAngle = isPortrait ? -0.14 : 0.36;
+      const glideAngle = glide * slotAngleStep;
 
-      const spacing = isPortrait ? 5.1 : 5.45;
-      const plateCenterY = 1.72;
+      for (let i = 0; i < slots.length; i++) {
+        const s = slots[i];
+        // Angle on the 360-degree museum rotunda wall
+        const theta = heroAngle + s.slotIndex * slotAngleStep - glideAngle;
+        const px = Math.sin(theta) * rotundaRadius;
+        const pz = -Math.cos(theta) * rotundaRadius;
 
-      for (let i = 0; i < entries.length; i++) {
-        const e = entries[i];
-        const delta = wrapSigned(i - glide);
-        const absD = Math.abs(delta);
-        const focus = Math.max(0, 1 - absD * 0.92);
+        s.group.position.set(px, plateCenterY, pz);
+        // Face inward toward the center of the rotunda (concave curved museum gallery!)
+        s.group.rotation.set(0, -theta, 0);
+
+        s.mirrorMesh.position.set(px, -plateCenterY + 0.04, pz);
+        s.mirrorMesh.rotation.set(0, -theta, 0);
+
+        // Compute wrapped angular distance from the hero sweet spot
+        let angDiff = ((theta - heroAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        const slotDist = Math.abs(angDiff) / slotAngleStep;
+        const focus = Math.max(0, 1 - slotDist * 0.72);
         const smoothFocus = focus * focus * (3 - 2 * focus);
 
-        // Sweeping architectural museum concave gallery arc
-        const px = delta * spacing;
-        const pz = -Math.pow(absD, 1.45) * 1.15 + smoothFocus * 0.55;
-        const py = plateCenterY + smoothFocus * 0.08 + Math.sin(elapsed * 0.9 + i) * 0.025;
-        const rotY = -delta * 0.23;
+        const targetHover = hoveredSlot === i ? 1 : 0;
+        const nextHover =
+          s.uniforms.uHover.value + (targetHover - s.uniforms.uHover.value) * Math.min(1, dt * 8);
 
-        e.mesh.position.set(px, py, pz);
-        e.mesh.rotation.set(0, rotY, 0);
+        // Hide plates far behind the viewer's back to keep GPU draw razor-clean
+        const visible = Math.abs(angDiff) < Math.PI * 0.72;
+        s.group.visible = visible;
+        s.mirrorMesh.visible = visible;
 
-        e.mirrorMesh.position.set(px, -py + 0.02, pz);
-        e.mirrorMesh.rotation.set(0, rotY, 0);
+        if (visible) {
+          s.uniforms.uFocus.value = smoothFocus;
+          s.uniforms.uHover.value = nextHover;
+          s.uniforms.uVelocity.value = smoothVel;
+          s.uniforms.uCameraPos.value.copy(camera.position);
 
-        const targetHover = hoveredIndex === i ? 1 : 0;
-        const nextHover = e.uniforms.uHover.value + (targetHover - e.uniforms.uHover.value) * Math.min(1, dt * 8);
-        const edgeFade = THREE.MathUtils.clamp(1 - Math.max(0, absD - 2.3) * 0.65, 0.05, 1);
-
-        e.uniforms.uFocus.value = smoothFocus;
-        e.uniforms.uHover.value = nextHover;
-        e.uniforms.uVelocity.value = smoothVel;
-        e.uniforms.uOpacity.value = edgeFade;
-        e.uniforms.uTime.value = elapsed;
-
-        e.mirrorUniforms.uFocus.value = smoothFocus;
-        e.mirrorUniforms.uHover.value = nextHover;
-        e.mirrorUniforms.uVelocity.value = smoothVel;
-        e.mirrorUniforms.uOpacity.value = edgeFade;
-        e.mirrorUniforms.uTime.value = elapsed;
+          s.mirrorUniforms.uFocus.value = smoothFocus;
+          s.mirrorUniforms.uHover.value = nextHover;
+          s.mirrorUniforms.uVelocity.value = smoothVel;
+          s.mirrorUniforms.uCameraPos.value.copy(camera.position);
+        }
       }
 
-      floorUniforms.uGlideOffset.value = glide * spacing;
+      floorUniforms.uAngleOffset.value = glideAngle;
       floorUniforms.uCameraPos.value.copy(camera.position);
-
-      dustPoints.rotation.y = elapsed * 0.012 - glide * 0.08;
+      mistUniforms.uTime.value = elapsed;
+      dustPoints.rotation.y = -glideAngle * 0.35 + elapsed * 0.01;
 
       renderer.render(scene, camera);
 
+      const hoveredProjectIdx = hoveredSlot >= 0 ? slots[hoveredSlot].projectIndex : -1;
       return {
-        focusedIndex,
+        focusedIndex: getNearestProjectIndex(glide),
+        hoveredIndex: hoveredProjectIdx,
         velocityAbs: Math.abs(smoothVel),
-        hovered: hoveredIndex !== -1,
       };
     },
     dispose: () => {
