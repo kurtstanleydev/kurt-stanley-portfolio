@@ -145,7 +145,7 @@ export function LabEditorialHero({
             <span className="block overflow-hidden">
               <span
                 className={revealed ? 'lab-reveal-line block' : 'block translate-y-[105%] opacity-0'}
-                style={revealed ? { animationDelay: '120ms' } : undefined}
+                style={revealed ? { animationDelay: '360ms' } : undefined}
               >
                 {firstName}
               </span>
@@ -157,7 +157,7 @@ export function LabEditorialHero({
                     ? 'lab-reveal-line block text-[#F4F2ED]/90'
                     : 'block translate-y-[105%] text-[#F4F2ED]/90 opacity-0'
                 }
-                style={revealed ? { animationDelay: '200ms' } : undefined}
+                style={revealed ? { animationDelay: '480ms' } : undefined}
               >
                 {lastName}
                 <span className="text-[#FF4D1C]">.</span>
@@ -237,7 +237,7 @@ export function LabEditorialHero({
               <span className="block overflow-hidden">
                 <span
                   className={revealed ? 'lab-reveal-line block' : 'block translate-y-[105%] opacity-0'}
-                  style={revealed ? { animationDelay: '120ms' } : undefined}
+                  style={revealed ? { animationDelay: '360ms' } : undefined}
                 >
                   {firstName}
                 </span>
@@ -249,7 +249,7 @@ export function LabEditorialHero({
                       ? 'lab-reveal-line block text-[#F4F2ED]/88'
                       : 'block translate-y-[105%] text-[#F4F2ED]/88 opacity-0'
                   }
-                  style={revealed ? { animationDelay: '200ms' } : undefined}
+                  style={revealed ? { animationDelay: '480ms' } : undefined}
                 >
                   {lastName}
                   <span className="text-[#FF4D1C]">.</span>

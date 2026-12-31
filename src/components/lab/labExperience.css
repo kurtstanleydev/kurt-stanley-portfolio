@@ -8,10 +8,10 @@
   inset: 0;
   z-index: 60;
   overflow: hidden;
-  background-color: #050507;
+  background-color: #040406;
   color: #f4f2ed;
   transform: translate3d(0, 100%, 0);
-  transition: transform 500ms var(--lab-ease-cinema);
+  transition: transform 620ms var(--lab-ease-cinema);
   will-change: transform;
 }
 
@@ -21,7 +21,7 @@
 
 .lab-portal--closing {
   transform: translate3d(0, 100%, 0);
-  transition: transform 460ms var(--lab-ease-cinema);
+  transition: transform 500ms var(--lab-ease-cinema);
 }
 
 .lab-stage {
@@ -34,9 +34,9 @@
     #070709;
 }
 
-/* Subtle cinema camera pull-back as the split shutters open */
+/* Slow cinema pull-back as the vault shutters crack open */
 .lab-stage--primed .lab-scroll {
-  transform: scale(1.04);
+  transform: scale(1.065);
   opacity: 0;
 }
 
@@ -44,8 +44,8 @@
   transform: scale(1);
   opacity: 1;
   transition:
-    transform 820ms var(--lab-ease-out) 110ms,
-    opacity 540ms ease 110ms;
+    transform 1180ms cubic-bezier(0.16, 1, 0.3, 1) 280ms,
+    opacity 780ms ease 280ms;
 }
 
 .lab-vignette {
@@ -294,7 +294,7 @@
   }
 }
 
-/* Full-screen 3-Beat Intro + Widescreen Split-Shutter Reveal */
+/* Full-screen Slow-Burn Thriller Intro + Vault Split-Shutter Reveal */
 .lab-intro-curtain {
   position: fixed;
   inset: 0;
@@ -316,9 +316,9 @@
   right: 0;
   left: 0;
   z-index: 0;
-  background-color: #050507;
+  background-color: #040406;
   transform: translate3d(0, 0, 0);
-  transition: transform 680ms var(--lab-ease-cinema) 150ms;
+  transition: transform 940ms var(--lab-ease-cinema) 340ms;
   will-change: transform;
 }
 
@@ -340,34 +340,62 @@
   transform: translate3d(0, 104%, 0);
 }
 
+/* Darkroom ember atmosphere that intensifies subtly from beat 1 -> 3 */
+.lab-intro-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 58% 42% at 50% 50%,
+    rgba(255, 77, 28, 0.14) 0%,
+    rgba(255, 77, 28, 0.03) 48%,
+    transparent 76%
+  );
+  transition: opacity 1200ms ease;
+}
+
+.lab-intro-curtain[data-tension='1'] .lab-intro-atmosphere {
+  opacity: 0.25;
+}
+
+.lab-intro-curtain[data-tension='2'] .lab-intro-atmosphere {
+  opacity: 0.55;
+}
+
+.lab-intro-curtain[data-tension='3'] .lab-intro-atmosphere {
+  opacity: 0.9;
+}
+
+.lab-intro-curtain--splitting .lab-intro-atmosphere {
+  opacity: 0;
+  transition: opacity 380ms ease 260ms;
+}
+
 .lab-intro-seam {
   position: absolute;
   top: 50%;
   right: 0;
   left: 0;
-  z-index: 1;
+  z-index: 2;
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(244, 242, 237, 0.42) 30%,
-    rgba(255, 77, 28, 0.72) 50%,
-    rgba(244, 242, 237, 0.42) 70%,
+    rgba(244, 242, 237, 0.52) 24%,
+    rgba(255, 77, 28, 0.95) 50%,
+    rgba(244, 242, 237, 0.52) 76%,
     transparent 100%
   );
   opacity: 0;
   transform: scaleX(0);
   transform-origin: center;
-  transition:
-    transform 240ms var(--lab-ease-out),
-    opacity 220ms ease;
   will-change: transform, opacity;
 }
 
 .lab-intro-curtain--splitting .lab-intro-seam {
-  opacity: 0;
-  transform: scaleX(1);
-  animation: labSeamFlash 420ms var(--lab-ease-out) forwards;
+  animation: labSeamFlash 760ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
 }
 
 @keyframes labSeamFlash {
@@ -375,8 +403,12 @@
     opacity: 0;
     transform: scaleX(0);
   }
-  38% {
+  42% {
     opacity: 1;
+    transform: scaleX(1);
+  }
+  72% {
+    opacity: 0.85;
     transform: scaleX(1);
   }
   100% {
@@ -387,7 +419,7 @@
 
 .lab-intro-headline {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -401,13 +433,19 @@
   letter-spacing: -0.05em;
   color: #f4f2ed;
   user-select: none;
+  transform: scale(0.975);
+  transition: transform 2400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lab-intro-headline--drift {
+  transform: scale(1.02);
 }
 
 .lab-intro-headline--md {
   max-width: 20ch;
-  font-size: clamp(1.65rem, 4.6vw, 3.85rem);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
+  font-size: clamp(1.6rem, 4.4vw, 3.7rem);
+  line-height: 1.1;
+  letter-spacing: -0.038em;
 }
 
 .lab-intro-mask {
@@ -421,13 +459,13 @@
   opacity: 0;
   transform: translate3d(0, 114%, 0);
   transition:
-    transform 520ms var(--lab-ease-out),
-    opacity 320ms ease;
+    transform 840ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 540ms ease;
   will-change: transform, opacity;
 }
 
 .lab-intro-word--dim {
-  color: rgba(244, 242, 237, 0.56);
+  color: rgba(244, 242, 237, 0.46);
 }
 
 .lab-intro-word--in {
@@ -439,8 +477,8 @@
   opacity: 0;
   transform: translate3d(0, -114%, 0);
   transition:
-    transform 280ms var(--lab-ease-cinema),
-    opacity 190ms ease;
+    transform 420ms var(--lab-ease-cinema),
+    opacity 280ms ease;
 }
 
 /* Case Study Sheet Entrance (never from scale(0)) */
@@ -498,6 +536,8 @@
   .lab-pill-btn::before,
   .lab-orb-cta::before,
   .lab-intro-shutter,
+  .lab-intro-atmosphere,
+  .lab-intro-headline,
   .lab-intro-seam,
   .lab-intro-word {
     transition: none;

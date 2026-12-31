@@ -1,26 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface LabIntroCurtainProps {
-  /** Increments each time Lab opens to replay the 3-beat sequence. */
+  /** Increments each time Lab opens to replay the slow-burn sequence. */
   runKey: number;
-  /** Called the moment the shutters start parting so the hero + stage settle in sync. */
+  /** Called the moment the vault shutters unlock so the hero + stage settle in sync. */
   onRevealStart: () => void;
   /** Called once the split shutters have cleared the viewport so the curtain unmounts. */
   onComplete: () => void;
 }
 
+interface IntroWord {
+  text: string;
+  delayMs: number;
+  dim?: boolean;
+  accentDot?: boolean;
+}
+
 interface IntroBeat {
   id: string;
   size: 'lg' | 'md';
-  words: readonly {
-    text: string;
-    delayMs: number;
-    dim?: boolean;
-    accentDot?: boolean;
-  }[];
+  /** Tension level (1..3) subtly intensifies the dark ambient ember breath behind the text. */
+  tension: 1 | 2 | 3;
+  words: readonly IntroWord[];
   /** Delay from sequence start (ms) when this beat enters. */
   inAtMs: number;
-  /** Delay from sequence start (ms) when this beat wipes out upward. */
+  /** Delay from sequence start (ms) when this beat fades/slices into darkness. */
   outAtMs: number;
 }
 
@@ -28,46 +32,49 @@ const BEATS: readonly IntroBeat[] = [
   {
     id: 'hook',
     size: 'lg',
-    inAtMs: 300,
-    outAtMs: 1240,
+    tension: 1,
+    inAtMs: 650,
+    outAtMs: 2450,
     words: [
       { text: 'Want', delayMs: 0 },
-      { text: 'something', delayMs: 75 },
-      { text: 'more?', delayMs: 150 },
+      { text: 'something', delayMs: 150 },
+      { text: 'more?', delayMs: 330 },
     ],
   },
   {
     id: 'secret',
     size: 'md',
-    inAtMs: 1540,
-    outAtMs: 2740,
+    tension: 2,
+    inAtMs: 2880,
+    outAtMs: 5200,
     words: [
       { text: "I'm", delayMs: 0, dim: true },
-      { text: 'not', delayMs: 55, dim: true },
-      { text: 'supposed', delayMs: 110, dim: true },
-      { text: 'to', delayMs: 165, dim: true },
-      { text: 'show', delayMs: 235 },
-      { text: 'you', delayMs: 295 },
-      { text: 'this...', delayMs: 355 },
+      { text: 'not', delayMs: 110, dim: true },
+      { text: 'supposed', delayMs: 220, dim: true },
+      { text: 'to', delayMs: 340, dim: true },
+      { text: 'show', delayMs: 640 },
+      { text: 'you', delayMs: 790 },
+      { text: 'this...', delayMs: 950 },
     ],
   },
   {
     id: 'reveal',
     size: 'lg',
-    inAtMs: 3040,
-    outAtMs: 4120,
+    tension: 3,
+    inAtMs: 5720,
+    outAtMs: 7520,
     words: [
       { text: 'But...', delayMs: 0, dim: true },
-      { text: 'here', delayMs: 340 },
-      { text: 'you', delayMs: 415 },
-      { text: 'go', delayMs: 490, accentDot: true },
+      { text: 'here', delayMs: 760 },
+      { text: 'you', delayMs: 910 },
+      { text: 'go', delayMs: 1080, accentDot: true },
     ],
   },
 ];
 
-const SPLIT_START_MS = 4120;
-const COMPLETE_AFTER_SPLIT_MS = 900;
-const MIN_SKIP_MS = 260;
+const SPLIT_START_MS = 7520;
+const COMPLETE_AFTER_SPLIT_MS = 1320;
+const MIN_SKIP_MS = 300;
 
 export function LabIntroCurtain({
   runKey,
@@ -129,7 +136,6 @@ export function LabIntroCurtain({
         window.setTimeout(() => {
           setActiveBeat(idx);
           setBeatPhase('idle');
-          // Trigger transition on the next frame so words start at translateY(112%)
           window.requestAnimationFrame(() => {
             window.requestAnimationFrame(() => {
               setBeatPhase('in');
@@ -175,16 +181,23 @@ export function LabIntroCurtain({
   };
 
   const currentBeat = activeBeat >= 0 ? BEATS[activeBeat] : null;
+  const tension = splitting ? 3 : (currentBeat?.tension ?? 0);
 
   return (
     <div
       onClick={handleSkip}
       aria-hidden="true"
+      data-tension={tension}
       className={`lab-intro-curtain ${splitting ? 'lab-intro-curtain--splitting' : ''}`}
     >
-      {/* Split obsidian shutters parting cleanly from the center horizon */}
+      {/* Heavy obsidian vault shutters parting from the center horizon */}
       <div className="lab-intro-shutter lab-intro-shutter--top" />
       <div className="lab-intro-shutter lab-intro-shutter--bottom" />
+
+      {/* Subtle living darkroom pulse that builds tension across beats */}
+      <div className="lab-intro-atmosphere" />
+
+      {/* Center slit of light cracking open right before the shutters part */}
       <div className="lab-intro-seam" />
 
       {currentBeat && (
@@ -192,7 +205,7 @@ export function LabIntroCurtain({
           key={currentBeat.id}
           className={`lab-intro-headline ${
             currentBeat.size === 'md' ? 'lab-intro-headline--md' : ''
-          }`}
+          } ${beatPhase === 'in' ? 'lab-intro-headline--drift' : ''}`}
         >
           {currentBeat.words.map((word, index) => (
             <span key={`${currentBeat.id}-${index}`} className="lab-intro-mask">
@@ -209,7 +222,7 @@ export function LabIntroCurtain({
                     beatPhase === 'in'
                       ? `${word.delayMs}ms`
                       : beatPhase === 'out'
-                        ? `${index * 24}ms`
+                        ? `${index * 32}ms`
                         : '0ms',
                 }}
               >
