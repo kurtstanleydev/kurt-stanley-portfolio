@@ -46,7 +46,7 @@ export function LabClosingStage({
 
           <h2
             data-lab-reveal
-            className="max-w-[12ch] overflow-hidden pb-1 text-[clamp(2.55rem,11.5vw,3.8rem)] leading-[0.92] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
+            className="lab-text-mask max-w-[12ch] text-[clamp(2.55rem,11.5vw,3.8rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
           >
             <span className="lab-scroll-reveal block">
               Let&apos;s build something built to last
@@ -131,7 +131,7 @@ export function LabClosingStage({
 
           <h2
             data-lab-reveal
-            className="max-w-[13ch] overflow-hidden pb-1.5 text-[clamp(2.6rem,min(7.5vw,10.2svh),6.4rem)] leading-[0.92] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
+            className="lab-text-mask max-w-[13ch] text-[clamp(2.6rem,min(7.5vw,10.2svh),6.4rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
           >
             <span className="lab-scroll-reveal block">
               Let&apos;s build something built to last

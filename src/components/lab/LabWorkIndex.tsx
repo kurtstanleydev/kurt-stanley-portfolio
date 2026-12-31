@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowUpRight, Layers, LayoutGrid, List, X } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
 import type { LabScrollMetrics } from './useLabInertiaScroll';
 import { LabMobileWorkDeck } from './LabMobileWorkDeck';
+import { LabWorkPlates } from './LabWorkPlates';
 
 export interface LabWorkIndexProps {
   projects: ProjectItem[];
@@ -49,58 +50,12 @@ export function LabWorkIndex({
   const [desktopMode, setDesktopMode] = useState<'index' | 'plates'>('index');
   const [mobileMode, setMobileMode] = useState<'deck' | 'list'>('deck');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const platesGridRef = useRef<HTMLDivElement>(null);
 
   const visibleProjects = useMemo(() => {
     if (!highlightedSkill) return projects;
     const filtered = projects.filter((p) => matchesSkill(p, highlightedSkill));
     return filtered.length > 0 ? filtered : projects;
   }, [projects, highlightedSkill]);
-
-  // Velocity-coupled opposite-column parallax & subtle clamped skew in Desktop Plates mode
-  useEffect(() => {
-    if (desktopMode !== 'plates') return;
-    if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-
-    const grid = platesGridRef.current;
-    if (!grid) return;
-
-    const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-plate-card]'));
-    if (cards.length === 0) return;
-
-    let rafId = 0;
-    let smoothVel = 0;
-
-    const tick = () => {
-      if (!document.hidden) {
-        const rawVel = scrollMetricsRef.current?.velocity ?? 0;
-        smoothVel += (rawVel - smoothVel) * 0.14;
-        if (Math.abs(smoothVel) < 0.001) smoothVel = 0;
-
-        const skew = Math.max(-2.2, Math.min(2.2, smoothVel * 1.45));
-        const shift = Math.max(-14, Math.min(14, smoothVel * 8.5));
-
-        for (let i = 0; i < cards.length; i++) {
-          const dir = i % 2 === 0 ? -1 : 1;
-          cards[i].style.transform =
-            smoothVel === 0
-              ? ''
-              : `translate3d(0, ${(shift * dir).toFixed(2)}px, 0) skewY(${skew.toFixed(2)}deg)`;
-        }
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      cards.forEach((c) => {
-        c.style.transform = '';
-      });
-    };
-  }, [desktopMode, scrollMetricsRef, visibleProjects.length]);
 
   const handleEnter = (project: ProjectItem) => {
     if (hoveredId !== project.id) {
@@ -128,8 +83,8 @@ export function LabWorkIndex({
             <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882] sm:mb-3 sm:text-[11px]">
               <span className="text-[#FF4D1C]">01</span> — Selected Archive
             </p>
-            <h2 data-lab-reveal className="overflow-hidden">
-              <span className="lab-scroll-reveal block text-[clamp(1.95rem,5.2vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-[#F4F2ED]">
+            <h2 data-lab-reveal className="lab-text-mask">
+              <span className="lab-scroll-reveal block text-[clamp(1.95rem,5.2vw,4.5rem)] leading-[1.04] font-semibold tracking-[-0.045em] text-[#F4F2ED]">
                 Engineered Works
                 <span className="ml-2.5 align-top font-mono text-xs font-normal text-[#8A8882] tabular-nums sm:ml-3 sm:text-sm">
                   ({String(visibleProjects.length).padStart(2, '0')})
@@ -364,56 +319,13 @@ export function LabWorkIndex({
               })}
             </div>
           ) : (
-            <div
-              ref={platesGridRef}
-              className="grid grid-cols-12 gap-x-8 gap-y-14"
-            >
-              {visibleProjects.map((project, idx) => {
-                const wide = idx % 3 === 0;
-                const [shortTitle, subtitle] = project.title.split('—').map((s) => s.trim());
-                return (
-                  <button
-                    key={project.id}
-                    type="button"
-                    data-plate-card
-                    onMouseEnter={() => onTickSound?.()}
-                    onClick={() => onInspectProject(project)}
-                    className={`group text-left will-change-transform ${
-                      wide ? 'col-span-12 lg:col-span-7' : 'col-span-6 lg:col-span-5'
-                    } ${idx % 2 === 1 ? 'lg:mt-16' : ''}`}
-                  >
-                    <div className="relative overflow-hidden rounded-lg border border-white/[0.1] bg-[#101014]">
-                      {project.imageUrl && (
-                        <img
-                          src={project.imageUrl}
-                          alt={project.title}
-                          loading="lazy"
-                          className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.035]"
-                        />
-                      )}
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709]/65 via-transparent to-transparent opacity-60 transition-opacity duration-300 group-hover:opacity-25" />
-                      <span className="absolute top-3 left-3 rounded-sm bg-[#070709]/80 px-2 py-1 font-mono text-[11px] text-[#F4F2ED] tabular-nums backdrop-blur-sm">
-                        {project.index}
-                      </span>
-                    </div>
-
-                    <div className="mt-4 flex items-start justify-between gap-4">
-                      <div>
-                        <h3 className="text-2xl font-semibold tracking-[-0.025em] text-[#F4F2ED] transition-colors group-hover:text-[#FF4D1C]">
-                          {shortTitle}
-                        </h3>
-                        {subtitle && (
-                          <p className="mt-1 text-sm text-[#8E8B84]">{subtitle}</p>
-                        )}
-                      </div>
-                      <span className="shrink-0 font-mono text-xs text-[#8E8B84] tabular-nums">
-                        {project.year}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <LabWorkPlates
+              projects={visibleProjects}
+              projectMoods={PROJECT_MOODS}
+              scrollMetricsRef={scrollMetricsRef}
+              onInspectProject={onInspectProject}
+              onTickSound={onTickSound}
+            />
           )}
         </div>
       </div>

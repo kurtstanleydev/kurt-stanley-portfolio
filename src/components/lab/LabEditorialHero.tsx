@@ -141,8 +141,8 @@ export function LabEditorialHero({
 
         {/* Grounded Editorial Lockup */}
         <div>
-          <h1 className="select-none text-[clamp(2.95rem,14.5vw,4.35rem)] leading-[0.86] font-bold tracking-[-0.055em] text-[#F4F2ED] uppercase">
-            <span className="block overflow-hidden">
+          <h1 className="select-none text-[clamp(2.85rem,13.6vw,4.25rem)] leading-[0.9] font-bold tracking-[-0.055em] text-[#F4F2ED] uppercase">
+            <span className="lab-text-mask block">
               <span
                 className={revealed ? 'lab-reveal-line block' : 'block translate-y-[105%] opacity-0'}
                 style={revealed ? { animationDelay: '360ms' } : undefined}
@@ -150,7 +150,7 @@ export function LabEditorialHero({
                 {firstName}
               </span>
             </span>
-            <span className="block overflow-hidden">
+            <span className="lab-text-mask block">
               <span
                 className={
                   revealed
@@ -234,7 +234,7 @@ export function LabEditorialHero({
             </div>
 
             <h1 className="lab-display-type select-none text-[#F4F2ED]">
-              <span className="block overflow-hidden">
+              <span className="lab-text-mask block">
                 <span
                   className={revealed ? 'lab-reveal-line block' : 'block translate-y-[105%] opacity-0'}
                   style={revealed ? { animationDelay: '360ms' } : undefined}
@@ -242,7 +242,7 @@ export function LabEditorialHero({
                   {firstName}
                 </span>
               </span>
-              <span className="block overflow-hidden">
+              <span className="lab-text-mask block">
                 <span
                   className={
                     revealed

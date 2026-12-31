@@ -132,13 +132,21 @@
   overscroll-behavior: contain;
 }
 
-/* Monumental Basement-grade editorial display scale */
+/* Monumental Basement-grade editorial display scale (fits cleanly inside col-span-7 with zero glyph clip) */
 .lab-display-type {
-  font-size: clamp(2.75rem, 11.8vw, 9.8rem);
-  line-height: 0.9;
+  font-size: clamp(2.75rem, 8.6vw, 8.1rem);
+  line-height: 0.92;
   font-weight: 700;
   letter-spacing: -0.055em;
   text-transform: uppercase;
+}
+
+/* Safe vertical-only reveal mask: clips rising baseline without shaving descenders (g, y, p) or trailing dots */
+.lab-text-mask {
+  overflow-x: visible;
+  overflow-y: clip;
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
 }
 
 .lab-reveal-line {
@@ -450,8 +458,12 @@
 
 .lab-intro-mask {
   display: inline-block;
-  overflow: hidden;
-  padding-bottom: 0.08em;
+  overflow-x: visible;
+  overflow-y: clip;
+  padding-bottom: 0.22em;
+  margin-bottom: -0.22em;
+  padding-right: 0.05em;
+  margin-right: -0.05em;
 }
 
 .lab-intro-word {
