@@ -122,103 +122,103 @@ export function LabClosingStage({
         </div>
       </div>
 
-      {/* DESKTOP CLOSING STAGE */}
-      <div className="hidden min-h-[82svh] flex-col justify-center px-10 pt-24 pb-20 md:flex lg:px-14">
+      {/* DESKTOP CLOSING STAGE — framed strictly within one viewport at 100% scroll */}
+      <div className="hidden min-h-[min(100svh,900px)] flex-col justify-between px-10 pt-[84px] pb-7 md:flex lg:px-14 lg:pb-9">
         <div className="mx-auto w-full max-w-[1440px]">
-          <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
+          <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
             <span className="text-[#FF4D1C]">05</span> — Contact
           </p>
 
           <h2
             data-lab-reveal
-            className="max-w-[13ch] overflow-hidden pb-2 text-[clamp(2.8rem,8.4vw,7.2rem)] leading-[0.92] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
+            className="max-w-[13ch] overflow-hidden pb-1.5 text-[clamp(2.6rem,min(7.5vw,10.2svh),6.4rem)] leading-[0.92] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
           >
             <span className="lab-scroll-reveal block">
               Let&apos;s build something built to last
               <span className="text-[#FF4D1C]">.</span>
             </span>
           </h2>
+        </div>
 
-          {/* Dennis Snellenberg signature hairline bisected by circular magnetic orb */}
-          <div className="relative mt-20 flex items-center">
-            <div
-              data-lab-hairline
-              className="lab-hairline-draw h-px w-full bg-white/[0.16]"
-              aria-hidden="true"
-            />
-            <div className="absolute right-16">
-              <LabMagnetic strength={0.38} innerStrength={0.2}>
+        {/* Dennis Snellenberg signature hairline bisected by circular magnetic orb */}
+        <div className="relative mx-auto flex min-h-[148px] w-full max-w-[1440px] items-center">
+          <div
+            data-lab-hairline
+            className="lab-hairline-draw h-px w-full bg-white/[0.16]"
+            aria-hidden="true"
+          />
+          <div className="absolute right-12 lg:right-16">
+            <LabMagnetic strength={0.38} innerStrength={0.2}>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="lab-orb-cta group"
+              >
+                <span className="relative z-10 flex flex-col items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em]">
+                  {copied ? (
+                    <>
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 opacity-80" aria-hidden="true" />
+                      <span>Copy Email</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            </LabMagnetic>
+          </div>
+        </div>
+
+        <div className="mx-auto flex w-full max-w-[1440px] items-end justify-between gap-8">
+          <div>
+            <p className="max-w-[46ch] text-[15px] leading-relaxed text-[#A8A49C] lg:text-base">
+              {contact.subtext}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <LabMagnetic strength={0.2}>
+                <a
+                  href={`mailto:${contact.email}`}
+                  className="lab-pill-btn lab-pill-btn--ghost"
+                >
+                  <span className="relative z-10 inline-flex items-center gap-2 font-mono text-xs">
+                    <span>{contact.email}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </a>
+              </LabMagnetic>
+
+              <LabMagnetic strength={0.2}>
                 <button
                   type="button"
-                  onClick={handleCopyEmail}
-                  className="lab-orb-cta group"
+                  onClick={onExitLab}
+                  className="lab-pill-btn lab-pill-btn--ghost"
                 >
-                  <span className="relative z-10 flex flex-col items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em]">
-                    {copied ? (
-                      <>
-                        <Check className="h-4 w-4" aria-hidden="true" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-4 w-4 opacity-80" aria-hidden="true" />
-                        <span>Copy Email</span>
-                      </>
-                    )}
+                  <span className="relative z-10 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Return to Minimal Site</span>
                   </span>
                 </button>
               </LabMagnetic>
             </div>
           </div>
 
-          <div className="mt-16 flex items-end justify-between gap-8">
-            <div>
-              <p className="max-w-[46ch] text-base leading-relaxed text-[#A8A49C]">
-                {contact.subtext}
-              </p>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <LabMagnetic strength={0.2}>
-                  <a
-                    href={`mailto:${contact.email}`}
-                    className="lab-pill-btn lab-pill-btn--ghost"
-                  >
-                    <span className="relative z-10 inline-flex items-center gap-2 font-mono text-xs">
-                      <span>{contact.email}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                  </a>
-                </LabMagnetic>
-
-                <LabMagnetic strength={0.2}>
-                  <button
-                    type="button"
-                    onClick={onExitLab}
-                    className="lab-pill-btn lab-pill-btn--ghost"
-                  >
-                    <span className="relative z-10 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
-                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Return to Minimal Site</span>
-                    </span>
-                  </button>
-                </LabMagnetic>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {socials.map((item) => (
-                <LabMagnetic key={item.label} strength={0.22}>
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/[0.12] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#D4D0C8] transition-colors hover:border-[#F4F2ED] hover:text-white"
-                  >
-                    <span>{item.label}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
-                  </a>
-                </LabMagnetic>
-              ))}
-            </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {socials.map((item) => (
+              <LabMagnetic key={item.label} strength={0.22}>
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/[0.12] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#D4D0C8] transition-colors hover:border-[#F4F2ED] hover:text-white"
+                >
+                  <span>{item.label}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                </a>
+              </LabMagnetic>
+            ))}
           </div>
         </div>
       </div>
