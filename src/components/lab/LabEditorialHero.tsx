@@ -7,6 +7,7 @@ import { LabMagnetic } from './LabMagnetic';
 export interface LabEditorialHeroProps {
   profile: PortfolioData['profile'];
   projects: ProjectItem[];
+  revealed?: boolean;
   scrollMetricsRef: React.RefObject<LabScrollMetrics>;
   onJumpSection: (id: string) => void;
   onInspectProject: (project: ProjectItem) => void;
@@ -17,6 +18,7 @@ export interface LabEditorialHeroProps {
 export function LabEditorialHero({
   profile,
   projects,
+  revealed = true,
   scrollMetricsRef,
   onJumpSection,
   onInspectProject,
@@ -141,14 +143,21 @@ export function LabEditorialHero({
         <div>
           <h1 className="select-none text-[clamp(2.95rem,14.5vw,4.35rem)] leading-[0.86] font-bold tracking-[-0.055em] text-[#F4F2ED] uppercase">
             <span className="block overflow-hidden">
-              <span className="lab-reveal-line block" style={{ animationDelay: '70ms' }}>
+              <span
+                className={revealed ? 'lab-reveal-line block' : 'block translate-y-[105%] opacity-0'}
+                style={revealed ? { animationDelay: '120ms' } : undefined}
+              >
                 {firstName}
               </span>
             </span>
             <span className="block overflow-hidden">
               <span
-                className="lab-reveal-line block text-[#F4F2ED]/90"
-                style={{ animationDelay: '150ms' }}
+                className={
+                  revealed
+                    ? 'lab-reveal-line block text-[#F4F2ED]/90'
+                    : 'block translate-y-[105%] text-[#F4F2ED]/90 opacity-0'
+                }
+                style={revealed ? { animationDelay: '200ms' } : undefined}
               >
                 {lastName}
                 <span className="text-[#FF4D1C]">.</span>
@@ -226,14 +235,21 @@ export function LabEditorialHero({
 
             <h1 className="lab-display-type select-none text-[#F4F2ED]">
               <span className="block overflow-hidden">
-                <span className="lab-reveal-line block" style={{ animationDelay: '70ms' }}>
+                <span
+                  className={revealed ? 'lab-reveal-line block' : 'block translate-y-[105%] opacity-0'}
+                  style={revealed ? { animationDelay: '120ms' } : undefined}
+                >
                   {firstName}
                 </span>
               </span>
               <span className="block overflow-hidden">
                 <span
-                  className="lab-reveal-line block text-[#F4F2ED]/88"
-                  style={{ animationDelay: '150ms' }}
+                  className={
+                    revealed
+                      ? 'lab-reveal-line block text-[#F4F2ED]/88'
+                      : 'block translate-y-[105%] text-[#F4F2ED]/88 opacity-0'
+                  }
+                  style={revealed ? { animationDelay: '200ms' } : undefined}
                 >
                   {lastName}
                   <span className="text-[#FF4D1C]">.</span>

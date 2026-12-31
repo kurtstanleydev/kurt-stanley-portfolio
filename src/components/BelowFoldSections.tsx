@@ -7,15 +7,12 @@ const loadServicesSection = () =>
   import('./ServicesSection').then((m) => ({ default: m.ServicesSection }));
 const loadContactSection = () =>
   import('./ContactSection').then((m) => ({ default: m.ContactSection }));
-const loadLabPortalPrompt = () =>
-  import('./LabPortalPrompt').then((m) => ({ default: m.LabPortalPrompt }));
 const loadFooter = () =>
   import('./Footer').then((m) => ({ default: m.Footer }));
 
 const LazyExperienceSection = lazy(loadExperienceSection);
 const LazyServicesSection = lazy(loadServicesSection);
 const LazyContactSection = lazy(loadContactSection);
-const LazyLabPortalPrompt = lazy(loadLabPortalPrompt);
 const LazyFooter = lazy(loadFooter);
 
 interface BelowFoldSectionsProps {
@@ -45,7 +42,6 @@ export const BelowFoldSections = memo(function BelowFoldSections({
       void loadExperienceSection();
       void loadServicesSection();
       void loadContactSection();
-      void loadLabPortalPrompt();
       void loadFooter();
     };
     const hash = window.location.hash.toLowerCase();
@@ -75,9 +71,6 @@ export const BelowFoldSections = memo(function BelowFoldSections({
       </Suspense>
       <Suspense fallback={<SectionShell id="contact" minHeight="min-h-[540px]" />}>
         <LazyContactSection prefillInquiry={prefillInquiry} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <LazyLabPortalPrompt />
       </Suspense>
     </>
   );

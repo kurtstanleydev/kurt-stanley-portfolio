@@ -280,6 +280,72 @@
   }
 }
 
+/* Full-screen Minimalist Bold Intro Interlude ("Want something more?") */
+.lab-intro-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  background-color: #050507;
+  transform: translate3d(0, 0, 0);
+  transition: transform 660ms var(--lab-ease-cinema) 110ms;
+  will-change: transform;
+  cursor: pointer;
+}
+
+.lab-intro-curtain--lifting {
+  transform: translate3d(0, -100%, 0);
+  pointer-events: none;
+}
+
+.lab-intro-headline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.27em;
+  row-gap: 0.08em;
+  max-width: 16ch;
+  text-align: center;
+  font-size: clamp(2.3rem, 7.6vw, 6.4rem);
+  line-height: 0.96;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  color: #f4f2ed;
+  user-select: none;
+}
+
+.lab-intro-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.lab-intro-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 112%, 0);
+  transition:
+    transform 620ms var(--lab-ease-out),
+    opacity 360ms ease;
+  will-change: transform, opacity;
+}
+
+.lab-intro-word--in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.lab-intro-word--out {
+  opacity: 0;
+  transform: translate3d(0, -112%, 0);
+  transition:
+    transform 360ms var(--lab-ease-cinema),
+    opacity 220ms ease;
+}
+
 /* Case Study Sheet Entrance (never from scale(0)) */
 .lab-case-sheet {
   animation: labCaseEnter 340ms var(--lab-ease-out) backwards;
@@ -326,7 +392,9 @@
 
   .lab-index-title,
   .lab-pill-btn::before,
-  .lab-orb-cta::before {
+  .lab-orb-cta::before,
+  .lab-intro-curtain,
+  .lab-intro-word {
     transition: none;
   }
 }

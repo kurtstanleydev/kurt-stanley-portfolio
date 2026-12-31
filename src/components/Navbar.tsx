@@ -6,7 +6,6 @@ import { toggleColorScheme } from '../utils/theme';
 import { safeHref, isExternalHttpUrl } from '../utils/url';
 import type { NavLinkItem } from './MobileNavMenu';
 import type { LabOrigin } from './lab/LabExperience';
-import { OPEN_LAB_EVENT } from './lab/labLauncher';
 import { useNavbarScrollSpy } from './useNavbarScrollSpy';
 
 const loadMobileNavMenu = () =>
@@ -14,6 +13,10 @@ const loadMobileNavMenu = () =>
 const LazyMobileNavMenu = lazy(loadMobileNavMenu);
 const loadLabExperience = () =>
   import('./lab/LabExperience').then((m) => ({ default: m.LabExperience }));
+const prefetchLabBundle = () => {
+  void loadLabExperience();
+  void import('./lab/LabScene3D');
+};
 const LazyLabExperience = lazy(loadLabExperience);
 
 export interface NavbarProps {
@@ -112,20 +115,6 @@ export function Navbar({
   useEffect(() => {
     if (mobileOpen) setMobileMenuMounted(true);
   }, [mobileOpen]);
-
-  useEffect(() => {
-    const onOpenLabEvent = (ev: Event) => {
-      const detail = (ev as CustomEvent<LabOrigin | undefined>).detail;
-      setLabOrigin(
-        detail ?? { x: Math.round(window.innerWidth * 0.5), y: Math.round(window.innerHeight * 0.5) }
-      );
-      onMobileOpenChange(false);
-      setLabMounted(true);
-      setLabOpen(true);
-    };
-    window.addEventListener(OPEN_LAB_EVENT, onOpenLabEvent);
-    return () => window.removeEventListener(OPEN_LAB_EVENT, onOpenLabEvent);
-  }, [onMobileOpenChange]);
 
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -385,8 +374,8 @@ export function Navbar({
 
           <button
             type="button"
-            onPointerEnter={() => void loadLabExperience()}
-            onFocus={() => void loadLabExperience()}
+            onPointerEnter={prefetchLabBundle}
+            onFocus={prefetchLabBundle}
             onClick={handleOpenLab}
             aria-label="Enter experimental Lab redesign"
             className="surface-card hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-300 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:inline-flex"

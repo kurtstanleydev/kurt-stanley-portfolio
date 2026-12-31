@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { ProjectItem } from '../../data/portfolio';
 import { useLabInertiaScroll } from './useLabInertiaScroll';
 import { useLabReveal } from './useLabReveal';
-import {
-  LabScene3D,
-  type LabHoverMediaState,
-  type LabSceneInteraction,
-} from './LabScene3D';
+import type { LabHoverMediaState, LabSceneInteraction } from './LabScene3D';
+import { LabIntroCurtain } from './LabIntroCurtain';
 import { LabTopBar, type LabChapter } from './LabTopBar';
 import { LabEditorialHero } from './LabEditorialHero';
 import { LabWorkIndex } from './LabWorkIndex';
@@ -17,6 +14,10 @@ import { LabClosingStage } from './LabClosingStage';
 import { LabCaseStudy } from './LabCaseStudy';
 import { createLabSoundEngine, type LabSoundEngine } from './labSound';
 import './labExperience.css';
+
+const LazyLabScene3D = lazy(() =>
+  import('./LabScene3D').then((m) => ({ default: m.LabScene3D }))
+);
 
 export interface LabOrigin {
   x: number;
@@ -45,6 +46,9 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
   const [rendered, setRendered] = useState(open);
   const [phase, setPhase] = useState<'entering' | 'open' | 'closing'>('entering');
   const [activeOrigin, setActiveOrigin] = useState<LabOrigin>(origin);
+  const [introActive, setIntroActive] = useState(false);
+  const [introRunKey, setIntroRunKey] = useState(0);
+  const [heroRevealed, setHeroRevealed] = useState(false);
   const [activeChapter, setActiveChapter] = useState<LabChapter>('hero');
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [highlightedSkill, setHighlightedSkill] = useState<string | null>(null);
@@ -157,8 +161,14 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     }
 
     if (open) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       setActiveOrigin(origin);
       setActiveChapter('hero');
+      setIntroActive(!reducedMotion);
+      setHeroRevealed(reducedMotion);
+      if (!reducedMotion) {
+        setIntroRunKey((k) => k + 1);
+      }
       setRendered(true);
       setPhase('entering');
       let raf2 = 0;
@@ -178,6 +188,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
 
     if (rendered) {
       hoverMediaRef.current.active = false;
+      setIntroActive(false);
       soundRef.current?.playClose();
       setPhase('closing');
       closeTimerRef.current = window.setTimeout(() => {
@@ -347,6 +358,14 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     [scrollToElement]
   );
 
+  const handleIntroRevealStart = useCallback(() => {
+    setHeroRevealed(true);
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroActive(false);
+  }, []);
+
   if (!rendered || typeof document === 'undefined') return null;
 
   const portalClass = [
@@ -371,13 +390,15 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
       }
     >
       <div className="lab-stage">
-        <LabScene3D
-          active={rendered}
-          preloadUrls={preloadUrls}
-          scrollMetricsRef={metricsRef}
-          hoverMediaRef={hoverMediaRef}
-          interactionRef={interactionRef}
-        />
+        <Suspense fallback={null}>
+          <LazyLabScene3D
+            active={rendered}
+            preloadUrls={preloadUrls}
+            scrollMetricsRef={metricsRef}
+            hoverMediaRef={hoverMediaRef}
+            interactionRef={interactionRef}
+          />
+        </Suspense>
 
         <div className="lab-vignette" aria-hidden="true" />
         <div className="lab-grain" aria-hidden="true" />
@@ -409,6 +430,7 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
           <LabEditorialHero
             profile={data.profile}
             projects={data.projects}
+            revealed={heroRevealed}
             scrollMetricsRef={metricsRef}
             onJumpSection={scrollToElement}
             onInspectProject={handleInspectProject}
@@ -451,6 +473,14 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
           onClose={handleCloseCaseStudy}
           onSelectProject={handleInspectProject}
         />
+
+        {introActive && (
+          <LabIntroCurtain
+            runKey={introRunKey}
+            onRevealStart={handleIntroRevealStart}
+            onComplete={handleIntroComplete}
+          />
+        )}
       </div>
     </div>,
     document.body
