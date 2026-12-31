@@ -9,12 +9,16 @@ import type {
   WorldZone,
 } from './worldTypes';
 import {
-  createAsphaltGridTexture,
-  createBoostChevronTexture,
+  createAsphaltPbrTextures,
   createGroundLabelTexture,
   createLetterBlockTexture,
 } from './worldTextures';
-import { buildContactPlaza, buildProjectBillboards } from './worldLandmarks';
+import {
+  buildContactPlaza,
+  buildProjectBillboards,
+  buildStackTotems,
+} from './worldLandmarks';
+import { buildStuntArena } from './worldStuntArena';
 
 export interface BuiltProvingGround {
   colliders: StaticCollider[];
@@ -57,20 +61,20 @@ export function buildObsidianProvingGround(
   const minimapBlips: WorldMinimapBlip[] = [];
   const animatedBeacons: THREE.Mesh[] = [];
 
-  // 1. Atmospheric Lighting & Fog
-  scene.background = new THREE.Color(0x07080c);
-  scene.fog = new THREE.FogExp2(0x07080c, 0.0145);
+  // 1. Studio Lighting Rig
+  scene.background = new THREE.Color(0x07080d);
+  scene.fog = new THREE.FogExp2(0x07080d, 0.0115);
 
-  scene.add(new THREE.HemisphereLight(0xb8c7e8, 0x16141a, 0.95));
+  scene.add(new THREE.HemisphereLight(0xc8d8ff, 0x18151d, 0.92));
 
-  const keyLight = new THREE.DirectionalLight(0xfff3e2, 1.55);
-  keyLight.position.set(24, 38, 22);
+  const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.65);
+  keyLight.position.set(26, 42, 24);
   if (!isCoarse) {
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 6;
-    keyLight.shadow.camera.far = 115;
-    const d = 52;
+    keyLight.shadow.camera.far = 120;
+    const d = 54;
     keyLight.shadow.camera.left = -d;
     keyLight.shadow.camera.right = d;
     keyLight.shadow.camera.top = d;
@@ -79,80 +83,78 @@ export function buildObsidianProvingGround(
   }
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xff5a26, 0.55);
-  rimLight.position.set(-28, 16, -26);
+  const rimLight = new THREE.DirectionalLight(0xa4bce8, 0.58);
+  rimLight.position.set(-30, 18, -28);
   scene.add(rimLight);
 
-  // 2. Matte Architectural Basalt / Asphalt Deck
-  const floorTex = trackTex(createAsphaltGridTexture());
+  // 2. Wet Architectural Basalt / Asphalt Deck (Dual Albedo + Roughness PBR Maps)
+  const asphalt = createAsphaltPbrTextures();
+  trackTex(asphalt.albedo);
+  trackTex(asphalt.roughness);
   const floorMat = trackMat(
     new THREE.MeshStandardMaterial({
-      map: floorTex,
-      roughness: 0.88,
-      metalness: 0.16,
+      map: asphalt.albedo,
+      roughnessMap: asphalt.roughness,
+      roughness: 0.92,
+      metalness: 0.24,
     })
   );
-  const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(140, 140)), floorMat);
+  const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(148, 148)), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
 
   const railMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x181a22,
-      metalness: 0.6,
-      roughness: 0.4,
-    })
+    new THREE.MeshStandardMaterial({ color: 0x1a1d28, metalness: 0.68, roughness: 0.34 })
   );
   const frameMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x12141a,
-      metalness: 0.72,
-      roughness: 0.3,
-    })
+    new THREE.MeshStandardMaterial({ color: 0x151822, metalness: 0.78, roughness: 0.26 })
   );
   const accentEmissiveMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xff4d1c,
       emissive: 0xff4d1c,
-      emissiveIntensity: 1.5,
-      roughness: 0.3,
+      emissiveIntensity: 1.65,
+      roughness: 0.26,
     })
   );
 
-  // Perimeter boundary rails
-  const perimeterPos = 55.2;
-  const railLong = trackGeo(new THREE.BoxGeometry(111, 0.55, 0.45));
-  const railWide = trackGeo(new THREE.BoxGeometry(0.45, 0.55, 111));
+  // Perimeter architectural barrier rails
+  const perimeterPos = 54.8;
+  const railLong = trackGeo(new THREE.BoxGeometry(110, 0.62, 0.5));
+  const railWide = trackGeo(new THREE.BoxGeometry(0.5, 0.62, 110));
   const northRail = new THREE.Mesh(railLong, railMat);
-  northRail.position.set(0, 0.28, -perimeterPos);
+  northRail.position.set(0, 0.31, -perimeterPos);
   const southRail = new THREE.Mesh(railLong, railMat);
-  southRail.position.set(0, 0.28, perimeterPos);
+  southRail.position.set(0, 0.31, perimeterPos);
   const westRail = new THREE.Mesh(railWide, railMat);
-  westRail.position.set(-perimeterPos, 0.28, 0);
+  westRail.position.set(-perimeterPos, 0.31, 0);
   const eastRail = new THREE.Mesh(railWide, railMat);
-  eastRail.position.set(perimeterPos, 0.28, 0);
+  eastRail.position.set(perimeterPos, 0.31, 0);
   scene.add(northRail, southRail, westRail, eastRail);
 
-  // Luminous vermilion runway axis lines
+  // Luminous vermilion runway axis lines + Apex Drift Skidpad ring
   const lineMat = trackMat(
     new THREE.MeshBasicMaterial({
       color: 0xff4d1c,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.34,
       depthWrite: false,
     })
   );
-  const axisN = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.16, 48)), lineMat);
+  const axisN = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.18, 56)), lineMat);
   axisN.rotation.x = -Math.PI / 2;
-  axisN.position.set(0, 0.02, -4);
-  const axisEW = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(66, 0.16)), lineMat);
+  axisN.position.set(0, 0.02, -1);
+  const axisEW = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(70, 0.18)), lineMat);
   axisEW.rotation.x = -Math.PI / 2;
-  axisEW.position.set(-4, 0.02, 4);
-  scene.add(axisN, axisEW);
+  axisEW.position.set(-6, 0.02, 14);
+  const driftRing = new THREE.Mesh(trackGeo(new THREE.RingGeometry(8.2, 8.5, 64)), lineMat);
+  driftRing.rotation.x = -Math.PI / 2;
+  driftRing.position.set(-34, 0.024, 28);
+  scene.add(axisN, axisEW, driftRing);
 
-  // District architectural floor stencils
-  const labelGeo = trackGeo(new THREE.PlaneGeometry(12.2, 3.05));
+  // Crisp 4:1 architectural floor stencils
+  const labelGeo = trackGeo(new THREE.PlaneGeometry(12.0, 3.0));
   const addGroundLabel = (x: number, z: number, kicker: string, title: string) => {
     const tex = trackTex(createGroundLabelTexture(kicker, title));
     const mesh = new THREE.Mesh(
@@ -165,13 +167,14 @@ export function buildObsidianProvingGround(
   };
 
   addGroundLabel(0, 10.6, '00 // Spawn Plaza', 'Drive To Explore');
-  addGroundLabel(0, -8.5, '01 // North & East', 'Engineered Works');
-  addGroundLabel(-20, 7.2, '02 // West Wing', 'Stunt & Bowling');
-  addGroundLabel(0, 27.5, '03 // South Plaza', 'Connect & Exit');
+  addGroundLabel(0, -11.5, '01 // North & East', 'Engineered Works');
+  addGroundLabel(-22, 20.5, '02 // West Wing', 'Stunt & Bowling');
+  addGroundLabel(-34, 28, '02B // Skidpad', 'Apex Drift');
+  addGroundLabel(0, 29.2, '03 // South Plaza', 'Connect & Exit');
 
-  // 3. Smashable 3D "KURT STANLEY" Title Monolith Cubes directly ahead of spawn
+  // 3. Smashable 3D "KURT" / "STANLEY" Monolith Cubes
   const sideBlockMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x161820, metalness: 0.65, roughness: 0.32 })
+    new THREE.MeshStandardMaterial({ color: 0x1a1d28, metalness: 0.72, roughness: 0.28 })
   );
   const letterGeo = trackGeo(new THREE.BoxGeometry(1.18, 1.32, 0.62));
   const titleRows = [
@@ -186,7 +189,7 @@ export function buildObsidianProvingGround(
       const isAccent = row.text === 'STANLEY' && idx === chars.length - 1;
       const frontTex = trackTex(createLetterBlockTexture(ch, isAccent));
       const frontMat = trackMat(
-        new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.32, metalness: 0.35 })
+        new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.28, metalness: 0.38 })
       );
       const mesh = new THREE.Mesh(letterGeo, [
         sideBlockMat,
@@ -204,6 +207,7 @@ export function buildObsidianProvingGround(
 
       knockables.push({
         id: `letter-${row.text}-${idx}`,
+        group: 'letter',
         mesh,
         homeX: bx,
         homeY: row.y,
@@ -229,7 +233,7 @@ export function buildObsidianProvingGround(
     });
   }
 
-  // 4. Projects District & South Contact Plaza
+  // 4. Museum-Grade Project Billboards, Stack Totems, Contact Plaza & Stunt Arena
   const tracker = { trackGeo, trackMat, trackTex };
   buildProjectBillboards(
     scene,
@@ -242,130 +246,19 @@ export function buildObsidianProvingGround(
     minimapBlips,
     animatedBeacons
   );
+  const stackFloaters = buildStackTotems(scene, frameMat, tracker, colliders, minimapBlips);
   buildContactPlaza(scene, data, tracker, zones, minimapBlips);
-
-  // 5. West Wing Playground: Stunt Launch Ramp + 10-Pin Bowling + Boost Strips
-  const rampW = 5.6;
-  const rampL = 10.4;
-  const rampH = 2.65;
-  const rampX = -22;
-  const rampZ = 14;
-
-  const rampShape = new THREE.Shape();
-  rampShape.moveTo(0, 0);
-  rampShape.lineTo(rampL, 0);
-  rampShape.lineTo(rampL, rampH);
-  rampShape.closePath();
-  const rampGeo = trackGeo(
-    new THREE.ExtrudeGeometry(rampShape, { depth: rampW, bevelEnabled: false })
+  const { boostTex } = buildStuntArena(
+    scene,
+    isCoarse,
+    frameMat,
+    accentEmissiveMat,
+    tracker,
+    ramps,
+    boostPads,
+    knockables,
+    minimapBlips
   );
-  rampGeo.rotateY(Math.PI / 2);
-  rampGeo.translate(-rampW / 2, 0, rampL / 2);
-  const rampMesh = new THREE.Mesh(rampGeo, frameMat);
-  rampMesh.position.set(rampX, 0, rampZ);
-  rampMesh.receiveShadow = true;
-  rampMesh.castShadow = !isCoarse;
-  scene.add(rampMesh);
-
-  const rampLip = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(rampW, 0.12, 0.22)),
-    accentEmissiveMat
-  );
-  rampLip.position.set(rampX, rampH + 0.04, rampZ - rampL / 2 + 0.12);
-  scene.add(rampLip);
-
-  const rampSlopeLen = Math.hypot(rampL, rampH);
-  const rampSlopeAngle = Math.atan2(rampH, rampL);
-  const rampRailGeo = trackGeo(new THREE.BoxGeometry(0.12, 0.08, rampSlopeLen));
-  const rampRailL = new THREE.Mesh(rampRailGeo, accentEmissiveMat);
-  rampRailL.position.set(rampX - rampW / 2 + 0.14, rampH / 2 + 0.05, rampZ);
-  rampRailL.rotation.x = rampSlopeAngle;
-  const rampRailR = new THREE.Mesh(rampRailGeo, accentEmissiveMat);
-  rampRailR.position.set(rampX + rampW / 2 - 0.14, rampH / 2 + 0.05, rampZ);
-  rampRailR.rotation.x = rampSlopeAngle;
-  scene.add(rampRailL, rampRailR);
-
-  ramps.push({
-    x: rampX,
-    z: rampZ,
-    halfW: rampW / 2,
-    halfL: rampL / 2,
-    height: rampH,
-    climbNorth: true,
-  });
-  minimapBlips.push({ id: 'stunt-ramp', x: rampX, z: rampZ, kind: 'ramp' });
-
-  const pinGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.44, 1.95, 12));
-  const pinMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x1b1d26, metalness: 0.78, roughness: 0.24 })
-  );
-  const pinBandGeo = trackGeo(new THREE.CylinderGeometry(0.37, 0.37, 0.18, 12));
-  let pinIdx = 0;
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col <= row; col++) {
-      const px = -22 + (col - row * 0.5) * 1.45;
-      const pz = -2.5 - row * 1.35;
-      const pinGroup = new THREE.Group();
-      const body = new THREE.Mesh(pinGeo, pinMat);
-      body.castShadow = !isCoarse;
-      const band = new THREE.Mesh(pinBandGeo, accentEmissiveMat);
-      band.position.y = 0.45;
-      pinGroup.add(body, band);
-      pinGroup.position.set(px, 0.98, pz);
-      scene.add(pinGroup);
-
-      knockables.push({
-        id: `pin-${pinIdx++}`,
-        mesh: pinGroup,
-        homeX: px,
-        homeY: 0.98,
-        homeZ: pz,
-        homeRotY: 0,
-        x: px,
-        y: 0.98,
-        z: pz,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        rx: 0,
-        ry: 0,
-        rz: 0,
-        vrx: 0,
-        vry: 0,
-        vrz: 0,
-        radius: 0.46,
-        halfH: 0.98,
-        mass: 0.65,
-        awake: false,
-      });
-    }
-  }
-
-  const boostTex = trackTex(createBoostChevronTexture());
-  const boostPadMat = trackMat(
-    new THREE.MeshBasicMaterial({ map: boostTex, transparent: true, opacity: 0.9, depthWrite: false })
-  );
-  const boostPadGeo = trackGeo(new THREE.PlaneGeometry(3.2, 6.2));
-  const boostConfigs = [
-    { x: -22, z: 24, dirX: 0, dirZ: -1 },
-    { x: 0, z: -15, dirX: 0, dirZ: -1 },
-    { x: 16, z: 10, dirX: 0, dirZ: -1 },
-  ];
-  for (const cfg of boostConfigs) {
-    const padMesh = new THREE.Mesh(boostPadGeo, boostPadMat);
-    padMesh.rotation.x = -Math.PI / 2;
-    padMesh.position.set(cfg.x, 0.035, cfg.z);
-    scene.add(padMesh);
-    boostPads.push({
-      x: cfg.x,
-      z: cfg.z,
-      halfW: 1.6,
-      halfL: 3.1,
-      dirX: cfg.dirX,
-      dirZ: cfg.dirZ,
-      cooldown: 0,
-    });
-  }
 
   return {
     colliders,
@@ -375,24 +268,41 @@ export function buildObsidianProvingGround(
     zones,
     minimapBlips,
     updateVisuals: (elapsed, activeZoneId) => {
-      boostTex.offset.y = -(elapsed * 1.45) % 1;
+      boostTex.offset.y = -(elapsed * 1.5) % 1;
+
+      for (let i = 0; i < stackFloaters.length; i++) {
+        const obj = stackFloaters[i];
+        obj.rotation.y = elapsed * (0.55 + i * 0.12);
+        obj.rotation.x = Math.sin(elapsed * 0.7 + i) * 0.25;
+        obj.position.y = 2.85 + Math.sin(elapsed * 1.7 + i * 1.3) * 0.18;
+      }
 
       for (let i = 0; i < zones.length; i++) {
         const z = zones[i];
-        if (!z.ringMesh) continue;
         const isActive = z.id === activeZoneId;
-        const mat = z.ringMesh.material as THREE.MeshBasicMaterial;
-        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.4 + i);
-        mat.opacity = isActive ? 0.95 : 0.34 + pulse * 0.18;
-        const targetScale = isActive ? 1.12 : 1.0;
-        z.ringMesh.scale.setScalar(
-          z.ringMesh.scale.x + (targetScale - z.ringMesh.scale.x) * 0.15
-        );
+        if (z.ringMesh) {
+          const mat = z.ringMesh.material as THREE.MeshBasicMaterial;
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.4 + i);
+          mat.opacity = isActive ? 0.96 : 0.36 + pulse * 0.2;
+          const targetScale = isActive ? 1.12 : 1.0;
+          z.ringMesh.scale.setScalar(
+            z.ringMesh.scale.x + (targetScale - z.ringMesh.scale.x) * 0.16
+          );
+        }
+        if (z.beaconMesh) {
+          const bMat = z.beaconMesh.material as THREE.MeshBasicMaterial;
+          const targetOp = isActive ? 0.26 + Math.sin(elapsed * 5) * 0.06 : 0;
+          bMat.opacity += (targetOp - bMat.opacity) * 0.16;
+          z.beaconMesh.visible = bMat.opacity > 0.01;
+          if (z.beaconMesh.visible) {
+            z.beaconMesh.rotation.y = elapsed * 0.8;
+          }
+        }
       }
 
       for (let i = 0; i < animatedBeacons.length; i++) {
         const mat = animatedBeacons[i].material as THREE.MeshStandardMaterial;
-        mat.emissiveIntensity = 1.2 + Math.sin(elapsed * 2.2 + i * 0.8) * 0.35;
+        mat.emissiveIntensity = 1.35 + Math.sin(elapsed * 2.2 + i * 0.8) * 0.35;
       }
     },
     dispose: () => {
