@@ -100,40 +100,48 @@ export function LabTopBar({
             </span>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <LabMagnetic strength={0.2}>
               <button
                 type="button"
                 onClick={onToggleSound}
                 aria-pressed={soundEnabled}
-                aria-label={soundEnabled ? 'Mute tactile sound' : 'Enable tactile sound'}
-                className={`inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors sm:px-3 ${
+                aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
+                title={soundEnabled ? 'Sound on' : 'Sound off'}
+                className={`relative inline-flex h-9 w-9 items-center justify-center rounded-md transition-[color,background-color,transform] duration-150 active:scale-[0.94] ${
                   soundEnabled
-                    ? 'border-[#FF4D1C]/60 bg-[#FF4D1C]/12 text-[#F4F2ED]'
-                    : 'border-white/[0.12] bg-[#0B0B0E]/70 text-[#8F8B83] hover:border-white/25 hover:text-[#F4F2ED]'
+                    ? 'text-[#F4F2ED] hover:bg-white/[0.06]'
+                    : 'text-[#78756E] hover:bg-white/[0.06] hover:text-[#F4F2ED]'
                 }`}
               >
                 {soundEnabled ? (
-                  <Volume2 className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span className="hidden sm:inline">
-                  {soundEnabled ? 'Sound On' : 'Sound Off'}
-                </span>
+                {soundEnabled && (
+                  <span
+                    className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#FF4D1C]"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             </LabMagnetic>
+
+            <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
 
             <LabMagnetic strength={0.22}>
               <button
                 ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/[0.15] bg-[#0B0B0E]/80 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F4F2ED] backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-[#FF4D1C] hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-[0.97] sm:px-4 sm:text-[11px]"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-md px-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#C8C4BC] transition-[color,background-color,transform] duration-150 hover:bg-white/[0.06] hover:text-[#F4F2ED] active:scale-[0.96]"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowLeft
+                  className="h-3.5 w-3.5 text-[#FF4D1C] transition-transform duration-200 group-hover:-translate-x-0.5"
+                  aria-hidden="true"
+                />
                 <span>Exit</span>
-                <span className="hidden sm:inline">Lab</span>
               </button>
             </LabMagnetic>
           </div>

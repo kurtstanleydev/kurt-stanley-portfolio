@@ -113,10 +113,10 @@ export function LabClosingStage({
             <button
               type="button"
               onClick={onExitLab}
-              className="inline-flex min-h-[34px] items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A49C] active:text-white"
+              className="group inline-flex min-h-[34px] items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[#9E9B94] transition-colors active:text-white"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Return to Minimal Site</span>
+              <ArrowLeft className="h-3 w-3 text-[#FF4D1C]" aria-hidden="true" />
+              <span>Minimal Site</span>
             </button>
           </div>
         </div>
@@ -177,7 +177,7 @@ export function LabClosingStage({
             <p className="max-w-[46ch] text-[15px] leading-relaxed text-[#A8A49C] lg:text-base">
               {contact.subtext}
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-5">
               <LabMagnetic strength={0.2}>
                 <a
                   href={`mailto:${contact.email}`}
@@ -194,12 +194,13 @@ export function LabClosingStage({
                 <button
                   type="button"
                   onClick={onExitLab}
-                  className="lab-pill-btn lab-pill-btn--ghost"
+                  className="group inline-flex min-h-[40px] items-center gap-1.5 px-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#9E9B94] transition-colors hover:text-[#F4F2ED]"
                 >
-                  <span className="relative z-10 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
-                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Return to Minimal Site</span>
-                  </span>
+                  <ArrowLeft
+                    className="h-3.5 w-3.5 text-[#FF4D1C] transition-transform duration-200 group-hover:-translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>Minimal Site</span>
                 </button>
               </LabMagnetic>
             </div>
