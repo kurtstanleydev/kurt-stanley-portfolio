@@ -9,61 +9,36 @@ export const SCULPTURE_VERTEX = /* glsl */ `
 
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;
-  varying vec3 vWorldPos;
-  varying float vDisplace;
+  varying vec3 vLocalPos;
+  varying vec3 vLocalNorm;
   varying float vRippleGlow;
 
-  float organicField(vec3 p, float t) {
-    float w1 = sin(p.x * 2.1 + t * 0.65) * cos(p.y * 1.9 - t * 0.52);
-    float w2 = sin(p.z * 2.4 + t * 0.44 + p.x * 1.1) * 0.55;
-    float w3 = cos((p.x + p.y + p.z) * 1.65 - t * 0.35) * 0.32;
-    return (w1 + w2 + w3) * 0.55;
-  }
-
   void main() {
-    vec3 pos = position;
-    vec3 norm = normalize(normal);
+    vec4 localPos = vec4(position, 1.0);
+    vec3 localNorm = normalize(normal);
 
-    float velAmt = clamp(uScrollVel, -1.6, 1.6);
-    float twistAngle = pos.y * (0.28 * velAmt + sin(uScrollProgress * 6.28318) * 0.14);
-    float ct = cos(twistAngle);
-    float st = sin(twistAngle);
-    pos.xz = mat2(ct, -st, st, ct) * pos.xz;
-    norm.xz = mat2(ct, -st, st, ct) * norm.xz;
+    #ifdef USE_INSTANCING
+      localPos = instanceMatrix * localPos;
+      localNorm = normalize(mat3(instanceMatrix) * localNorm);
+    #endif
 
-    float d0 = organicField(pos, uTime);
-    float pointerWave = sin(pos.x * 2.2 - uPointer.x * 2.4 + pos.y * 1.6 + uPointer.y * 2.0) * 0.045;
-    float disp = d0 * (0.095 + abs(velAmt) * 0.05) + pointerWave;
-
-    // Acoustic liquid ripple impulse expanding from click origin
+    // Luminous acoustic shockwave crest travelling across the 27-block matrix
     float rippleGlow = 0.0;
     if (uRippleAmp > 0.001 && uRippleAge >= 0.0 && uRippleAge < 2.6) {
-      vec3 dirPos = normalize(pos + vec3(0.0001));
+      vec3 dirPos = normalize(localPos.xyz + vec3(0.0001));
       vec3 dirOri = normalize(uRippleOrigin + vec3(0.0001));
       float waveDist = distance(dirPos, dirOri);
-      float front = uRippleAge * 2.1;
+      float front = uRippleAge * 2.6;
       float delta = waveDist - front;
-      float env = exp(-abs(delta) * 4.2) * exp(-uRippleAge * 1.35) * uRippleAmp;
-      float ring = sin(delta * 16.0) * env;
-      disp += ring * 0.15;
-      rippleGlow = clamp(abs(ring) * 2.6 + env * 0.55, 0.0, 1.0);
+      float env = exp(-abs(delta) * 4.0) * exp(-uRippleAge * 1.45) * uRippleAmp;
+      rippleGlow = clamp(env * 1.35, 0.0, 1.0);
     }
 
-    // Finite-difference normal perturbation for liquid chrome highlights
-    float eps = 0.035;
-    float dx = organicField(pos + vec3(eps, 0.0, 0.0), uTime) - d0;
-    float dy = organicField(pos + vec3(0.0, eps, 0.0), uTime) - d0;
-    float dz = organicField(pos + vec3(0.0, 0.0, eps), uTime) - d0;
-    vec3 grad = vec3(dx, dy, dz) / eps;
-    vec3 perturbedNormal = normalize(norm - grad * 0.11);
-
-    pos += norm * disp;
-
-    vec4 worldPosition = modelMatrix * vec4(pos, 1.0);
-    vWorldPos = worldPosition.xyz;
-    vNormalWorld = normalize(mat3(modelMatrix) * perturbedNormal);
+    vec4 worldPosition = modelMatrix * localPos;
+    vLocalPos = localPos.xyz;
+    vLocalNorm = localNorm;
+    vNormalWorld = normalize(mat3(modelMatrix) * localNorm);
     vViewDir = normalize(cameraPosition - worldPosition.xyz);
-    vDisplace = disp;
     vRippleGlow = rippleGlow;
 
     gl_Position = projectionMatrix * viewMatrix * worldPosition;
@@ -79,8 +54,8 @@ export const SCULPTURE_FRAGMENT = /* glsl */ `
 
   varying vec3 vNormalWorld;
   varying vec3 vViewDir;
-  varying vec3 vWorldPos;
-  varying float vDisplace;
+  varying vec3 vLocalPos;
+  varying vec3 vLocalNorm;
   varying float vRippleGlow;
 
   void main() {
@@ -88,17 +63,20 @@ export const SCULPTURE_FRAGMENT = /* glsl */ `
     vec3 V = normalize(vViewDir);
     vec3 R = reflect(-V, N);
 
-    // Chapter-aware material weights:
-    // Hero = glossy liquid chrome; Work = recessed matte carbon; Contact = molten vermilion rim
+    // Chapter-aware surface balance:
+    // Hero = brushed obsidian titanium; Work = matte architectural carbon; Contact = molten seam monolith
     float workMatte =
-      smoothstep(0.15, 0.30, uScrollProgress) *
+      smoothstep(0.14, 0.30, uScrollProgress) *
       (1.0 - smoothstep(0.50, 0.66, uScrollProgress));
-    float contactWarm = smoothstep(0.75, 0.96, uScrollProgress);
+    float practiceNodes =
+      smoothstep(0.46, 0.64, uScrollProgress) *
+      (1.0 - smoothstep(0.78, 0.92, uScrollProgress));
+    float contactWarm = smoothstep(0.76, 0.95, uScrollProgress);
 
-    // Architectural studio three-point lighting
-    vec3 keyDir = normalize(vec3(-0.65, 0.85, 0.55));
-    vec3 fillDir = normalize(vec3(0.82, -0.25, 0.45));
-    vec3 rimDir = normalize(vec3(0.12, 0.45, -0.88));
+    // Crisp studio three-point key / fill / rim lighting for machined beveled edges
+    vec3 keyDir = normalize(vec3(-0.62, 0.86, 0.58));
+    vec3 fillDir = normalize(vec3(0.84, -0.22, 0.46));
+    vec3 rimDir = normalize(vec3(0.14, 0.48, -0.86));
 
     float keyDiff = max(dot(N, keyDir), 0.0);
     float fillDiff = max(dot(N, fillDir), 0.0);
@@ -107,49 +85,59 @@ export const SCULPTURE_FRAGMENT = /* glsl */ `
     vec3 H2 = normalize(fillDir + V);
     vec3 H3 = normalize(rimDir + V);
 
-    float specPow = mix(74.0, 26.0, workMatte);
+    float specPow = mix(96.0, 38.0, workMatte);
     float specKey = pow(max(dot(N, H1), 0.0), specPow);
-    float specBroad = pow(max(dot(N, H1), 0.0), 14.0);
-    float specFill = pow(max(dot(N, H2), 0.0), 32.0);
-    float specRim = pow(max(dot(N, H3), 0.0), 22.0);
+    float specBroad = pow(max(dot(N, H1), 0.0), 16.0);
+    float specFill = pow(max(dot(N, H2), 0.0), 42.0);
+    float specRim = pow(max(dot(N, H3), 0.0), 26.0);
 
     float ndv = clamp(dot(N, V), 0.0, 1.0);
-    float fresnel = pow(1.0 - ndv, 3.2);
-    float fresnelTight = pow(1.0 - ndv, 5.5);
+    float fresnel = pow(1.0 - ndv, 3.0);
+    float fresnelEdge = pow(1.0 - ndv, 5.2);
 
-    // Studio softbox horizon reflection band
-    float envBand = smoothstep(0.08, 0.62, R.y) * 0.48 + smoothstep(-0.35, 0.08, R.y) * 0.12;
-    float sheenStreak = pow(max(0.0, 1.0 - abs(R.y - 0.22 + sin(R.x * 2.4 + uTime * 0.2) * 0.08)), 9.0);
+    // Subtle brushed-titanium studio softbox strip reflection
+    float envBand = smoothstep(0.06, 0.66, R.y) * 0.46 + smoothstep(-0.35, 0.06, R.y) * 0.10;
+    float sheenStreak = pow(max(0.0, 1.0 - abs(R.y - 0.24 + sin(R.x * 2.2 + uTime * 0.18) * 0.06)), 11.0);
 
-    vec3 baseObsidian = mix(vec3(0.036, 0.038, 0.044), vec3(0.024, 0.025, 0.03), workMatte);
+    // Subtle machined micro-grain along titanium planes
+    float microBrush = sin(vLocalPos.x * 48.0 + vLocalPos.y * 12.0) * 0.012;
+
+    vec3 baseObsidian = mix(vec3(0.038, 0.040, 0.046), vec3(0.025, 0.026, 0.031), workMatte) + microBrush;
     vec3 warmStudio = vec3(0.96, 0.94, 0.89);
-    vec3 coolSteel = vec3(0.62, 0.69, 0.82);
+    vec3 coolSteel = vec3(0.66, 0.73, 0.85);
     vec3 moltenVermilion = vec3(1.0, 0.30, 0.11);
 
-    float glossScale = mix(1.0, 0.42, workMatte);
+    float glossScale = mix(1.0, 0.55, workMatte);
 
     vec3 col = baseObsidian;
-    col += warmStudio * (keyDiff * 0.13 + specBroad * 0.14 * glossScale + specKey * 0.84 * glossScale);
-    col += coolSteel * (fillDiff * 0.07 + specFill * 0.22 * glossScale + envBand * 0.17 * glossScale);
-    col += warmStudio * sheenStreak * 0.26 * glossScale;
+    col += warmStudio * (keyDiff * 0.16 + specBroad * 0.16 * glossScale + specKey * 0.92 * glossScale);
+    col += coolSteel * (fillDiff * 0.08 + specFill * 0.26 * glossScale + envBand * 0.20 * glossScale);
+    col += warmStudio * sheenStreak * 0.30 * glossScale;
 
-    // Subtle liquid iridescence + mood accent along grazing Fresnel edges
-    float velBoost = min(abs(uScrollVel) * 0.42, 0.48);
-    vec3 edgeAccent = mix(uMoodColor, moltenVermilion, 0.35 + contactWarm * 0.55);
-    col += mix(coolSteel, edgeAccent, 0.55 + uHoverActive * 0.3 + contactWarm * 0.35) * fresnel * (0.42 + velBoost + contactWarm * 0.28);
-    col += edgeAccent * (fresnelTight * (0.58 + uHoverActive * 0.35 + contactWarm * 0.52) + specRim * (0.22 + contactWarm * 0.35));
+    // Internal molten seam bounce light (strongest on inner faces near core (0,0,0))
+    float distCenter = length(vLocalPos);
+    vec3 radialDir = normalize(vLocalPos + vec3(0.0001));
+    float inwardFace = clamp(-dot(normalize(vLocalNorm), radialDir) * 0.75 + 0.35, 0.0, 1.0);
+    float coreProximity = 1.0 - smoothstep(0.28, 1.38, distCenter);
+    float seamIntensity = coreProximity * inwardFace * (0.48 + contactWarm * 0.82 + workMatte * 0.22);
 
-    // Luminous acoustic ripple crest pulse
-    col += mix(warmStudio, moltenVermilion, 0.42) * vRippleGlow * 0.68;
+    vec3 edgeAccent = mix(uMoodColor, moltenVermilion, 0.42 + contactWarm * 0.55);
+    col += edgeAccent * seamIntensity * 1.15;
 
-    // Micro ridge contrast from vertex displacement
-    col += warmStudio * smoothstep(0.04, 0.12, vDisplace) * 0.07 * glossScale;
+    // Grazing titanium & mood rim highlights
+    float velBoost = min(abs(uScrollVel) * 0.36, 0.44);
+    col += mix(coolSteel, edgeAccent, 0.38 + uHoverActive * 0.38 + contactWarm * 0.45 + practiceNodes * 0.18)
+      * fresnel * (0.40 + velBoost + contactWarm * 0.24);
+    col += edgeAccent * (fresnelEdge * (0.48 + uHoverActive * 0.35 + contactWarm * 0.55) + specRim * (0.20 + contactWarm * 0.36));
 
-    // Soft atmospheric depth dim when hovering project media plane
-    col *= mix(1.0, 0.64, uHoverActive);
+    // Luminous ripple shockwave flash
+    col += mix(warmStudio, moltenVermilion, 0.45) * vRippleGlow * 0.78;
+
+    // Soft atmospheric depth recession while hovering desktop project preview plane
+    col *= mix(1.0, 0.62, uHoverActive);
 
     // Filmic tone-curve compression
-    col = col / (col + vec3(0.82));
+    col = col / (col + vec3(0.80));
     col = pow(col, vec3(0.96));
 
     gl_FragColor = vec4(col, 1.0);

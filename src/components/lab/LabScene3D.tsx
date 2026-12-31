@@ -18,6 +18,7 @@ import {
   sampleKeysInto,
   scheduleIdlePreload,
 } from './labSceneHelpers';
+import { createMatrixSculpture } from './labMatrixSculpture';
 
 export interface LabHoverMediaState {
   imageUrl: string | null;
@@ -88,16 +89,7 @@ export function LabScene3D({
     );
     camera.position.set(0, 0.15, 5.4);
 
-    // 1. Reactive Liquid-Obsidian Sculptural Centerpiece
-    const sculptureGeo = new THREE.TorusKnotGeometry(
-      1.18,
-      0.33,
-      isCoarsePointer ? 96 : 180,
-      isCoarsePointer ? 22 : 44,
-      2,
-      3
-    );
-
+    // 1. 4-Chapter Morphing Kinetic Obsidian Matrix (27 chamfered titanium cubes + molten core)
     const moodColor = new THREE.Color('#FF4D1C');
     const targetMoodColor = new THREE.Color('#FF4D1C');
 
@@ -118,8 +110,9 @@ export function LabScene3D({
       fragmentShader: SCULPTURE_FRAGMENT,
       uniforms: sculptureUniforms,
     });
-    const sculptureMesh = new THREE.Mesh(sculptureGeo, sculptureMat);
-    scene.add(sculptureMesh);
+    const matrixSculpture = createMatrixSculpture(sculptureMat);
+    const sculptureGroup = matrixSculpture.group;
+    scene.add(sculptureGroup);
 
     const halo = createArchitecturalHalo();
     scene.add(halo.group);
@@ -336,17 +329,18 @@ export function LabScene3D({
         lookTarget.set(pose.lookX, pose.lookY, pose.lookZ);
         camera.lookAt(lookTarget);
 
-        sculptureMesh.position.x = lerp(sculptureMesh.position.x, pose.meshX, Math.min(1, dt * 4.5));
-        sculptureMesh.position.y = lerp(sculptureMesh.position.y, pose.meshY, Math.min(1, dt * 4.5));
-        sculptureMesh.position.z = lerp(sculptureMesh.position.z, pose.meshZ, Math.min(1, dt * 4.5));
-        const s = lerp(sculptureMesh.scale.x, pose.scale, Math.min(1, dt * 4.5));
-        sculptureMesh.scale.setScalar(s);
+        sculptureGroup.position.x = lerp(sculptureGroup.position.x, pose.meshX, Math.min(1, dt * 4.5));
+        sculptureGroup.position.y = lerp(sculptureGroup.position.y, pose.meshY, Math.min(1, dt * 4.5));
+        sculptureGroup.position.z = lerp(sculptureGroup.position.z, pose.meshZ, Math.min(1, dt * 4.5));
+        const s = lerp(sculptureGroup.scale.x, pose.scale, Math.min(1, dt * 4.5));
+        sculptureGroup.scale.setScalar(s);
 
-        sculptureMesh.rotation.y =
-          elapsed * 0.22 + progress * Math.PI * 1.65 + pointerSmooth.x * 0.35 + spinOffsetY;
-        sculptureMesh.rotation.x =
-          Math.sin(elapsed * 0.16) * 0.24 + progress * 0.85 - pointerSmooth.y * 0.28 + spinOffsetX;
-        sculptureMesh.rotation.z = Math.cos(elapsed * 0.12) * 0.12;
+        // Heroic isometric pitch + continuous gentle orbit + drag momentum
+        sculptureGroup.rotation.y =
+          0.68 + elapsed * 0.19 + progress * Math.PI * 1.45 + pointerSmooth.x * 0.32 + spinOffsetY;
+        sculptureGroup.rotation.x =
+          0.42 + Math.sin(elapsed * 0.15) * 0.16 + progress * 0.45 - pointerSmooth.y * 0.24 + spinOffsetX;
+        sculptureGroup.rotation.z = Math.cos(elapsed * 0.11) * 0.08;
 
         sculptureUniforms.uTime.value = elapsed;
         sculptureUniforms.uScrollProgress.value = progress;
@@ -358,12 +352,23 @@ export function LabScene3D({
           Math.min(1, dt * 6.5)
         );
 
-        const haloIn = THREE.MathUtils.smoothstep(progress, 0.48, 0.62);
-        const haloOut = 1 - THREE.MathUtils.smoothstep(progress, 0.80, 0.94);
+        matrixSculpture.update({
+          elapsed,
+          progress,
+          scrollVel: sculptureUniforms.uScrollVel.value,
+          hoverActive: sculptureUniforms.uHoverActive.value,
+          rippleAge: sculptureUniforms.uRippleAge.value,
+          rippleAmp: sculptureUniforms.uRippleAmp.value,
+          rippleOrigin: sculptureUniforms.uRippleOrigin.value,
+          moodColor,
+        });
+
+        const haloIn = THREE.MathUtils.smoothstep(progress, 0.46, 0.60);
+        const haloOut = 1 - THREE.MathUtils.smoothstep(progress, 0.78, 0.92);
         const haloAlpha = haloIn * haloOut * (1 - sculptureUniforms.uHoverActive.value * 0.7);
         halo.group.visible = haloAlpha > 0.008;
         if (halo.group.visible) {
-          halo.group.position.copy(sculptureMesh.position);
+          halo.group.position.copy(sculptureGroup.position);
           halo.group.scale.setScalar(s * (0.94 + haloAlpha * 0.08));
           halo.group.rotation.y = -elapsed * 0.14 - spinOffsetY * 0.35;
           halo.group.rotation.x = elapsed * 0.08;
@@ -444,7 +449,8 @@ export function LabScene3D({
       window.removeEventListener('resize', onResize);
 
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
-      sculptureGeo.dispose();
+      matrixSculpture.geometries.forEach((g) => g.dispose());
+      matrixSculpture.coreMaterial.dispose();
       sculptureMat.dispose();
       halo.geometries.forEach((g) => g.dispose());
       halo.materials.forEach((m) => m.dispose());
