@@ -8,20 +8,20 @@
   inset: 0;
   z-index: 60;
   overflow: hidden;
-  background-color: #070709;
+  background-color: #050507;
   color: #f4f2ed;
-  clip-path: circle(0px at var(--lab-origin-x, 88vw) var(--lab-origin-y, 28px));
-  transition: clip-path 680ms var(--lab-ease-cinema);
-  will-change: clip-path;
+  transform: translate3d(0, 100%, 0);
+  transition: transform 500ms var(--lab-ease-cinema);
+  will-change: transform;
 }
 
 .lab-portal--open {
-  clip-path: circle(165vmax at var(--lab-origin-x, 88vw) var(--lab-origin-y, 28px));
+  transform: translate3d(0, 0, 0);
 }
 
 .lab-portal--closing {
-  clip-path: circle(0px at var(--lab-origin-x, 88vw) var(--lab-origin-y, 28px));
-  transition: clip-path 520ms var(--lab-ease-cinema);
+  transform: translate3d(0, 100%, 0);
+  transition: transform 460ms var(--lab-ease-cinema);
 }
 
 .lab-stage {
@@ -32,6 +32,20 @@
     radial-gradient(circle at 72% 24%, rgba(255, 77, 28, 0.08), transparent 44%),
     radial-gradient(circle at 18% 78%, rgba(124, 146, 186, 0.07), transparent 48%),
     #070709;
+}
+
+/* Subtle cinema camera pull-back as the split shutters open */
+.lab-stage--primed .lab-scroll {
+  transform: scale(1.04);
+  opacity: 0;
+}
+
+.lab-stage--revealing .lab-scroll {
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 820ms var(--lab-ease-out) 110ms,
+    opacity 540ms ease 110ms;
 }
 
 .lab-vignette {
@@ -280,7 +294,7 @@
   }
 }
 
-/* Full-screen Minimalist Bold Intro Interlude ("Want something more?") */
+/* Full-screen 3-Beat Intro + Widescreen Split-Shutter Reveal */
 .lab-intro-curtain {
   position: fixed;
   inset: 0;
@@ -289,32 +303,111 @@
   align-items: center;
   justify-content: center;
   padding: 0 24px;
-  background-color: #050507;
-  transform: translate3d(0, 0, 0);
-  transition: transform 660ms var(--lab-ease-cinema) 110ms;
-  will-change: transform;
+  overflow: hidden;
   cursor: pointer;
 }
 
-.lab-intro-curtain--lifting {
-  transform: translate3d(0, -100%, 0);
+.lab-intro-curtain--splitting {
   pointer-events: none;
 }
 
+.lab-intro-shutter {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  background-color: #050507;
+  transform: translate3d(0, 0, 0);
+  transition: transform 680ms var(--lab-ease-cinema) 150ms;
+  will-change: transform;
+}
+
+.lab-intro-shutter--top {
+  top: 0;
+  height: 50.5%;
+}
+
+.lab-intro-shutter--bottom {
+  bottom: 0;
+  height: 50.5%;
+}
+
+.lab-intro-curtain--splitting .lab-intro-shutter--top {
+  transform: translate3d(0, -104%, 0);
+}
+
+.lab-intro-curtain--splitting .lab-intro-shutter--bottom {
+  transform: translate3d(0, 104%, 0);
+}
+
+.lab-intro-seam {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(244, 242, 237, 0.42) 30%,
+    rgba(255, 77, 28, 0.72) 50%,
+    rgba(244, 242, 237, 0.42) 70%,
+    transparent 100%
+  );
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition:
+    transform 240ms var(--lab-ease-out),
+    opacity 220ms ease;
+  will-change: transform, opacity;
+}
+
+.lab-intro-curtain--splitting .lab-intro-seam {
+  opacity: 0;
+  transform: scaleX(1);
+  animation: labSeamFlash 420ms var(--lab-ease-out) forwards;
+}
+
+@keyframes labSeamFlash {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  38% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
 .lab-intro-headline {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   column-gap: 0.27em;
   row-gap: 0.08em;
-  max-width: 16ch;
+  max-width: 15ch;
   text-align: center;
-  font-size: clamp(2.3rem, 7.6vw, 6.4rem);
-  line-height: 0.96;
+  font-size: clamp(2.25rem, 7.2vw, 6.1rem);
+  line-height: 0.98;
   font-weight: 700;
   letter-spacing: -0.05em;
   color: #f4f2ed;
   user-select: none;
+}
+
+.lab-intro-headline--md {
+  max-width: 20ch;
+  font-size: clamp(1.65rem, 4.6vw, 3.85rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
 }
 
 .lab-intro-mask {
@@ -326,11 +419,15 @@
 .lab-intro-word {
   display: inline-block;
   opacity: 0;
-  transform: translate3d(0, 112%, 0);
+  transform: translate3d(0, 114%, 0);
   transition:
-    transform 620ms var(--lab-ease-out),
-    opacity 360ms ease;
+    transform 520ms var(--lab-ease-out),
+    opacity 320ms ease;
   will-change: transform, opacity;
+}
+
+.lab-intro-word--dim {
+  color: rgba(244, 242, 237, 0.56);
 }
 
 .lab-intro-word--in {
@@ -340,10 +437,10 @@
 
 .lab-intro-word--out {
   opacity: 0;
-  transform: translate3d(0, -112%, 0);
+  transform: translate3d(0, -114%, 0);
   transition:
-    transform 360ms var(--lab-ease-cinema),
-    opacity 220ms ease;
+    transform 280ms var(--lab-ease-cinema),
+    opacity 190ms ease;
 }
 
 /* Case Study Sheet Entrance (never from scale(0)) */
@@ -366,12 +463,19 @@
   .lab-portal,
   .lab-portal--open,
   .lab-portal--closing {
-    clip-path: none;
+    transform: none;
     transition: opacity 200ms ease;
   }
 
   .lab-portal:not(.lab-portal--open) {
     opacity: 0;
+  }
+
+  .lab-stage--primed .lab-scroll,
+  .lab-stage--revealing .lab-scroll {
+    transform: none;
+    opacity: 1;
+    transition: none;
   }
 
   .lab-reveal-line,
@@ -393,8 +497,10 @@
   .lab-index-title,
   .lab-pill-btn::before,
   .lab-orb-cta::before,
-  .lab-intro-curtain,
+  .lab-intro-shutter,
+  .lab-intro-seam,
   .lab-intro-word {
     transition: none;
+    animation: none;
   }
 }

@@ -19,22 +19,16 @@ const LazyLabScene3D = lazy(() =>
   import('./LabScene3D').then((m) => ({ default: m.LabScene3D }))
 );
 
-export interface LabOrigin {
-  x: number;
-  y: number;
-}
-
 export interface LabExperienceProps {
   open: boolean;
-  origin: LabOrigin;
   onClose: () => void;
 }
 
-const CLOSE_ANIMATION_MS = 560;
+const CLOSE_ANIMATION_MS = 480;
 const INTERACTIVE_SELECTOR =
   'button, a, input, textarea, select, video, [role="button"], [data-lab-native-scroll="true"]';
 
-export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
+export function LabExperience({ open, onClose }: LabExperienceProps) {
   const { data } = usePortfolio();
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -45,7 +39,6 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
 
   const [rendered, setRendered] = useState(open);
   const [phase, setPhase] = useState<'entering' | 'open' | 'closing'>('entering');
-  const [activeOrigin, setActiveOrigin] = useState<LabOrigin>(origin);
   const [introActive, setIntroActive] = useState(false);
   const [introRunKey, setIntroRunKey] = useState(0);
   const [heroRevealed, setHeroRevealed] = useState(false);
@@ -162,7 +155,6 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
 
     if (open) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      setActiveOrigin(origin);
       setActiveChapter('hero');
       setIntroActive(!reducedMotion);
       setHeroRevealed(reducedMotion);
@@ -196,23 +188,13 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
         setInspectedProject(null);
       }, CLOSE_ANIMATION_MS);
     }
-  }, [open, origin, rendered, scrollToTop]);
+  }, [open, rendered, scrollToTop]);
 
-  const triggerClose = useCallback(
-    (e?: React.MouseEvent<HTMLButtonElement>) => {
-      if (e) {
-        const rect = e.currentTarget.getBoundingClientRect();
-        setActiveOrigin({
-          x: Math.round(rect.left + rect.width * 0.5),
-          y: Math.round(rect.top + rect.height * 0.5),
-        });
-      }
-      hoverMediaRef.current.active = false;
-      setInspectedProject(null);
-      onClose();
-    },
-    [onClose]
-  );
+  const triggerClose = useCallback(() => {
+    hoverMediaRef.current.active = false;
+    setInspectedProject(null);
+    onClose();
+  }, [onClose]);
 
   useEffect(() => {
     if (!rendered) return;
@@ -376,20 +358,22 @@ export function LabExperience({ open, origin, onClose }: LabExperienceProps) {
     .filter(Boolean)
     .join(' ');
 
+  const stageClass = [
+    'lab-stage',
+    introActive && !heroRevealed ? 'lab-stage--primed' : '',
+    introActive && heroRevealed ? 'lab-stage--revealing' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="KST Spatial Studio — Experimental Portfolio Edition"
       className={portalClass}
-      style={
-        {
-          '--lab-origin-x': `${activeOrigin.x}px`,
-          '--lab-origin-y': `${activeOrigin.y}px`,
-        } as React.CSSProperties
-      }
     >
-      <div className="lab-stage">
+      <div className={stageClass}>
         <Suspense fallback={null}>
           <LazyLabScene3D
             active={rendered}

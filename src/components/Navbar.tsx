@@ -5,7 +5,6 @@ import { getShortcutLabel } from '../utils/platform';
 import { toggleColorScheme } from '../utils/theme';
 import { safeHref, isExternalHttpUrl } from '../utils/url';
 import type { NavLinkItem } from './MobileNavMenu';
-import type { LabOrigin } from './lab/LabExperience';
 import { useNavbarScrollSpy } from './useNavbarScrollSpy';
 
 const loadMobileNavMenu = () =>
@@ -92,25 +91,12 @@ export function Navbar({
   const [mobileMenuMounted, setMobileMenuMounted] = useState(mobileOpen);
   const [labOpen, setLabOpen] = useState(false);
   const [labMounted, setLabMounted] = useState(false);
-  const [labOrigin, setLabOrigin] = useState<LabOrigin>({ x: 0, y: 0 });
 
-  const handleOpenLab = useCallback(
-    (e?: React.MouseEvent<HTMLButtonElement>) => {
-      if (e) {
-        const rect = e.currentTarget.getBoundingClientRect();
-        setLabOrigin({
-          x: Math.round(rect.left + rect.width * 0.5),
-          y: Math.round(rect.top + rect.height * 0.5),
-        });
-      } else {
-        setLabOrigin({ x: Math.round(window.innerWidth * 0.85), y: 28 });
-      }
-      onMobileOpenChange(false);
-      setLabMounted(true);
-      setLabOpen(true);
-    },
-    [onMobileOpenChange]
-  );
+  const handleOpenLab = useCallback(() => {
+    onMobileOpenChange(false);
+    setLabMounted(true);
+    setLabOpen(true);
+  }, [onMobileOpenChange]);
 
   useEffect(() => {
     if (mobileOpen) setMobileMenuMounted(true);
@@ -463,7 +449,7 @@ export function Navbar({
 
       {labMounted && (
         <Suspense fallback={null}>
-          <LazyLabExperience open={labOpen} origin={labOrigin} onClose={() => setLabOpen(false)} />
+          <LazyLabExperience open={labOpen} onClose={() => setLabOpen(false)} />
         </Suspense>
       )}
 
