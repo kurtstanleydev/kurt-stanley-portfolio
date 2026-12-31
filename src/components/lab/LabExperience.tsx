@@ -444,7 +444,6 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
           />
 
           <LabClosingStage
-            profile={data.profile}
             contact={data.contact}
             onExitLab={triggerClose}
             onCopyChime={handleCopyChime}

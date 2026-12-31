@@ -1,45 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, Copy } from 'lucide-react';
 import type { PortfolioData } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
 import { LabMagnetic } from './LabMagnetic';
 
 export interface LabClosingStageProps {
-  profile: PortfolioData['profile'];
   contact: PortfolioData['contact'];
   onExitLab: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   onCopyChime?: () => void;
 }
 
-function formatManilaClock(): string {
-  try {
-    return new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Manila',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    }).format(new Date());
-  } catch {
-    return 'UTC+8';
-  }
-}
-
 export function LabClosingStage({
-  profile,
   contact,
   onExitLab,
   onCopyChime,
 }: LabClosingStageProps) {
   const [copied, setCopied] = useState(false);
-  const [clock, setClock] = useState<string>(() => formatManilaClock());
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (!document.hidden) setClock(formatManilaClock());
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
 
   const handleCopyEmail = async () => {
     try {
@@ -133,24 +109,21 @@ export function LabClosingStage({
             ))}
           </div>
 
-          <div className="flex items-center justify-between border-t border-white/[0.09] pt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-[#78756E]">
+          <div className="pt-1">
             <button
               type="button"
               onClick={onExitLab}
-              className="inline-flex min-h-[34px] items-center gap-1.5 text-[#D4D0C8] active:text-white"
+              className="inline-flex min-h-[34px] items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A8A49C] active:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Minimal Site</span>
+              <span>Return to Minimal Site</span>
             </button>
-            <span className="tabular-nums">
-              MNL {clock} {profile.timezone}
-            </span>
           </div>
         </div>
       </div>
 
-      {/* DESKTOP CLOSING STAGE (100% preserved) */}
-      <div className="hidden min-h-[90svh] flex-col justify-between px-10 pt-28 pb-10 md:flex lg:px-14">
+      {/* DESKTOP CLOSING STAGE */}
+      <div className="hidden min-h-[82svh] flex-col justify-center px-10 pt-24 pb-20 md:flex lg:px-14">
         <div className="mx-auto w-full max-w-[1440px]">
           <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
             <span className="text-[#FF4D1C]">05</span> — Contact
@@ -247,14 +220,6 @@ export function LabClosingStage({
               ))}
             </div>
           </div>
-        </div>
-
-        {/* Architectural Colophon */}
-        <div className="mx-auto mt-20 flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 border-t border-white/[0.1] pt-6 font-mono text-[11px] uppercase tracking-[0.16em] text-[#78756E]">
-          <span>{profile.name} // Lab Edition</span>
-          <span className="tabular-nums">
-            Manila PH — {clock} {profile.timezone}
-          </span>
         </div>
       </div>
     </footer>
