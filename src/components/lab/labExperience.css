@@ -19,6 +19,11 @@
   transform: translate3d(0, 0, 0);
 }
 
+.lab-portal :is(button, a):focus-visible {
+  outline: 1.5px solid #ff4d1c;
+  outline-offset: 3px;
+}
+
 .lab-portal--closing {
   background-color: transparent;
 }
@@ -261,8 +266,38 @@
 }
 
 .lab-index-title {
-  transition: transform 340ms var(--lab-ease-out);
+  transition: transform 240ms var(--lab-ease-out);
   will-change: transform;
+}
+
+.lab-index-row:active .lab-index-title {
+  transform: translateX(8px) scale(0.992);
+}
+
+/* Tactile open-space 3D tap/click ripple pulse (compositor-only, zero layout cost) */
+.lab-ripple-ring {
+  position: fixed;
+  z-index: 42;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 77, 28, 0.72);
+  pointer-events: none;
+  animation: labRippleRing 520ms var(--lab-ease-out) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes labRippleRing {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.28);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
 }
 
 /* Monumental Circular Magnetic CTA Orb (Dennis Snellenberg footer signature) */
@@ -290,6 +325,16 @@
 
 .lab-orb-cta:active {
   transform: scale(0.95);
+}
+
+.lab-orb-cta--copied {
+  background-color: #f4f2ed;
+  border-color: #f4f2ed;
+  color: #070709;
+}
+
+.lab-orb-cta--copied::before {
+  transform: translateY(0);
 }
 
 .lab-orb-cta::before {

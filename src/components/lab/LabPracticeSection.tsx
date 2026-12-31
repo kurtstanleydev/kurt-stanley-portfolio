@@ -73,10 +73,10 @@ export function LabPracticeSection({
                   role="tab"
                   aria-selected={active}
                   onClick={() => {
-                    onTickSound?.();
+                    if (mobileTab !== tab.id) onTickSound?.();
                     setMobileTab(tab.id);
                   }}
-                  className={`min-h-[36px] rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                  className={`min-h-[36px] rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
                     active
                       ? 'bg-[#F4F2ED] font-semibold text-[#070709]'
                       : 'text-[#9E9B94]'
@@ -203,11 +203,12 @@ export function LabPracticeSection({
                           <button
                             key={skill}
                             type="button"
+                            aria-pressed={active}
                             onClick={() => {
                               onTickSound?.();
                               onSelectSkill(skill);
                             }}
-                            className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 py-1 font-mono text-[11px] transition-colors active:scale-[0.96] ${
+                            className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 py-1 font-mono text-[11px] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] ${
                               active
                                 ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
                                 : 'border-white/[0.11] bg-white/[0.03] text-[#D4D0C8]'
@@ -266,7 +267,7 @@ export function LabPracticeSection({
                             prev === service.index ? '' : service.index
                           );
                         }}
-                        className="group flex w-full items-center justify-between gap-4 py-6 text-left"
+                        className="group flex w-full items-center justify-between gap-4 py-6 text-left transition-opacity duration-150 active:opacity-80"
                       >
                         <div className="flex items-baseline gap-4">
                           <span className="font-mono text-xs text-[#FF4D1C] tabular-nums">
@@ -277,7 +278,7 @@ export function LabPracticeSection({
                           </span>
                         </div>
                         <Plus
-                          className={`h-4 w-4 shrink-0 text-[#8A8882] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                          className={`h-4 w-4 shrink-0 text-[#8A8882] transition-[transform,color] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-[#F4F2ED] ${
                             isOpen ? 'rotate-45 text-[#FF4D1C]' : 'rotate-0'
                           }`}
                           aria-hidden="true"
@@ -382,11 +383,12 @@ export function LabPracticeSection({
                           <button
                             key={skill}
                             type="button"
+                            aria-pressed={active}
                             onClick={() => {
                               onTickSound?.();
                               onSelectSkill(skill);
                             }}
-                            className={`group inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-colors ${
+                            className={`group inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] ${
                               active
                                 ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
                                 : 'border-white/[0.11] bg-white/[0.02] text-[#D4D0C8] hover:border-white/30 hover:bg-white/[0.06]'

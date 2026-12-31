@@ -25,7 +25,10 @@ export function useLabDomProgress(
       if (mobileProgressLabelRef.current) mobileProgressLabelRef.current.textContent = pctText;
 
       const overScale = `scaleX(${overscroll.toFixed(4)})`;
-      const overText = `${String(Math.round(overscroll * 100)).padStart(2, '0')}%`;
+      const overText =
+        overscroll >= 0.96
+          ? 'READY'
+          : `${String(Math.round(overscroll * 100)).padStart(2, '0')}%`;
       if (overscrollBarRef.current) overscrollBarRef.current.style.transform = overScale;
       if (overscrollLabelRef.current) overscrollLabelRef.current.textContent = overText;
       if (mobileOverscrollBarRef.current) mobileOverscrollBarRef.current.style.transform = overScale;
@@ -85,6 +88,26 @@ export function useLabDomProgress(
 
 const INTERACTIVE_SELECTOR =
   'button, a, input, textarea, select, video, [role="button"], [data-lab-native-scroll="true"]';
+
+/**
+ * Spawns a compositor-only radial pulse ring at (clientX, clientY) when tapping/clicking
+ * open stage space to confirm the 3D sculpture ripple visually.
+ */
+export function spawnLabRippleRing(clientX: number, clientY: number) {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ring = document.createElement('span');
+  ring.className = 'lab-ripple-ring';
+  ring.setAttribute('aria-hidden', 'true');
+  ring.style.left = `${clientX}px`;
+  ring.style.top = `${clientY}px`;
+  document.body.appendChild(ring);
+  const cleanup = () => {
+    if (ring.parentNode) ring.parentNode.removeChild(ring);
+  };
+  ring.addEventListener('animationend', cleanup, { once: true });
+  window.setTimeout(cleanup, 580);
+}
 
 /**
  * Handles open-space pointer drag-to-spin (fine pointers) and quick tap/click ripples
@@ -160,6 +183,7 @@ export function useLabStagePointer(
         interactionRef.current.rippleNdcX = (e.clientX / w) * 2 - 1;
         interactionRef.current.rippleNdcY = -(e.clientY / h) * 2 + 1;
         interactionRef.current.rippleNonce += 1;
+        spawnLabRippleRing(e.clientX, e.clientY);
         onRippleSound();
       }
     },

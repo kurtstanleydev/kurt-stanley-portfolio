@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { ProjectItem } from '../../data/portfolio';
 import { useLabInertiaScroll } from './useLabInertiaScroll';
-import { useLabChapterSpy, useLabDomProgress, useLabReveal, useLabStagePointer } from './useLabReveal';
+import { spawnLabRippleRing, useLabChapterSpy, useLabDomProgress, useLabReveal, useLabStagePointer } from './useLabReveal';
 import type { LabHoverMediaState, LabSceneInteraction } from './LabScene3D';
 import { LabIntroCurtain } from './LabIntroCurtain';
 import { LabExitCurtain } from './LabExitCurtain';
@@ -62,7 +62,6 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     moodHex: '#FF4D1C',
     active: false,
   });
-
   const interactionRef = useRef<LabSceneInteraction>({
     rippleNonce: 0,
     rippleNdcX: 0,
@@ -71,16 +70,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     spinImpulseY: 0,
   });
 
-  if (!soundRef.current && typeof window !== 'undefined') {
-    soundRef.current = createLabSoundEngine();
-  }
-
-  useEffect(() => {
-    return () => {
-      soundRef.current?.dispose();
-      soundRef.current = null;
-    };
-  }, []);
+  if (!soundRef.current && typeof window !== 'undefined') soundRef.current = createLabSoundEngine();
+  useEffect(() => () => { soundRef.current?.dispose(); soundRef.current = null; }, []);
 
   const preloadUrls = useMemo(
     () => data.projects.map((p) => p.imageUrl).filter((url): url is string => Boolean(url)),
@@ -241,6 +232,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       const next = !prev;
       soundPrefRef.current = next;
       soundRef.current?.setEnabled(next);
+      if (next) soundRef.current?.playTick();
       return next;
     });
   }, []);
@@ -248,6 +240,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const handleTickSound = useCallback(() => soundRef.current?.playTick(), []);
   const handleCopyChime = useCallback(() => soundRef.current?.playChime(), []);
   const handleRippleSound = useCallback(() => soundRef.current?.playRipple(), []);
+  const handleOpenSound = useCallback(() => soundRef.current?.playOpen(), []);
+  const handleCloseSound = useCallback(() => soundRef.current?.playClose(), []);
   const stagePointer = useLabStagePointer(
     Boolean(inspectedProject) || worldMode !== 'editorial',
     interactionRef,
@@ -267,6 +261,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     interactionRef.current.rippleNdcX = (clientX / w) * 2 - 1;
     interactionRef.current.rippleNdcY = -(clientY / h) * 2 + 1;
     interactionRef.current.rippleNonce += 1;
+    spawnLabRippleRing(clientX, clientY);
     soundRef.current?.playRipple();
   }, []);
 
@@ -389,8 +384,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
                 onInspectProject={handleInspectProject}
                 onHeroSpin={handleMobileSpin}
                 onHeroRipple={handleMobileRipple}
+                onTickSound={handleTickSound}
               />
-
               <LabWorkIndex
                 projects={data.projects}
                 highlightedSkill={highlightedSkill}
@@ -402,7 +397,6 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
                 onMobileSwipeSpin={handleMobileSpin}
                 onTickSound={handleTickSound}
               />
-
               <LabPracticeSection
                 services={data.services}
                 experience={data.experience}
@@ -411,7 +405,6 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
                 onSelectSkill={handleSelectSkill}
                 onTickSound={handleTickSound}
               />
-
               <LabClosingStage
                 contact={data.contact}
                 overscrollBarRef={domProgress.overscrollBarRef}
@@ -421,6 +414,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
                 onEnterWorld={launchExhibition}
                 onExitLab={triggerClose}
                 onCopyChime={handleCopyChime}
+                onTickSound={handleTickSound}
               />
             </div>
 
@@ -429,12 +423,12 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
               className="lab-overscroll-veil"
               aria-hidden="true"
             />
-
             <LabCaseStudy
               project={inspectedProject}
               projects={data.projects}
               onClose={handleCloseCaseStudy}
               onSelectProject={handleInspectProject}
+              onTickSound={handleTickSound}
             />
           </>
         )}
@@ -453,17 +447,14 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
               onToggleSound={toggleSound}
               onBackToLab={handleBackFromWorld}
               onExitMinimal={triggerClose}
+              onTickSound={handleTickSound}
+              onOpenSound={handleOpenSound}
+              onCloseSound={handleCloseSound}
             />
           </Suspense>
         )}
 
-        {vault && (
-          <LabTransitionCurtain
-            phase={vault.phase}
-            kicker={vault.kicker}
-            title={vault.title}
-          />
-        )}
+        {vault && <LabTransitionCurtain phase={vault.phase} kicker={vault.kicker} title={vault.title} />}
 
         {exitActive && (
           <LabExitCurtain

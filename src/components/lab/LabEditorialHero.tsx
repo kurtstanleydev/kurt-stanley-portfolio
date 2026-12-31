@@ -13,6 +13,7 @@ export interface LabEditorialHeroProps {
   onInspectProject: (project: ProjectItem) => void;
   onHeroSpin?: (dx: number, dy: number) => void;
   onHeroRipple?: (clientX: number, clientY: number) => void;
+  onTickSound?: () => void;
 }
 
 export function LabEditorialHero({
@@ -24,6 +25,7 @@ export function LabEditorialHero({
   onInspectProject,
   onHeroSpin,
   onHeroRipple,
+  onTickSound,
 }: LabEditorialHeroProps) {
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
   const mobileMarqueeRef = useRef<HTMLDivElement>(null);
@@ -172,7 +174,10 @@ export function LabEditorialHero({
           <div className="mt-5 flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => onJumpSection('lab-work')}
+              onClick={() => {
+                onTickSound?.();
+                onJumpSection('lab-work');
+              }}
               className="lab-pill-btn lab-pill-btn--primary flex-1 px-4"
             >
               <span className="relative z-10 inline-flex items-center gap-1.5 text-[13px]">
@@ -267,7 +272,10 @@ export function LabEditorialHero({
               <LabMagnetic>
                 <button
                   type="button"
-                  onClick={() => onJumpSection('lab-work')}
+                  onClick={() => {
+                    onTickSound?.();
+                    onJumpSection('lab-work');
+                  }}
                   className="lab-pill-btn lab-pill-btn--primary group"
                 >
                   <span className="relative z-10 inline-flex items-center gap-2">

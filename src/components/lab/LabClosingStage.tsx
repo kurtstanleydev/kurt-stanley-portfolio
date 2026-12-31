@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUpRight, Check, Copy } from 'lucide-react';
 import type { PortfolioData } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
@@ -13,6 +13,7 @@ export interface LabClosingStageProps {
   onEnterWorld: () => void;
   onExitLab: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   onCopyChime?: () => void;
+  onTickSound?: () => void;
 }
 
 export function LabClosingStage({
@@ -24,15 +25,27 @@ export function LabClosingStage({
   onEnterWorld,
   onExitLab,
   onCopyChime,
+  onTickSound,
 }: LabClosingStageProps) {
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(contact.email);
       setCopied(true);
       onCopyChime?.();
-      window.setTimeout(() => setCopied(false), 2200);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 2200);
     } catch {
       window.location.href = `mailto:${contact.email}`;
     }
@@ -75,9 +88,13 @@ export function LabClosingStage({
           <button
             type="button"
             onClick={handleCopyEmail}
-            className="lab-orb-cta shrink-0"
+            aria-label={copied ? 'Email copied to clipboard' : `Copy ${contact.email}`}
+            className={`lab-orb-cta shrink-0 ${copied ? 'lab-orb-cta--copied' : ''}`}
           >
-            <span className="relative z-10 flex flex-col items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]">
+            <span
+              aria-live="polite"
+              className="relative z-10 flex flex-col items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
+            >
               {copied ? (
                 <>
                   <Check className="h-4 w-4" aria-hidden="true" />
@@ -130,11 +147,14 @@ export function LabClosingStage({
             </button>
           </div>
 
-          {/* Mobile Lusion Overscroll Gateway into 3D Driving Proving Ground */}
+          {/* Mobile Lusion Overscroll Gateway into 3D Spatial Exhibition */}
           <button
             type="button"
-            onClick={onEnterWorld}
-            className="group block w-full pt-3 text-left"
+            onClick={() => {
+              onTickSound?.();
+              onEnterWorld();
+            }}
+            className="group block w-full pt-3 text-left transition-transform duration-150 active:scale-[0.985]"
           >
             <div className="h-[2px] w-full overflow-hidden bg-white/[0.1]">
               <span
@@ -189,9 +209,13 @@ export function LabClosingStage({
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className="lab-orb-cta group"
+                aria-label={copied ? 'Email copied to clipboard' : `Copy ${contact.email}`}
+                className={`lab-orb-cta group ${copied ? 'lab-orb-cta--copied' : ''}`}
               >
-                <span className="relative z-10 flex flex-col items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em]">
+                <span
+                  aria-live="polite"
+                  className="relative z-10 flex flex-col items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
+                >
                   {copied ? (
                     <>
                       <Check className="h-4 w-4" aria-hidden="true" />
@@ -250,10 +274,14 @@ export function LabClosingStage({
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/[0.12] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#D4D0C8] transition-colors hover:border-[#F4F2ED] hover:text-white"
+                  onClick={() => onTickSound?.()}
+                  className="group inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/[0.12] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#D4D0C8] transition-[color,border-color,transform] duration-150 hover:border-[#F4F2ED] hover:text-white active:scale-[0.96]"
                 >
                   <span>{item.label}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 opacity-60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
                 </a>
               </LabMagnetic>
             ))}
@@ -284,11 +312,17 @@ export function LabClosingStage({
               </span>
               <button
                 type="button"
-                onClick={onEnterWorld}
-                className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#C8C4BC] transition-colors hover:text-[#F4F2ED]"
+                onClick={() => {
+                  onTickSound?.();
+                  onEnterWorld();
+                }}
+                className="group inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#C8C4BC] transition-[color,transform] duration-150 hover:text-[#F4F2ED] active:scale-[0.96]"
               >
                 <span>Enter</span>
-                <ArrowUpRight className="h-3 w-3 text-[#FF4D1C]" aria-hidden="true" />
+                <ArrowUpRight
+                  className="h-3 w-3 text-[#FF4D1C] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>

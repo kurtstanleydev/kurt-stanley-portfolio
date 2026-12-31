@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,6 +17,7 @@ export interface LabCaseStudyProps {
   projects: ProjectItem[];
   onClose: () => void;
   onSelectProject: (project: ProjectItem) => void;
+  onTickSound?: () => void;
 }
 
 export function LabCaseStudy({
@@ -24,13 +25,16 @@ export function LabCaseStudy({
   projects,
   onClose,
   onSelectProject,
+  onTickSound,
 }: LabCaseStudyProps) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [mediaMode, setMediaMode] = useState<'gallery' | 'video'>('gallery');
+  const sheetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setActiveSlide(0);
     setMediaMode('gallery');
+    sheetRef.current?.scrollTo({ top: 0, behavior: 'auto' });
   }, [project?.id]);
 
   useEffect(() => {
@@ -43,12 +47,13 @@ export function LabCaseStudy({
           e.key === 'ArrowRight'
             ? (idx + 1) % projects.length
             : (idx - 1 + projects.length) % projects.length;
+        onTickSound?.();
         onSelectProject(projects[nextIdx]);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [project, projects, onSelectProject]);
+  }, [project, projects, onSelectProject, onTickSound]);
 
   if (!project) return null;
 
@@ -81,6 +86,7 @@ export function LabCaseStudy({
       onClick={onClose}
     >
       <div
+        ref={sheetRef}
         data-lab-native-scroll="true"
         onClick={(e) => e.stopPropagation()}
         className="lab-case-sheet relative flex max-h-[92svh] w-full max-w-[1160px] flex-col overflow-y-auto rounded-t-2xl border border-white/[0.12] bg-[#0B0B0E] text-[#F4F2ED] sm:max-h-[94svh] sm:rounded-xl"
@@ -100,17 +106,23 @@ export function LabCaseStudy({
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                onClick={() => onSelectProject(prevProject)}
+                onClick={() => {
+                  onTickSound?.();
+                  onSelectProject(prevProject);
+                }}
                 aria-label="Previous project"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] text-[#C8C4BC] transition-colors hover:border-white/30 hover:text-white active:scale-95"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] text-[#C8C4BC] transition-[color,border-color,transform] duration-150 hover:border-white/30 hover:text-white active:scale-95"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                onClick={() => onSelectProject(nextProject)}
+                onClick={() => {
+                  onTickSound?.();
+                  onSelectProject(nextProject);
+                }}
                 aria-label="Next project"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] text-[#C8C4BC] transition-colors hover:border-white/30 hover:text-white active:scale-95"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] text-[#C8C4BC] transition-[color,border-color,transform] duration-150 hover:border-white/30 hover:text-white active:scale-95"
               >
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -181,11 +193,13 @@ export function LabCaseStudy({
                     <button
                       key={s.label}
                       type="button"
+                      aria-pressed={mediaMode === 'gallery' && activeSlide === idx}
                       onClick={() => {
+                        if (mediaMode !== 'gallery' || activeSlide !== idx) onTickSound?.();
                         setMediaMode('gallery');
                         setActiveSlide(idx);
                       }}
-                      className={`shrink-0 rounded-full px-3 py-1.5 font-mono text-[11px] transition-colors sm:py-1 ${
+                      className={`shrink-0 rounded-full px-3 py-1.5 font-mono text-[11px] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] sm:py-1 ${
                         mediaMode === 'gallery' && activeSlide === idx
                           ? 'bg-[#F4F2ED] text-[#070709]'
                           : 'border border-white/[0.1] text-[#9E9B94] hover:text-[#F4F2ED]'
@@ -199,10 +213,12 @@ export function LabCaseStudy({
                 {project.walkthroughUrl && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setMediaMode((prev) => (prev === 'video' ? 'gallery' : 'video'))
-                    }
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors sm:px-3.5 sm:py-1 sm:text-[11px] ${
+                    aria-pressed={mediaMode === 'video'}
+                    onClick={() => {
+                      onTickSound?.();
+                      setMediaMode((prev) => (prev === 'video' ? 'gallery' : 'video'));
+                    }}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] sm:px-3.5 sm:py-1 sm:text-[11px] ${
                       mediaMode === 'video'
                         ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
                         : 'border-white/[0.14] text-[#F4F2ED] hover:border-[#FF4D1C]'
@@ -315,8 +331,11 @@ export function LabCaseStudy({
           {nextProject && nextProject.id !== project.id && (
             <button
               type="button"
-              onClick={() => onSelectProject(nextProject)}
-              className="group mt-10 flex w-full items-center justify-between border-t border-white/[0.12] pt-6 text-left transition-colors hover:border-[#FF4D1C]/60"
+              onClick={() => {
+                onTickSound?.();
+                onSelectProject(nextProject);
+              }}
+              className="group mt-10 flex w-full items-center justify-between border-t border-white/[0.12] pt-6 text-left transition-[border-color,transform] duration-150 hover:border-[#FF4D1C]/60 active:scale-[0.992]"
             >
               <div>
                 <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#8E8B84]">

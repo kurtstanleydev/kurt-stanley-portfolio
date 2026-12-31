@@ -28,12 +28,33 @@ const PROJECT_MOODS: Record<string, string> = {
 };
 
 function matchesSkill(project: ProjectItem, skill: string): boolean {
-  const needle = skill.toLowerCase().split('/')[0].split('(')[0].trim();
-  if (!needle) return true;
-  const hay = [project.title, project.summary, project.category, ...project.stack]
+  const cleaned = skill
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\b\d+(\.\d+)*\+?\b/g, ' ')
+    .replace(/\b(apis?|real-time|serverless)\b/g, ' ');
+  const tokens = cleaned
+    .split(/[\/&]+/)
+    .map((t) => t.replace(/\s+/g, ' ').trim())
+    .filter((t) => t.length >= 2);
+  if (tokens.length === 0) return true;
+  const hay = [
+    project.title,
+    project.summary,
+    project.category,
+    project.approach,
+    project.outcome,
+    ...project.highlights,
+    ...project.stack,
+  ]
     .join(' ')
     .toLowerCase();
-  return hay.includes(needle);
+  return tokens.some((tok) => {
+    if (hay.includes(tok)) return true;
+    if (tok === 'php') return hay.includes('laravel');
+    if (tok === 'sql') return hay.includes('postgresql') || hay.includes('sqlite') || hay.includes('mysql');
+    return false;
+  });
 }
 
 export function LabWorkIndex({
@@ -51,10 +72,12 @@ export function LabWorkIndex({
   const [mobileMode, setMobileMode] = useState<'deck' | 'list'>('deck');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  const visibleProjects = useMemo(() => {
-    if (!highlightedSkill) return projects;
+  const { visibleProjects, filterMatched } = useMemo(() => {
+    if (!highlightedSkill) return { visibleProjects: projects, filterMatched: true };
     const filtered = projects.filter((p) => matchesSkill(p, highlightedSkill));
-    return filtered.length > 0 ? filtered : projects;
+    return filtered.length > 0
+      ? { visibleProjects: filtered, filterMatched: true }
+      : { visibleProjects: projects, filterMatched: false };
   }, [projects, highlightedSkill]);
 
   const handleEnter = (project: ProjectItem) => {
@@ -101,9 +124,13 @@ export function LabWorkIndex({
                   onTickSound?.();
                   onClearSkill();
                 }}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#FF4D1C]/50 bg-[#FF4D1C]/12 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#F4F2ED] transition-colors hover:bg-[#FF4D1C] hover:text-[#070709] sm:text-[11px]"
+                aria-label={`Clear ${highlightedSkill} filter`}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#FF4D1C]/50 bg-[#FF4D1C]/12 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#F4F2ED] transition-[color,background-color,transform] duration-150 hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-[0.96] sm:text-[11px]"
               >
-                <span>Filter: {highlightedSkill}</span>
+                <span>
+                  Filter: {highlightedSkill} ·{' '}
+                  {filterMatched ? visibleProjects.length : 'All'}
+                </span>
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
@@ -116,11 +143,12 @@ export function LabWorkIndex({
             >
               <button
                 type="button"
+                aria-pressed={mobileMode === 'deck'}
                 onClick={() => {
-                  onTickSound?.();
+                  if (mobileMode !== 'deck') onTickSound?.();
                   setMobileMode('deck');
                 }}
-                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
                   mobileMode === 'deck'
                     ? 'bg-[#F4F2ED] text-[#070709]'
                     : 'text-[#A09C94]'
@@ -131,11 +159,12 @@ export function LabWorkIndex({
               </button>
               <button
                 type="button"
+                aria-pressed={mobileMode === 'list'}
                 onClick={() => {
-                  onTickSound?.();
+                  if (mobileMode !== 'list') onTickSound?.();
                   setMobileMode('list');
                 }}
-                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
                   mobileMode === 'list'
                     ? 'bg-[#F4F2ED] text-[#070709]'
                     : 'text-[#A09C94]'
@@ -154,11 +183,12 @@ export function LabWorkIndex({
             >
               <button
                 type="button"
+                aria-pressed={desktopMode === 'index'}
                 onClick={() => {
-                  onTickSound?.();
+                  if (desktopMode !== 'index') onTickSound?.();
                   setDesktopMode('index');
                 }}
-                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
                   desktopMode === 'index'
                     ? 'bg-[#F4F2ED] text-[#070709]'
                     : 'text-[#A09C94] hover:text-[#F4F2ED]'
@@ -169,12 +199,13 @@ export function LabWorkIndex({
               </button>
               <button
                 type="button"
+                aria-pressed={desktopMode === 'plates'}
                 onClick={() => {
-                  onTickSound?.();
+                  if (desktopMode !== 'plates') onTickSound?.();
                   setDesktopMode('plates');
                   handleLeave();
                 }}
-                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
                   desktopMode === 'plates'
                     ? 'bg-[#F4F2ED] text-[#070709]'
                     : 'text-[#A09C94] hover:text-[#F4F2ED]'

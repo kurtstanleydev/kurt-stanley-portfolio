@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -18,6 +18,9 @@ export interface LabExhibitionProps {
   onToggleSound: () => void;
   onBackToLab: () => void;
   onExitMinimal: () => void;
+  onTickSound?: () => void;
+  onOpenSound?: () => void;
+  onCloseSound?: () => void;
 }
 
 export function LabExhibition({
@@ -26,6 +29,9 @@ export function LabExhibition({
   onToggleSound,
   onBackToLab,
   onExitMinimal,
+  onTickSound,
+  onOpenSound,
+  onCloseSound,
 }: LabExhibitionProps) {
   const projects = data.projects;
   const [focusedIdx, setFocusedIdx] = useState(0);
@@ -44,13 +50,40 @@ export function LabExhibition({
   const activeIdx = hoveredIdx >= 0 ? hoveredIdx : focusedIdx;
   const activeProject = projects[activeIdx] ?? projects[0];
 
-  const handleJumpIndex = useCallback((index: number) => {
-    setRequestedIndex((prev) => ({ index, nonce: (prev?.nonce ?? 0) + 1 }));
-  }, []);
+  const handleCloseCaseStudy = useCallback(() => {
+    onCloseSound?.();
+    setInspectedProject(null);
+  }, [onCloseSound]);
 
-  const handleStep = useCallback((dir: -1 | 1) => {
-    setRequestedStep((prev) => ({ dir, nonce: (prev?.nonce ?? 0) + 1 }));
-  }, []);
+  // Ensure Escape closes an open Case Study inside Exhibition cleanly
+  useEffect(() => {
+    if (!inspectedProject) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCloseCaseStudy();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [inspectedProject, handleCloseCaseStudy]);
+
+  const handleJumpIndex = useCallback(
+    (index: number) => {
+      onTickSound?.();
+      setRequestedIndex((prev) => ({ index, nonce: (prev?.nonce ?? 0) + 1 }));
+    },
+    [onTickSound]
+  );
+
+  const handleStep = useCallback(
+    (dir: -1 | 1) => {
+      onTickSound?.();
+      setRequestedStep((prev) => ({ dir, nonce: (prev?.nonce ?? 0) + 1 }));
+    },
+    [onTickSound]
+  );
 
   const updateStick = useCallback((clientX: number, clientY: number) => {
     const base = stickBaseRef.current;
@@ -66,6 +99,7 @@ export function LabExhibition({
     const scale = dist > maxR ? maxR / dist : 1;
     const dx = rx * scale;
     const dy = ry * scale;
+    knob.style.transition = 'none';
     knob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
     mobileWalkRef.current.strafe = dx / maxR;
     mobileWalkRef.current.forward = -(dy / maxR);
@@ -74,6 +108,7 @@ export function LabExhibition({
   const resetStick = useCallback(() => {
     stickPointerIdRef.current = null;
     if (stickKnobRef.current) {
+      stickKnobRef.current.style.transition = 'transform 160ms cubic-bezier(0.23, 1, 0.32, 1)';
       stickKnobRef.current.style.transform = 'translate3d(0, 0, 0)';
     }
     mobileWalkRef.current.forward = 0;
@@ -121,7 +156,7 @@ export function LabExhibition({
             aria-pressed={soundEnabled}
             aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
             title={soundEnabled ? 'Sound On' : 'Sound Off'}
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-md text-[#8A8882] transition-colors hover:bg-white/[0.06] hover:text-[#F4F2ED]"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-md text-[#8A8882] transition-[color,background-color,transform] duration-150 hover:bg-white/[0.06] hover:text-[#F4F2ED] active:scale-[0.94]"
           >
             {soundEnabled ? (
               <>
@@ -141,16 +176,19 @@ export function LabExhibition({
           <button
             type="button"
             onClick={onBackToLab}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8B4AC] transition-colors hover:bg-white/[0.06] hover:text-[#F4F2ED]"
+            className="group inline-flex h-8 items-center gap-1.5 rounded-md px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8B4AC] transition-[color,background-color,transform] duration-150 hover:bg-white/[0.06] hover:text-[#F4F2ED] active:scale-[0.95]"
           >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
+            <ArrowLeft
+              className="h-3.5 w-3.5 text-[#FF4D1C] transition-transform duration-200 group-hover:-translate-x-0.5"
+              aria-hidden="true"
+            />
             <span>Lab</span>
           </button>
 
           <button
             type="button"
             onClick={onExitMinimal}
-            className="hidden h-8 items-center rounded-md px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#7D7A74] transition-colors hover:bg-white/[0.06] hover:text-[#F4F2ED] sm:inline-flex"
+            className="hidden h-8 items-center rounded-md px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#7D7A74] transition-[color,background-color,transform] duration-150 hover:bg-white/[0.06] hover:text-[#F4F2ED] active:scale-[0.95] sm:inline-flex"
           >
             Minimal
           </button>
@@ -203,19 +241,22 @@ export function LabExhibition({
                 type="button"
                 onClick={() => handleStep(-1)}
                 aria-label="Walk to previous exhibit"
-                className="inline-flex h-7 w-7 items-center justify-center rounded text-[#8A8882] transition-colors hover:text-[#F4F2ED]"
+                className="inline-flex h-7 w-7 items-center justify-center rounded text-[#8A8882] transition-[color,transform] duration-150 hover:text-[#F4F2ED] active:scale-90"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
-                onClick={() => setInspectedProject(activeProject)}
-                className="group inline-flex max-w-[70vw] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#E6E3DC] transition-colors hover:text-[#FF4D1C] md:max-w-[520px]"
+                onClick={() => {
+                  onOpenSound?.();
+                  setInspectedProject(activeProject);
+                }}
+                className="group inline-flex max-w-[70vw] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#E6E3DC] transition-[color,transform] duration-150 hover:text-[#FF4D1C] active:scale-[0.97] md:max-w-[520px]"
               >
                 <span className="truncate">{activeProject.title}</span>
                 <ArrowUpRight
-                  className="h-3.5 w-3.5 shrink-0 text-[#FF4D1C] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  className="h-3.5 w-3.5 shrink-0 text-[#FF4D1C] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   aria-hidden="true"
                 />
               </button>
@@ -224,7 +265,7 @@ export function LabExhibition({
                 type="button"
                 onClick={() => handleStep(1)}
                 aria-label="Walk to next exhibit"
-                className="inline-flex h-7 w-7 items-center justify-center rounded text-[#8A8882] transition-colors hover:text-[#F4F2ED]"
+                className="inline-flex h-7 w-7 items-center justify-center rounded text-[#8A8882] transition-[color,transform] duration-150 hover:text-[#F4F2ED] active:scale-90"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -237,12 +278,13 @@ export function LabExhibition({
                   <button
                     key={p.id}
                     type="button"
+                    aria-current={active ? 'true' : undefined}
                     aria-label={`Walk to ${p.title}`}
                     onClick={() => handleJumpIndex(idx)}
-                    className="group py-1.5"
+                    className="group py-1.5 transition-transform duration-150 active:scale-95"
                   >
                     <span
-                      className={`block h-[1.5px] transition-all duration-300 ${
+                      className={`block h-[1.5px] transition-[width,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                         active
                           ? 'w-6 bg-[#FF4D1C]'
                           : 'w-2.5 bg-white/[0.2] group-hover:bg-white/[0.5]'
@@ -259,8 +301,9 @@ export function LabExhibition({
       <LabCaseStudy
         project={inspectedProject}
         projects={projects}
-        onClose={() => setInspectedProject(null)}
+        onClose={handleCloseCaseStudy}
         onSelectProject={setInspectedProject}
+        onTickSound={onTickSound}
       />
     </div>
   );

@@ -52,7 +52,7 @@ export function LabTopBar({
                 onTickSound();
                 onScrollTop();
               }}
-              className="group inline-flex min-h-[40px] items-center gap-2 text-left sm:gap-2.5"
+              className="group inline-flex min-h-[40px] items-center gap-2 text-left transition-transform duration-150 active:scale-[0.97] sm:gap-2.5"
             >
               <span className="inline-flex h-6 items-center rounded-sm bg-[#F4F2ED] px-1.5 font-mono text-[10px] font-semibold tracking-[-0.02em] text-[#070709]">
                 {initials}
@@ -70,11 +70,12 @@ export function LabTopBar({
                 <LabMagnetic key={item.id} strength={0.22} innerStrength={0.1}>
                   <button
                     type="button"
+                    aria-current={isActive ? 'location' : undefined}
                     onClick={() => {
                       onTickSound();
                       onJumpSection(item.id);
                     }}
-                    className={`inline-flex items-center gap-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                    className={`inline-flex items-center gap-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] transition-[color,transform] duration-150 active:scale-[0.96] ${
                       isActive
                         ? 'text-[#F4F2ED]'
                         : 'text-[#8F8B83] hover:text-[#F4F2ED]'
@@ -169,11 +170,12 @@ export function LabTopBar({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? 'location' : undefined}
                   onClick={() => {
                     onTickSound();
                     onJumpSection(item.id);
                   }}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.13em] transition-colors active:scale-[0.96] ${
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.13em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
                     isActive
                       ? 'bg-[#F4F2ED] font-semibold text-[#070709]'
                       : 'text-[#A09C94]'

@@ -79,7 +79,7 @@ export function LabWorkPlates({
               type="button"
               onMouseEnter={() => onTickSound?.()}
               onClick={() => onInspectProject(project)}
-              className="group col-span-12 grid grid-cols-12 overflow-hidden rounded-xl border border-white/[0.11] bg-[#0B0B0F]/82 text-left backdrop-blur-md transition-colors duration-300 hover:border-white/[0.24]"
+              className="group col-span-12 grid grid-cols-12 overflow-hidden rounded-xl border border-white/[0.11] bg-[#0B0B0F]/82 text-left backdrop-blur-md transition-[border-color,transform] duration-200 hover:border-white/[0.24] active:scale-[0.992]"
             >
               <div className="relative col-span-12 overflow-hidden bg-[#101014] lg:col-span-7">
                 {project.imageUrl && (
@@ -129,7 +129,10 @@ export function LabWorkPlates({
                     ))}
                   </div>
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/[0.14] text-[#F4F2ED] transition-[background-color,border-color,color] duration-200 group-hover:border-[#FF4D1C] group-hover:bg-[#FF4D1C] group-hover:text-[#070709]">
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    <ArrowUpRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
                   </span>
                 </div>
               </div>
@@ -149,7 +152,7 @@ export function LabWorkPlates({
             data-plate-card
             onMouseEnter={() => onTickSound?.()}
             onClick={() => onInspectProject(project)}
-            className={`group col-span-6 flex flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#0B0B0F]/80 text-left backdrop-blur-md transition-colors duration-300 hover:border-white/[0.24] will-change-transform ${
+            className={`group col-span-6 flex flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#0B0B0F]/80 text-left backdrop-blur-md transition-[border-color,transform] duration-200 hover:border-white/[0.24] active:scale-[0.99] will-change-transform ${
               wideOnLg ? 'lg:col-span-7' : 'lg:col-span-5'
             }`}
           >
@@ -196,7 +199,10 @@ export function LabWorkPlates({
                   {project.stack.slice(0, 3).join(' · ')}
                 </span>
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.12] text-[#F4F2ED] transition-[background-color,border-color,color] duration-200 group-hover:border-[#FF4D1C] group-hover:bg-[#FF4D1C] group-hover:text-[#070709]">
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    aria-hidden="true"
+                  />
                 </span>
               </div>
             </div>
