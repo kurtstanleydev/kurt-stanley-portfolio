@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -10,6 +10,7 @@ import {
 import type { PortfolioData, ProjectItem } from '../../../data/portfolio';
 import { LabCaseStudy } from '../LabCaseStudy';
 import { LabExhibitionCanvas } from './LabExhibitionCanvas';
+import type { WalkInputState } from './exhibitionScene';
 
 export interface LabExhibitionProps {
   data: PortfolioData;
@@ -35,6 +36,11 @@ export function LabExhibition({
   );
   const [requestedStep, setRequestedStep] = useState<{ dir: -1 | 1; nonce: number } | null>(null);
 
+  const mobileWalkRef = useRef<WalkInputState>({ forward: 0, strafe: 0, sprint: false });
+  const stickBaseRef = useRef<HTMLDivElement>(null);
+  const stickKnobRef = useRef<HTMLDivElement>(null);
+  const stickPointerIdRef = useRef<number | null>(null);
+
   const activeIdx = hoveredIdx >= 0 ? hoveredIdx : focusedIdx;
   const activeProject = projects[activeIdx] ?? projects[0];
 
@@ -46,17 +52,46 @@ export function LabExhibition({
     setRequestedStep((prev) => ({ dir, nonce: (prev?.nonce ?? 0) + 1 }));
   }, []);
 
+  const updateStick = useCallback((clientX: number, clientY: number) => {
+    const base = stickBaseRef.current;
+    const knob = stickKnobRef.current;
+    if (!base || !knob) return;
+    const rect = base.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    const rx = clientX - cx;
+    const ry = clientY - cy;
+    const dist = Math.hypot(rx, ry);
+    const scale = dist > maxR ? maxR / dist : 1;
+    const dx = rx * scale;
+    const dy = ry * scale;
+    knob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    mobileWalkRef.current.strafe = dx / maxR;
+    mobileWalkRef.current.forward = -(dy / maxR);
+  }, []);
+
+  const resetStick = useCallback(() => {
+    stickPointerIdRef.current = null;
+    if (stickKnobRef.current) {
+      stickKnobRef.current.style.transform = 'translate3d(0, 0, 0)';
+    }
+    mobileWalkRef.current.forward = 0;
+    mobileWalkRef.current.strafe = 0;
+  }, []);
+
   const idxDisplay = `${String(activeIdx + 1).padStart(2, '0')} / ${String(projects.length).padStart(2, '0')}`;
 
   return (
     <div
       className="lab-world-shell fixed inset-0 z-50 overflow-hidden bg-[#040508] text-[#F4F2ED]"
-      aria-label="KST Spatial Exhibition — Infinite 3D Gallery"
+      aria-label="KST Spatial Exhibition — Walkable 3D Gallery"
     >
       <LabExhibitionCanvas
         projects={projects}
         paused={Boolean(inspectedProject)}
         soundEnabled={soundEnabled}
+        mobileWalkRef={mobileWalkRef}
         requestedIndex={requestedIndex}
         requestedStep={requestedStep}
         onFocusIndexChange={setFocusedIdx}
@@ -65,7 +100,7 @@ export function LabExhibition({
         onBackToLab={onBackToLab}
       />
 
-      {/* Whisper-Minimal Gallery Header (matches concept art top center emblem + quiet right actions) */}
+      {/* Whisper-Minimal Gallery Header */}
       <header
         className="pointer-events-none fixed inset-x-0 top-0 z-20 flex h-16 items-center justify-between px-4 md:px-10"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
@@ -122,18 +157,52 @@ export function LabExhibition({
         </div>
       </header>
 
-      {/* Whisper-Quiet Floating Footer — zero chunky button chrome blocking the wet basalt floor */}
+      {/* Mobile Left-Thumb Walk Pad (drag anywhere else to look 360°) */}
+      {!inspectedProject && (
+        <div
+          className="pointer-events-auto fixed bottom-24 left-5 z-20 md:hidden"
+          style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        >
+          <div
+            ref={stickBaseRef}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              stickPointerIdRef.current = e.pointerId;
+              updateStick(e.clientX, e.clientY);
+            }}
+            onPointerMove={(e) => {
+              if (stickPointerIdRef.current !== e.pointerId) return;
+              updateStick(e.clientX, e.clientY);
+            }}
+            onPointerUp={(e) => {
+              if (stickPointerIdRef.current !== e.pointerId) return;
+              resetStick();
+            }}
+            onPointerCancel={resetStick}
+            aria-label="Walk movement pad"
+            className="relative flex h-[92px] w-[92px] touch-none items-center justify-center rounded-full border border-white/[0.14] bg-[#090a0f]/55 backdrop-blur-md"
+          >
+            <div className="h-7 w-7 rounded-full border border-white/[0.1]" />
+            <div
+              ref={stickKnobRef}
+              className="absolute h-9 w-9 rounded-full border border-white/25 bg-[#F4F2ED]/85 shadow-lg"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Whisper-Quiet Floating Footer */}
       {activeProject && !inspectedProject && (
         <footer
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-6 md:px-10 md:pb-7"
-          style={{ paddingBottom: 'calc(22px + env(safe-area-inset-bottom, 0px))' }}
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-5 md:px-10 md:pb-7"
+          style={{ paddingBottom: 'calc(20px + env(safe-area-inset-bottom, 0px))' }}
         >
-          <div className="mx-auto flex max-w-[1320px] flex-col items-center gap-2.5 text-center">
+          <div className="mx-auto flex max-w-[1320px] flex-col items-center gap-2 text-center">
             <div className="pointer-events-auto flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => handleStep(-1)}
-                aria-label="Glide left"
+                aria-label="Walk to previous exhibit"
                 className="inline-flex h-7 w-7 items-center justify-center rounded text-[#8A8882] transition-colors hover:text-[#F4F2ED]"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -142,7 +211,7 @@ export function LabExhibition({
               <button
                 type="button"
                 onClick={() => setInspectedProject(activeProject)}
-                className="group inline-flex max-w-[74vw] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#E6E3DC] transition-colors hover:text-[#FF4D1C] md:max-w-[520px]"
+                className="group inline-flex max-w-[70vw] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#E6E3DC] transition-colors hover:text-[#FF4D1C] md:max-w-[520px]"
               >
                 <span className="truncate">{activeProject.title}</span>
                 <ArrowUpRight
@@ -154,7 +223,7 @@ export function LabExhibition({
               <button
                 type="button"
                 onClick={() => handleStep(1)}
-                aria-label="Glide right"
+                aria-label="Walk to next exhibit"
                 className="inline-flex h-7 w-7 items-center justify-center rounded text-[#8A8882] transition-colors hover:text-[#F4F2ED]"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -168,7 +237,7 @@ export function LabExhibition({
                   <button
                     key={p.id}
                     type="button"
-                    aria-label={`Focus ${p.title}`}
+                    aria-label={`Walk to ${p.title}`}
                     onClick={() => handleJumpIndex(idx)}
                     className="group py-1.5"
                   >
@@ -184,8 +253,11 @@ export function LabExhibition({
               })}
             </div>
 
-            <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#7D7A74]">
-              Drag to glide · Click to inspect
+            <p className="hidden font-mono text-[9px] uppercase tracking-[0.24em] text-[#7D7A74] md:block">
+              WASD Move · Drag to look · Scroll to stroll · Click to inspect
+            </p>
+            <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#7D7A74] md:hidden">
+              Pad to walk · Drag to look · Tap to inspect
             </p>
           </div>
         </footer>

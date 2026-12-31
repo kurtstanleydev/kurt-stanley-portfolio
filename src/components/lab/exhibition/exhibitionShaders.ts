@@ -1,10 +1,10 @@
 /**
- * Custom GLSL shaders tuned to recreate a true first-person dark architectural
- * museum exhibition:
- * 1. Smoked-glass exhibition slab with diagonal studio reflection & frosted glass rim
- * 2. Anisotropic blurred wet-stone reflection pass (streaked across honed basalt roughness)
- * 3. Honed wet-basalt architectural tile floor with organic FBM sheen & subtle dark seams
- * 4. Atmospheric dark-studio mist backdrop hugging the gallery horizon
+ * Realistic nocturnal architectural museum shaders for the Walkable 3D Spatial Exhibition:
+ * 1. Smoked-glass exhibition monolith (diagonal studio specular, Fresnel rim, calibrated exposure)
+ * 2. Anisotropic blurred wet-basalt reflection pass (stone-roughness stretched reflections)
+ * 3. World-fixed honed wet-basalt architectural tile floor with real per-exhibit overhead
+ *    spotlight pools & camera-centered distance fog (zero spinning floor / zero circle bug!)
+ * 4. Soft volumetric gallery track spotlight cones & atmospheric horizon mist
  */
 
 export const PLATE_VERTEX = /* glsl */ `
@@ -20,12 +20,7 @@ void main() {
   vUv = uv;
   vec3 pos = position;
 
-  // Keep plate cleanly flush in front of the glass slab body (zero Z-clipping!)
-  float nx = (uv.x - 0.5) * 2.0;
-  float vel = clamp(uVelocity, -2.0, 2.0);
-  pos.z += sin(uv.y * 3.14159265) * vel * nx * 0.06;
-
-  // Gentle hover pull inward toward the viewer
+  // Subtle hover lift inward toward the visitor
   pos.z += uHover * 0.16 * (1.0 - uIsReflection);
 
   vec4 wp = modelMatrix * vec4(pos, 1.0);
@@ -80,8 +75,8 @@ vec2 coverUv(vec2 uv, float planeAspect, float texAspect) {
 }
 
 void main() {
-  // Inset artwork slightly inside a dark smoked-glass frame margin (like the museum glass slab)
-  vec2 insetUv = (vUv - 0.5) * 1.055 + 0.5;
+  // Subtle dark smoked-glass inset border framing each exhibit screen
+  vec2 insetUv = (vUv - 0.5) * 1.052 + 0.5;
   bool insideArt =
     insetUv.x >= 0.0 && insetUv.x <= 1.0 &&
     insetUv.y >= 0.0 && insetUv.y <= 1.0;
@@ -90,63 +85,64 @@ void main() {
   vec3 col;
 
   if (uIsReflection > 0.5) {
-    // Anisotropic vertically-stretched & stone-roughness distorted reflection on wet basalt!
-    float stoneWave = noise2(vWorldPos.xz * 1.45) - 0.5;
-    float microRipple = noise2(vWorldPos.xz * 5.2) - 0.5;
-    vec2 distort = vec2(stoneWave * 0.022 + microRipple * 0.01, stoneWave * 0.035);
-    float blurAmt = 0.016 + (1.0 - vUv.y) * 0.045;
+    // Anisotropic vertically-streaked reflection distorted by wet basalt micro-roughness
+    float stoneWave = noise2(vWorldPos.xz * 1.35) - 0.5;
+    float microRipple = noise2(vWorldPos.xz * 4.8) - 0.5;
+    vec2 distort = vec2(stoneWave * 0.02 + microRipple * 0.009, stoneWave * 0.032);
+    float blurAmt = 0.015 + (1.0 - vUv.y) * 0.044;
 
     vec3 acc = vec3(0.0);
-    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(0.0, -blurAmt * 1.4), 0.002, 0.998)).rgb * 0.14;
-    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(-blurAmt * 0.45, -blurAmt * 0.5), 0.002, 0.998)).rgb * 0.18;
+    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(0.0, -blurAmt * 1.35), 0.002, 0.998)).rgb * 0.14;
+    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(-blurAmt * 0.42, -blurAmt * 0.5), 0.002, 0.998)).rgb * 0.18;
     acc += texture2D(uTexture, clamp(sampleUv + distort, 0.002, 0.998)).rgb * 0.28;
-    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(blurAmt * 0.45, blurAmt * 0.5), 0.002, 0.998)).rgb * 0.18;
-    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(0.0, blurAmt * 1.4), 0.002, 0.998)).rgb * 0.14;
-    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(0.0, blurAmt * 2.4), 0.002, 0.998)).rgb * 0.08;
+    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(blurAmt * 0.42, blurAmt * 0.5), 0.002, 0.998)).rgb * 0.18;
+    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(0.0, blurAmt * 1.35), 0.002, 0.998)).rgb * 0.14;
+    acc += texture2D(uTexture, clamp(sampleUv + distort + vec2(0.0, blurAmt * 2.3), 0.002, 0.998)).rgb * 0.08;
 
-    col = insideArt ? acc : vec3(0.08, 0.09, 0.11);
-    // Boost luminous highlights so glowing screens cast unmistakable wet reflections onto dark basalt
+    col = insideArt ? acc : vec3(0.07, 0.08, 0.1);
     float lum = dot(col, vec3(0.299, 0.587, 0.114));
-    col = mix(col * 0.72, col * 1.18, smoothstep(0.18, 0.82, lum));
+    col = mix(col * 0.72, col * 1.16, smoothstep(0.18, 0.82, lum));
 
-    // Distance fade downward from floor line + organic stone wetness modulation
-    float floorFade = pow(1.0 - vUv.y, 1.25);
-    float wetPatch = 0.68 + 0.32 * noise2(vWorldPos.xz * 0.68 + 2.3);
-    float alpha = uOpacity * floorFade * wetPatch * (0.62 + uFocus * 0.24);
+    float floorFade = pow(1.0 - vUv.y, 1.3);
+    float wetPatch = 0.66 + 0.34 * noise2(vWorldPos.xz * 0.65 + 2.3);
+    float camDist = length(uCameraPos - vWorldPos);
+    float distFade = smoothstep(38.0, 10.0, camDist);
+    float alpha = uOpacity * floorFade * wetPatch * distFade * (0.58 + uFocus * 0.22);
     gl_FragColor = vec4(col, alpha);
     return;
   }
 
-  // Primary museum glass plate
+  // Primary museum glass exhibit plate
   if (insideArt) {
-    float chroma = min(abs(uVelocity) * 0.0028, 0.008);
+    float chroma = min(abs(uVelocity) * 0.0022, 0.006);
     float r = texture2D(uTexture, clamp(sampleUv + vec2(chroma, 0.0), 0.002, 0.998)).r;
     float g = texture2D(uTexture, sampleUv).g;
     float b = texture2D(uTexture, clamp(sampleUv - vec2(chroma, 0.0), 0.002, 0.998)).b;
     col = vec3(r, g, b);
-    // Calibrated gallery screen exposure
-    col *= mix(0.84, 1.02, uFocus) + uHover * 0.06;
+
+    // Overhead museum track spotlight falloff across top-to-bottom of artwork
+    float spotFalloff = 0.88 + 0.18 * smoothstep(0.15, 0.95, vUv.y) * (1.0 - abs(vUv.x - 0.5) * 0.42);
+    col *= spotFalloff * (mix(0.84, 1.0, uFocus) + uHover * 0.06);
   } else {
-    // Smoked dark architectural glass bezel surrounding the artwork
-    col = vec3(0.075, 0.082, 0.102);
+    col = vec3(0.065, 0.072, 0.09);
   }
 
-  // Authentic diagonal glossy glass reflection band across the smoked glass surface
+  // Realistic diagonal glass specular reflection + grazing Fresnel edge reflection
   vec3 V = normalize(uCameraPos - vWorldPos);
   float fresnel = pow(1.0 - abs(dot(V, vWorldNormal)), 2.5);
-  float diag = smoothstep(0.56, 0.96, vUv.x * 0.52 + vUv.y * 0.68) *
+  float diag = smoothstep(0.55, 0.95, vUv.x * 0.52 + vUv.y * 0.68) *
                smoothstep(1.24, 0.82, vUv.x * 0.52 + vUv.y * 0.68);
-  col += vec3(0.9, 0.93, 1.0) * (diag * 0.12 + fresnel * 0.22);
+  col += vec3(0.92, 0.94, 1.0) * (diag * 0.11 + fresnel * 0.22);
 
   // Crisp chamfered glass outer hairline rim
   vec2 edge = min(vUv, 1.0 - vUv);
   float rim = clamp(smoothstep(0.007, 0.0, edge.x) + smoothstep(0.011, 0.0, edge.y), 0.0, 1.0);
-  col = mix(col, vec3(0.78, 0.82, 0.9), rim * (0.46 + uHover * 0.35 + uFocus * 0.2));
+  col = mix(col, vec3(0.78, 0.82, 0.9), rim * (0.42 + uHover * 0.36 + uFocus * 0.22));
 
-  // Subtle atmospheric depth fog so distant receding plates melt naturally into the hall mist
+  // Realistic museum air depth perspective
   float camDist = length(uCameraPos - vWorldPos);
-  float fogAmt = smoothstep(14.0, 38.0, camDist);
-  col = mix(col, vec3(0.036, 0.04, 0.052), fogAmt * 0.62);
+  float fogAmt = smoothstep(14.0, 42.0, camDist);
+  col = mix(col, vec3(0.032, 0.035, 0.044), fogAmt * 0.62);
 
   gl_FragColor = vec4(col, uOpacity);
 }
@@ -163,8 +159,8 @@ void main() {
 `;
 
 export const FLOOR_FRAGMENT = /* glsl */ `
-uniform float uAngleOffset;
 uniform vec3 uCameraPos;
+uniform float uRotundaRadius;
 
 varying vec3 vWorldPos;
 
@@ -190,57 +186,88 @@ float fbm(vec2 p) {
   float a = 0.5;
   for (int i = 0; i < 3; i++) {
     v += a * noise2(p);
-    p *= 2.05;
+    p *= 2.04;
     a *= 0.5;
   }
   return v;
 }
 
 void main() {
-  // Rotate floor tile coordinates with the gallery rotunda so walking/gliding feels grounded
-  float ca = cos(uAngleOffset);
-  float sa = sin(uAngleOffset);
-  vec2 rotXZ = vec2(
-    vWorldPos.x * ca - vWorldPos.z * sa,
-    vWorldPos.x * sa + vWorldPos.z * ca
-  );
-
-  // Large honed obsidian architectural stone slabs (2.6m x 2.6m)
-  vec2 tileUv = rotXZ * 0.38;
+  // Physically stationary world-space honed basalt slabs (2.6m x 2.6m)
+  vec2 tileUv = vWorldPos.xz * 0.38;
   vec2 cell = floor(tileUv);
   vec2 f = fract(tileUv);
 
   float slabTone = hash21(cell);
-  float stoneGrain = fbm(rotXZ * 0.55);
-  float wetSheen = smoothstep(0.32, 0.78, fbm(rotXZ * 0.24 + 4.1));
+  float stoneGrain = fbm(vWorldPos.xz * 0.52);
+  float wetSheen = smoothstep(0.30, 0.78, fbm(vWorldPos.xz * 0.22 + 3.7));
 
-  // Subtle recessed dark slab grout lines (NOT bright glowing wireframe!)
-  float gx = smoothstep(0.011, 0.0, min(f.x, 1.0 - f.x));
-  float gz = smoothstep(0.011, 0.0, min(f.y, 1.0 - f.y));
+  // Crisp subtle recessed dark grout seams
+  float gx = smoothstep(0.010, 0.0, min(f.x, 1.0 - f.x));
+  float gz = smoothstep(0.010, 0.0, min(f.y, 1.0 - f.y));
   float grout = clamp(gx + gz, 0.0, 1.0);
 
   vec3 V = normalize(uCameraPos - vWorldPos);
-  float fresnel = pow(1.0 - max(dot(V, vec3(0.0, 1.0, 0.0)), 0.0), 3.4);
+  float fresnel = pow(1.0 - max(dot(V, vec3(0.0, 1.0, 0.0)), 0.0), 3.2);
 
-  // Honed wet basalt color with glossy studio grazing light
-  vec3 basalt = vec3(0.025, 0.028, 0.036) + vec3(0.014) * slabTone + vec3(0.02) * stoneGrain;
-  basalt += vec3(0.14, 0.155, 0.185) * fresnel * (0.4 + wetSheen * 0.7);
-  // Subtle crisp dark grout joint with tiny grazing bevel highlight
-  basalt = mix(basalt, vec3(0.006, 0.007, 0.01), grout * 0.88);
-  basalt += vec3(0.09, 0.1, 0.12) * grout * fresnel * 0.45;
+  // Realistic soft overhead gallery ring spotlight illumination right beneath the curved wall
+  float radialDist = length(vWorldPos.xz);
+  float galleryRingLight = exp(-pow((radialDist - (uRotundaRadius - 1.2)) * 0.28, 2.0));
+  // Soft warm ambient skylight pool at the center of the rotunda
+  float centerPool = exp(-radialDist * radialDist * 0.012);
 
-  // Radial horizon fade into deep gallery darkness
-  float dist = length(vWorldPos.xz);
-  float horizonFade = smoothstep(40.0, 9.0, dist);
+  vec3 basalt = vec3(0.022, 0.024, 0.031) + vec3(0.013) * slabTone + vec3(0.018) * stoneGrain;
+  basalt += vec3(0.14, 0.155, 0.185) * fresnel * (0.36 + wetSheen * 0.68);
+  basalt += vec3(0.11, 0.115, 0.13) * galleryRingLight * (0.55 + wetSheen * 0.65);
+  basalt += vec3(0.055, 0.048, 0.046) * centerPool * (0.5 + wetSheen * 0.4);
 
-  // Organic wetness window lets the blurred screen reflections gleam boldly across honed stone!
-  float reflectMask = mix(0.32, 0.62, 1.0 - wetSheen * 0.78);
+  // Recessed dark slab joints with subtle grazing bevel catchlight
+  basalt = mix(basalt, vec3(0.006, 0.007, 0.010), grout * 0.88);
+  basalt += vec3(0.08, 0.09, 0.11) * grout * fresnel * 0.45;
+
+  // Camera-centered horizon fade (eliminates any stationary black circle artifact!)
+  float camDist = length(vWorldPos.xz - uCameraPos.xz);
+  float horizonFade = smoothstep(46.0, 14.0, camDist);
+
+  // Organic wetness window lets the blurred screen reflections gleam across honed stone
+  float reflectMask = mix(0.32, 0.60, 1.0 - wetSheen * 0.78);
   float alpha = mix(reflectMask, 0.92, grout) * horizonFade;
 
-  vec3 finalCol = mix(vec3(0.018, 0.02, 0.026), basalt, horizonFade);
-  float finalAlpha = max(alpha, (1.0 - horizonFade) * 0.96);
+  vec3 finalCol = mix(vec3(0.016, 0.018, 0.024), basalt, horizonFade);
+  float finalAlpha = max(alpha, (1.0 - horizonFade) * 0.97);
 
   gl_FragColor = vec4(finalCol, finalAlpha);
+}
+`;
+
+export const CONE_VERTEX = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  vUv = uv;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vNormal = normalize(mat3(modelMatrix) * normal);
+  vViewDir = normalize(cameraPosition - wp.xyz);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+export const CONE_FRAGMENT = /* glsl */ `
+uniform vec3 uColor;
+uniform float uIntensity;
+
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  // Soft volumetric gallery track spotlight shaft (bright near lamp, fading smoothly to floor)
+  float verticalFade = pow(vUv.y, 1.65) * smoothstep(1.0, 0.88, vUv.y);
+  float edgeSoft = pow(abs(dot(vNormal, vViewDir)), 1.5);
+  float alpha = verticalFade * edgeSoft * uIntensity;
+  gl_FragColor = vec4(uColor, alpha);
 }
 `;
 
@@ -274,12 +301,11 @@ float noise2(vec2 p) {
 }
 
 void main() {
-  // Subtle smoky museum horizon haze behind the curved exhibition arc
-  float band = exp(-pow((vUv.y - 0.36) * 4.4, 2.0));
-  float n1 = noise2(vec2(vUv.x * 5.0 + uTime * 0.03, vUv.y * 3.0));
-  float n2 = noise2(vec2(vUv.x * 11.0 - uTime * 0.02, vUv.y * 6.0));
+  float band = exp(-pow((vUv.y - 0.34) * 4.2, 2.0));
+  float n1 = noise2(vec2(vUv.x * 5.0 + uTime * 0.025, vUv.y * 3.0));
+  float n2 = noise2(vec2(vUv.x * 11.0 - uTime * 0.018, vUv.y * 6.0));
   float smoke = (n1 * 0.65 + n2 * 0.35) * band;
-  vec3 col = vec3(0.22, 0.25, 0.31) * smoke;
-  gl_FragColor = vec4(col, smoke * 0.52);
+  vec3 col = vec3(0.20, 0.23, 0.29) * smoke;
+  gl_FragColor = vec4(col, smoke * 0.44);
 }
 `;

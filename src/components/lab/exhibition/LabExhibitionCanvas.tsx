@@ -1,13 +1,18 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import type { ProjectItem } from '../../../data/portfolio';
 import { createExhibitionAudioEngine, type ExhibitionAudioEngine } from './exhibitionAudio';
-import { createExhibitionScene, type ExhibitionSceneApi } from './exhibitionScene';
+import {
+  createExhibitionScene,
+  type ExhibitionSceneApi,
+  type WalkInputState,
+} from './exhibitionScene';
 
 export interface LabExhibitionCanvasProps {
   projects: ProjectItem[];
   paused: boolean;
   soundEnabled: boolean;
+  mobileWalkRef: RefObject<WalkInputState>;
   requestedIndex: { index: number; nonce: number } | null;
   requestedStep: { dir: -1 | 1; nonce: number } | null;
   onFocusIndexChange: (index: number) => void;
@@ -20,6 +25,7 @@ export function LabExhibitionCanvas({
   projects,
   paused,
   soundEnabled,
+  mobileWalkRef,
   requestedIndex,
   requestedStep,
   onFocusIndexChange,
@@ -53,13 +59,13 @@ export function LabExhibitionCanvas({
 
   useEffect(() => {
     if (requestedIndex && requestedIndex.nonce > 0) {
-      sceneApiRef.current?.focusIndex(requestedIndex.index);
+      sceneApiRef.current?.walkToProject(requestedIndex.index);
     }
   }, [requestedIndex]);
 
   useEffect(() => {
     if (requestedStep && requestedStep.nonce > 0) {
-      sceneApiRef.current?.stepIndex(requestedStep.dir);
+      sceneApiRef.current?.stepProject(requestedStep.dir);
     }
   }, [requestedStep]);
 
@@ -83,6 +89,8 @@ export function LabExhibitionCanvas({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.setSize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -95,18 +103,26 @@ export function LabExhibitionCanvas({
     const audio = createExhibitionAudioEngine(soundEnabledRef.current);
     audioRef.current = audio;
 
-    // Pointer drag & click-to-inspect handling
+    // Keyboard first-person walking state
+    const pressedKeys = new Set<string>();
+    const walkFrame: WalkInputState = { forward: 0, strafe: 0, sprint: false };
+
+    // Pointer drag 360° look + click-to-inspect
     let dragging = false;
     let movedDist = 0;
     let startX = 0;
+    let startY = 0;
     let lastX = 0;
+    let lastY = 0;
 
     const onPointerDown = (e: PointerEvent) => {
       if (pausedRef.current || e.button !== 0) return;
       dragging = true;
       movedDist = 0;
       startX = e.clientX;
+      startY = e.clientY;
       lastX = e.clientX;
+      lastY = e.clientY;
       api.setDragging(true);
       renderer.domElement.style.cursor = 'grabbing';
       try {
@@ -122,10 +138,13 @@ export function LabExhibitionCanvas({
 
       if (!dragging || pausedRef.current) return;
       const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
       lastX = e.clientX;
-      movedDist += Math.abs(dx);
-      const sensitivity = isCoarse ? 0.0044 : 0.0026;
-      api.setDragVelocity(-dx * sensitivity);
+      lastY = e.clientY;
+      movedDist += Math.hypot(dx, dy);
+
+      const lookSens = isCoarse ? 0.0042 : 0.0028;
+      api.addLookDelta(dx * lookSens, dy * lookSens * 0.65);
     };
 
     const onPointerUp = (e: PointerEvent) => {
@@ -135,7 +154,7 @@ export function LabExhibitionCanvas({
       renderer.domElement.style.cursor = 'grab';
 
       if (pausedRef.current) return;
-      if (movedDist < 9 && Math.abs(e.clientX - startX) < 9) {
+      if (movedDist < 9 && Math.hypot(e.clientX - startX, e.clientY - startY) < 9) {
         const rect = renderer.domElement.getBoundingClientRect();
         const ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
         const ndcY = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
@@ -151,7 +170,7 @@ export function LabExhibitionCanvas({
       if (pausedRef.current) return;
       e.preventDefault();
       const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      api.addImpulse(raw * 0.0022);
+      api.addScrollWalk(raw * 0.0042);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -160,20 +179,40 @@ export function LabExhibitionCanvas({
         e.preventDefault();
         e.stopPropagation();
         onBackRef.current();
-      } else if (e.key === 'ArrowRight' || e.key === 'KeyD') {
-        e.preventDefault();
-        api.stepIndex(1);
-      } else if (e.key === 'ArrowLeft' || e.key === 'KeyA') {
-        e.preventDefault();
-        api.stepIndex(-1);
-      } else if (e.key === 'Enter' || e.key === ' ') {
+        return;
+      }
+      if (e.key === 'Enter' || e.code === 'KeyE') {
         e.preventDefault();
         const proj = projects[focusedIdxRef.current];
         if (proj) {
           audio.playOpen();
           onInspectRef.current(proj);
         }
+        return;
       }
+      if (
+        e.code === 'KeyW' ||
+        e.code === 'KeyA' ||
+        e.code === 'KeyS' ||
+        e.code === 'KeyD' ||
+        e.code === 'ArrowUp' ||
+        e.code === 'ArrowDown' ||
+        e.code === 'ArrowLeft' ||
+        e.code === 'ArrowRight' ||
+        e.code === 'ShiftLeft' ||
+        e.code === 'ShiftRight'
+      ) {
+        e.preventDefault();
+        pressedKeys.add(e.code);
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      pressedKeys.delete(e.code);
+    };
+
+    const onBlur = () => {
+      pressedKeys.clear();
     };
 
     const onResize = () => {
@@ -198,6 +237,8 @@ export function LabExhibitionCanvas({
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
     renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
 
@@ -213,8 +254,38 @@ export function LabExhibitionCanvas({
 
       if (!document.hidden) {
         elapsed += dt;
-        const { focusedIndex, hoveredIndex, velocityAbs } = api.tick(dt, elapsed);
-        audio.setGlideVelocity(velocityAbs);
+
+        if (pausedRef.current) {
+          walkFrame.forward = 0;
+          walkFrame.strafe = 0;
+          walkFrame.sprint = false;
+        } else {
+          const kbFwd =
+            (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp') ? 1 : 0) -
+            (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0);
+          const kbStrafe =
+            (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight') ? 1 : 0) -
+            (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft') ? 1 : 0);
+          const mob = mobileWalkRef.current;
+
+          walkFrame.forward = kbFwd !== 0 ? kbFwd : mob ? mob.forward : 0;
+          walkFrame.strafe = kbStrafe !== 0 ? kbStrafe : mob ? mob.strafe : 0;
+          walkFrame.sprint =
+            pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight');
+        }
+
+        const { focusedIndex, hoveredIndex, moveSpeed, footstepTriggered } = api.tick(
+          dt,
+          elapsed,
+          walkFrame
+        );
+
+        const speedNorm = Math.min(1, moveSpeed / 7.5);
+        audio.setMovementEnergy(speedNorm);
+
+        if (footstepTriggered) {
+          audio.playFootstep(speedNorm);
+        }
 
         if (!dragging) {
           renderer.domElement.style.cursor = hoveredIndex >= 0 ? 'pointer' : 'grab';
@@ -222,12 +293,13 @@ export function LabExhibitionCanvas({
 
         if (hoveredIndex !== hoveredIdxRef.current) {
           hoveredIdxRef.current = hoveredIndex;
+          if (hoveredIndex >= 0) audio.playHoverShimmer();
           onHoverRef.current(hoveredIndex);
         }
 
         if (focusedIndex !== focusedIdxRef.current) {
           focusedIdxRef.current = focusedIndex;
-          audio.playDetent();
+          audio.playExhibitFocus();
           onFocusRef.current(focusedIndex);
         }
       }
@@ -248,6 +320,8 @@ export function LabExhibitionCanvas({
       renderer.domElement.removeEventListener('wheel', onWheel);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
       audio.dispose();
@@ -258,7 +332,7 @@ export function LabExhibitionCanvas({
         host.removeChild(renderer.domElement);
       }
     };
-  }, [projects]);
+  }, [mobileWalkRef, projects]);
 
   return <div ref={hostRef} className="fixed inset-0 z-0 touch-none select-none" />;
 }

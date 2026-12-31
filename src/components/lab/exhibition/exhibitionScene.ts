@@ -1,78 +1,51 @@
 import * as THREE from 'three';
 import type { ProjectItem } from '../../../data/portfolio';
 import {
-  FLOOR_FRAGMENT,
-  FLOOR_VERTEX,
-  MIST_FRAGMENT,
-  MIST_VERTEX,
-  PLATE_FRAGMENT,
-  PLATE_VERTEX,
-} from './exhibitionShaders';
+  buildExhibitionArchitecture,
+  buildExhibitionPlates,
+} from './exhibitionArchitecture';
+import { FLOOR_FRAGMENT, FLOOR_VERTEX } from './exhibitionShaders';
+
+export interface WalkInputState {
+  forward: number; // -1..1
+  strafe: number; // -1..1
+  sprint: boolean;
+}
 
 export interface ExhibitionSceneApi {
-  addImpulse: (delta: number) => void;
-  setDragVelocity: (deltaIndex: number) => void;
+  addLookDelta: (dxRad: number, dyRad: number) => void;
+  addScrollWalk: (delta: number) => void;
   setDragging: (active: boolean) => void;
-  focusIndex: (index: number) => void;
-  stepIndex: (dir: -1 | 1) => void;
+  walkToProject: (projectIdx: number) => void;
+  stepProject: (dir: -1 | 1) => void;
   setPointerNdc: (x: number, y: number) => void;
-  pickAtNdc: (x: number, y: number) => { projectIndex: number; isFocused: boolean } | null;
+  pickAtNdc: (x: number, y: number) => { projectIndex: number } | null;
   resize: (width: number, height: number) => void;
-  tick: (dt: number, elapsed: number) => {
+  tick: (
+    dt: number,
+    elapsed: number,
+    walkInput: WalkInputState
+  ) => {
     focusedIndex: number;
     hoveredIndex: number;
-    velocityAbs: number;
+    moveSpeed: number;
+    footstepTriggered: boolean;
   };
   dispose: () => void;
 }
 
-interface PlateUniforms {
-  uTexture: { value: THREE.Texture };
-  uPlaneAspect: { value: number };
-  uTexAspect: { value: number };
-  uFocus: { value: number };
-  uHover: { value: number };
-  uVelocity: { value: number };
-  uOpacity: { value: number };
-  uIsReflection: { value: number };
-  uCameraPos: { value: THREE.Vector3 };
-}
-
-interface SlotEntry {
-  slotIndex: number;
-  projectIndex: number;
-  group: THREE.Group;
-  hitMesh: THREE.Mesh;
-  mirrorMesh: THREE.Mesh;
-  uniforms: PlateUniforms;
-  mirrorUniforms: PlateUniforms;
-}
-
-function createPlaceholderPlateTexture(idxStr: string, title: string): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 320;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#0e1016';
-    ctx.fillRect(0, 0, 512, 320);
-    ctx.fillStyle = '#FF4D1C';
-    ctx.font = '600 22px ui-monospace, monospace';
-    ctx.fillText(idxStr, 36, 64);
-    ctx.fillStyle = '#F4F2ED';
-    ctx.font = '600 34px Inter, system-ui, sans-serif';
-    ctx.fillText(title.slice(0, 24), 36, 174, 440);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+function wrapAngleDiff(a: number, b: number): number {
+  let d = (a - b) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
 }
 
 /**
- * First-Person Circular 3D Spatial Exhibition Rotunda:
- * Places the viewer INSIDE a grand dark circular museum gallery hall looking diagonally
- * down a sweeping curved wall of thick smoked-glass exhibition slabs receding into
- * smoky dark-studio mist, with anisotropic blurred reflections across honed wet basalt tiles.
+ * Walkable First-Person 3D Architectural Exhibition Hall:
+ * All 14 smoked-glass monoliths, track spotlights, structural ribs, and honed basalt
+ * stone slabs stand physically stationary in world space while the visitor freely walks
+ * (WASD / Arrows / Scroll / Mobile Stick) and looks around 360° inside the museum rotunda.
  */
 export function createExhibitionScene(
   renderer: THREE.WebGLRenderer,
@@ -82,247 +55,113 @@ export function createExhibitionScene(
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x040508);
 
-  // Human-eye first-person perspective FOV
-  const camera = new THREE.PerspectiveCamera(54, 16 / 9, 0.2, 120);
-
-  const geometries: THREE.BufferGeometry[] = [];
-  const materials: THREE.Material[] = [];
-  const textures: THREE.Texture[] = [];
-
-  const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
-    geometries.push(g);
-    return g;
-  };
-  const trackMat = <T extends THREE.Material>(m: T): T => {
-    materials.push(m);
-    return m;
-  };
-  const trackTex = <T extends THREE.Texture>(t: T): T => {
-    textures.push(t);
-    return t;
-  };
-
+  const camera = new THREE.PerspectiveCamera(54, 16 / 9, 0.2, 130);
   const projectCount = Math.max(1, projects.length);
-  // 2 full cycles around a 360-degree rotunda (14 glass monoliths) so the curved wall never breaks!
   const totalSlots = projectCount * 2;
   const rotundaRadius = 15.2;
-  const slotAngleStep = (Math.PI * 2) / totalSlots;
-
-  const plateW = 5.25;
-  const plateH = 3.18;
-  const plateDepth = 0.14;
-  const plateAspect = plateW / plateH;
-
-  const frontGeo = trackGeo(new THREE.PlaneGeometry(plateW, plateH, 24, 14));
-  const slabFrameGeo = trackGeo(new THREE.BoxGeometry(plateW + 0.08, plateH + 0.08, plateDepth));
-  const slabMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      color: 0x0b0d13,
-      transparent: true,
-      opacity: 0.92,
-    })
-  );
-
-  // Preload one shared texture entry per unique project
-  const loader = new THREE.TextureLoader();
-  const projectMedia = projects.map((project, idx) => ({
-    tex: trackTex(
-      createPlaceholderPlateTexture(String(idx + 1).padStart(2, '0'), project.title)
-    ) as THREE.Texture,
-    aspect: 16 / 10,
-    listeners: [] as Array<(t: THREE.Texture, a: number) => void>,
-  }));
-
-  let disposed = false;
-  projects.forEach((project, idx) => {
-    if (!project.imageUrl) return;
-    loader.load(
-      project.imageUrl,
-      (tex) => {
-        if (disposed) {
-          tex.dispose();
-          return;
-        }
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.minFilter = THREE.LinearFilter;
-        tex.magFilter = THREE.LinearFilter;
-        tex.generateMipmaps = false;
-        textures.push(tex);
-        const img = tex.image as { width?: number; height?: number } | undefined;
-        const aspect = img && img.width && img.height ? img.width / img.height : 16 / 10;
-        projectMedia[idx].tex = tex;
-        projectMedia[idx].aspect = aspect;
-        projectMedia[idx].listeners.forEach((fn) => fn(tex, aspect));
-      },
-      undefined,
-      () => {}
-    );
-  });
-
-  const slots: SlotEntry[] = [];
-  const hitMeshes: THREE.Mesh[] = [];
   const plateCenterY = 2.08;
+  const walkMaxRadius = 11.4;
+  let disposed = false;
 
-  for (let s = 0; s < totalSlots; s++) {
-    const projectIndex = s % projectCount;
-    const media = projectMedia[projectIndex];
-
-    const makeUniforms = (isReflection: number) => ({
-      uTexture: { value: media.tex },
-      uPlaneAspect: { value: plateAspect },
-      uTexAspect: { value: media.aspect },
-      uFocus: { value: 0 },
-      uHover: { value: 0 },
-      uVelocity: { value: 0 },
-      uOpacity: { value: 1 },
-      uIsReflection: { value: isReflection },
-      uCameraPos: { value: camera.position.clone() },
-    });
-
-    const uniforms = makeUniforms(0);
-    const mirrorUniforms = makeUniforms(1);
-
-    media.listeners.push((tex, aspect) => {
-      uniforms.uTexture.value = tex;
-      uniforms.uTexAspect.value = aspect;
-      mirrorUniforms.uTexture.value = tex;
-      mirrorUniforms.uTexAspect.value = aspect;
-    });
-
-    const frontMat = trackMat(
-      new THREE.ShaderMaterial({
-        vertexShader: PLATE_VERTEX,
-        fragmentShader: PLATE_FRAGMENT,
-        uniforms,
-        transparent: true,
-        depthWrite: true,
-      })
-    );
-
-    const mirrorMat = trackMat(
-      new THREE.ShaderMaterial({
-        vertexShader: PLATE_VERTEX,
-        fragmentShader: PLATE_FRAGMENT,
-        uniforms: mirrorUniforms,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-
-    const group = new THREE.Group();
-    const slabBody = new THREE.Mesh(slabFrameGeo, slabMat);
-    slabBody.position.z = -plateDepth * 0.5 - 0.06;
-    slabBody.renderOrder = 3;
-
-    const hitMesh = new THREE.Mesh(frontGeo, frontMat);
-    hitMesh.position.z = 0.02;
-    hitMesh.renderOrder = 4;
-    hitMesh.userData.projectIndex = projectIndex;
-    hitMesh.userData.slotIndex = s;
-    group.add(slabBody, hitMesh);
-    scene.add(group);
-    hitMeshes.push(hitMesh);
-
-    const mirrorMesh = new THREE.Mesh(frontGeo, mirrorMat);
-    mirrorMesh.scale.y = -1;
-    mirrorMesh.renderOrder = 1;
-    scene.add(mirrorMesh);
-
-    slots.push({
-      slotIndex: s,
-      projectIndex,
-      group,
-      hitMesh,
-      mirrorMesh,
-      uniforms,
-      mirrorUniforms,
-    });
-  }
-
-  // Wet Honed-Basalt Architectural Floor over the blurred reflection layer
-  const floorUniforms = {
-    uAngleOffset: { value: 0 },
-    uCameraPos: { value: camera.position.clone() },
-  };
-  const floorGeo = trackGeo(new THREE.CircleGeometry(42, 64));
-  floorGeo.rotateX(-Math.PI / 2);
-  const floorMat = trackMat(
-    new THREE.ShaderMaterial({
-      vertexShader: FLOOR_VERTEX,
-      fragmentShader: FLOOR_FRAGMENT,
-      uniforms: floorUniforms,
-      transparent: true,
-      depthWrite: false,
-    })
+  const arch = buildExhibitionArchitecture(
+    renderer,
+    scene,
+    rotundaRadius,
+    totalSlots,
+    projectCount,
+    isCoarse
   );
+
+  const plates = buildExhibitionPlates(
+    scene,
+    camera,
+    projects,
+    rotundaRadius,
+    totalSlots,
+    plateCenterY,
+    () => disposed
+  );
+  const { slots, hitMeshes } = plates;
+
+  // Physically stationary world-space honed wet-basalt floor (zero spinning floor / zero circle bug!)
+  const floorUniforms = {
+    uCameraPos: { value: camera.position.clone() },
+    uRotundaRadius: { value: rotundaRadius },
+  };
+  const floorGeo = new THREE.PlaneGeometry(140, 140);
+  floorGeo.rotateX(-Math.PI / 2);
+  const floorMat = new THREE.ShaderMaterial({
+    vertexShader: FLOOR_VERTEX,
+    fragmentShader: FLOOR_FRAGMENT,
+    uniforms: floorUniforms,
+    transparent: true,
+    depthWrite: false,
+  });
   const floorMesh = new THREE.Mesh(floorGeo, floorMat);
   floorMesh.position.y = 0;
   floorMesh.renderOrder = 2;
   scene.add(floorMesh);
 
-  // Smoky Dark-Studio Volumetric Horizon Mist Cylinder right behind the glass wall
-  const mistUniforms = { uTime: { value: 0 } };
-  const mistGeo = trackGeo(new THREE.CylinderGeometry(rotundaRadius + 4.8, rotundaRadius + 4.8, 12, 48, 1, true));
-  const mistMat = trackMat(
-    new THREE.ShaderMaterial({
-      vertexShader: MIST_VERTEX,
-      fragmentShader: MIST_FRAGMENT,
-      uniforms: mistUniforms,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.BackSide,
-      blending: THREE.AdditiveBlending,
-    })
-  );
-  const mistCylinder = new THREE.Mesh(mistGeo, mistMat);
-  mistCylinder.position.y = 4.2;
-  mistCylinder.renderOrder = 0;
-  scene.add(mistCylinder);
+  // Subtle personal warm bounce light around the visitor for crisp architectural floor/slab depth
+  const visitorFillLight = new THREE.PointLight(0xffe9d4, 5.5, 16, 1.6);
+  scene.add(visitorFillLight);
 
-  // Subtle ambient studio air dust motes
-  const dustCount = isCoarse ? 40 : 95;
-  const dustPos = new Float32Array(dustCount * 3);
-  for (let i = 0; i < dustCount; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 4 + Math.random() * 14;
-    dustPos[i * 3] = Math.cos(a) * r;
-    dustPos[i * 3 + 1] = 0.5 + Math.random() * 5.2;
-    dustPos[i * 3 + 2] = Math.sin(a) * r;
-  }
-  const dustGeo = trackGeo(new THREE.BufferGeometry());
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = trackMat(
-    new THREE.PointsMaterial({
-      color: 0xcbd4e8,
-      size: 0.042,
-      transparent: true,
-      opacity: 0.2,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    })
-  );
-  const dustPoints = new THREE.Points(dustGeo, dustMat);
-  dustPoints.renderOrder = 3;
-  scene.add(dustPoints);
+  // First-person player state (starts on left side looking diagonally down the curved gallery wall!)
+  const playerPos = new THREE.Vector3(-8.4, 1.48, -2.0);
+  const playerVel = new THREE.Vector3(0, 0, 0);
+  let yaw = -0.66;
+  let pitch = 0.015;
+  let targetYaw = yaw;
+  let targetPitch = pitch;
 
-  // Continuous first-person walk/glide state along the circular gallery wall
-  let glide = 0;
-  let targetGlide = 0;
-  let smoothVel = 0;
+  let autoTargetPos: THREE.Vector3 | null = null;
+  let autoTargetYaw: number | null = null;
+  let scrollOrbitVel = 0;
+  let orbitAngle = -0.92;
+
   let isDragging = false;
-  let snapTimeout = 0;
-  let arrivalAge = 0;
+  let stridePhase = 0;
+  let lastStrideHalf = 0;
+  let hoveredSlot = -1;
+  let currentFocusedProject = 0;
 
   const pointerTarget = new THREE.Vector2(0, 0);
   const pointerSmooth = new THREE.Vector2(0, 0);
   const raycaster = new THREE.Raycaster();
   const rayNdc = new THREE.Vector2();
-  const lookTarget = new THREE.Vector3();
-  let hoveredSlot = -1;
+  const lookDir = new THREE.Vector3();
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
-  const getNearestProjectIndex = (val: number) =>
-    ((Math.round(val) % projectCount) + projectCount) % projectCount;
+  const cancelAutopilot = () => {
+    autoTargetPos = null;
+    autoTargetYaw = null;
+  };
+
+  const setAutopilotToSlot = (slotIdx: number) => {
+    const wrappedSlot = ((slotIdx % totalSlots) + totalSlots) % totalSlots;
+    const slot = slots[wrappedSlot];
+    const standR = rotundaRadius - 6.6;
+    const standAngle = slot.theta - 0.14;
+    const tx = Math.sin(standAngle) * standR;
+    const tz = -Math.cos(standAngle) * standR;
+    autoTargetPos = new THREE.Vector3(tx, 1.48, tz);
+    autoTargetYaw = Math.atan2(-(slot.worldX - tx), -(slot.worldZ - tz));
+    orbitAngle = standAngle;
+  };
+
+  const findNearestSlotForProject = (projectIdx: number) => {
+    let bestSlot = projectIdx;
+    let bestDistSq = Infinity;
+    for (let i = 0; i < slots.length; i++) {
+      if (slots[i].projectIndex !== projectIdx) continue;
+      const dSq = (slots[i].worldX - playerPos.x) ** 2 + (slots[i].worldZ - playerPos.z) ** 2;
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        bestSlot = i;
+      }
+    }
+    return bestSlot;
+  };
 
   const resize = (w: number, h: number) => {
     camera.aspect = w / Math.max(1, h);
@@ -332,29 +171,28 @@ export function createExhibitionScene(
   };
 
   return {
-    addImpulse: (delta) => {
-      targetGlide += delta;
-      snapTimeout = 0.3;
+    addLookDelta: (dxRad, dyRad) => {
+      cancelAutopilot();
+      targetYaw += dxRad;
+      targetPitch = THREE.MathUtils.clamp(targetPitch + dyRad, -0.32, 0.36);
     },
-    setDragVelocity: (deltaIndex) => {
-      targetGlide += deltaIndex;
-      snapTimeout = 0.16;
+    addScrollWalk: (delta) => {
+      cancelAutopilot();
+      const curR = Math.hypot(playerPos.x, playerPos.z);
+      if (curR > 1.5) {
+        orbitAngle = Math.atan2(playerPos.x, -playerPos.z);
+      }
+      scrollOrbitVel = THREE.MathUtils.clamp(scrollOrbitVel + delta * 0.65, -2.4, 2.4);
     },
     setDragging: (active) => {
       isDragging = active;
-      if (!active) snapTimeout = 0.16;
     },
-    focusIndex: (projectIdx) => {
-      const curMod = ((targetGlide % projectCount) + projectCount) % projectCount;
-      let diff = projectIdx - curMod;
-      if (diff > projectCount * 0.5) diff -= projectCount;
-      if (diff < -projectCount * 0.5) diff += projectCount;
-      targetGlide += diff;
-      snapTimeout = 0;
+    walkToProject: (projectIdx) => {
+      setAutopilotToSlot(findNearestSlotForProject(projectIdx));
     },
-    stepIndex: (dir) => {
-      targetGlide = Math.round(targetGlide) + dir;
-      snapTimeout = 0;
+    stepProject: (dir) => {
+      const nextProj = (currentFocusedProject + dir + projectCount) % projectCount;
+      setAutopilotToSlot(findNearestSlotForProject(nextProj));
     },
     setPointerNdc: (x, y) => {
       pointerTarget.set(x, y);
@@ -364,52 +202,104 @@ export function createExhibitionScene(
       raycaster.setFromCamera(rayNdc, camera);
       const hits = raycaster.intersectObjects(hitMeshes, false);
       if (hits.length === 0) return null;
-      const projectIndex = hits[0].object.userData.projectIndex as number;
-      const focused = getNearestProjectIndex(glide);
-      return { projectIndex, isFocused: projectIndex === focused };
+      return { projectIndex: hits[0].object.userData.projectIndex as number };
     },
     resize,
-    tick: (dt, elapsed) => {
-      arrivalAge += dt;
+    tick: (dt, elapsed, walkInput) => {
+      const hasManualWalk =
+        Math.abs(walkInput.forward) > 0.01 || Math.abs(walkInput.strafe) > 0.01;
+      if (hasManualWalk) {
+        cancelAutopilot();
+        scrollOrbitVel = 0;
+      }
 
-      if (!isDragging) {
-        if (snapTimeout > 0) {
-          snapTimeout = Math.max(0, snapTimeout - dt);
+      const speed = walkInput.sprint ? 8.8 : 5.4;
+      const fwdX = -Math.sin(yaw);
+      const fwdZ = -Math.cos(yaw);
+      const rightX = Math.cos(yaw);
+      const rightZ = -Math.sin(yaw);
+
+      if (hasManualWalk) {
+        const len = Math.hypot(walkInput.forward, walkInput.strafe);
+        const nf = len > 1 ? walkInput.forward / len : walkInput.forward;
+        const ns = len > 1 ? walkInput.strafe / len : walkInput.strafe;
+        const desiredVx = (fwdX * nf + rightX * ns) * speed;
+        const desiredVz = (fwdZ * nf + rightZ * ns) * speed;
+        const accel = 1 - Math.exp(-8.5 * dt);
+        playerVel.x += (desiredVx - playerVel.x) * accel;
+        playerVel.z += (desiredVz - playerVel.z) * accel;
+      } else if (Math.abs(scrollOrbitVel) > 0.008) {
+        orbitAngle += scrollOrbitVel * dt * 0.46;
+        scrollOrbitVel *= Math.exp(-5.4 * dt);
+        const promenadeR = 8.8;
+        const tx = Math.sin(orbitAngle) * promenadeR;
+        const tz = -Math.cos(orbitAngle) * promenadeR;
+        playerVel.x = (tx - playerPos.x) * 4.2;
+        playerVel.z = (tz - playerPos.z) * 4.2;
+        const lookAheadAngle = orbitAngle + 0.62;
+        const lx = Math.sin(lookAheadAngle) * rotundaRadius;
+        const lz = -Math.cos(lookAheadAngle) * rotundaRadius;
+        const desiredOrbitYaw = Math.atan2(-(lx - playerPos.x), -(lz - playerPos.z));
+        targetYaw += wrapAngleDiff(desiredOrbitYaw, targetYaw) * Math.min(1, dt * 4.5);
+      } else if (autoTargetPos && autoTargetYaw !== null) {
+        const dx = autoTargetPos.x - playerPos.x;
+        const dz = autoTargetPos.z - playerPos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.12) {
+          const pull = Math.min(7.5, dist * 3.2);
+          playerVel.x += ((dx / dist) * pull - playerVel.x) * Math.min(1, dt * 7);
+          playerVel.z += ((dz / dist) * pull - playerVel.z) * Math.min(1, dt * 7);
         } else {
-          const snapped = Math.round(targetGlide);
-          targetGlide += (snapped - targetGlide) * Math.min(1, dt * 5.2);
+          playerVel.multiplyScalar(Math.exp(-10 * dt));
+          if (Math.abs(wrapAngleDiff(autoTargetYaw, yaw)) < 0.025) {
+            cancelAutopilot();
+          }
+        }
+        targetYaw += wrapAngleDiff(autoTargetYaw, targetYaw) * Math.min(1, dt * 5.2);
+        targetPitch += (0.04 - targetPitch) * Math.min(1, dt * 4.5);
+      } else {
+        const decel = Math.exp(-7.5 * dt);
+        playerVel.x *= decel;
+        playerVel.z *= decel;
+      }
+
+      playerPos.x += playerVel.x * dt;
+      playerPos.z += playerVel.z * dt;
+
+      const radial = Math.hypot(playerPos.x, playerPos.z);
+      if (radial > walkMaxRadius) {
+        const scale = walkMaxRadius / radial;
+        playerPos.x *= scale;
+        playerPos.z *= scale;
+      }
+
+      pointerSmooth.lerp(pointerTarget, Math.min(1, dt * 5));
+      yaw += wrapAngleDiff(targetYaw, yaw) * (1 - Math.exp(-11 * dt));
+      pitch += (targetPitch - pitch) * (1 - Math.exp(-11 * dt));
+
+      const moveSpeed = Math.hypot(playerVel.x, playerVel.z);
+      let footstepTriggered = false;
+      if (moveSpeed > 0.55) {
+        stridePhase += dt * (2.6 + moveSpeed * 0.62);
+        const curHalf = Math.floor(stridePhase / Math.PI);
+        if (curHalf !== lastStrideHalf) {
+          lastStrideHalf = curHalf;
+          footstepTriggered = true;
         }
       }
 
-      const prevGlide = glide;
-      const followRate = isDragging ? 13 : 6.8;
-      glide += (targetGlide - glide) * (1 - Math.exp(-followRate * dt));
-      const instantVel = (glide - prevGlide) / Math.max(0.008, dt);
-      smoothVel += (instantVel - smoothVel) * Math.min(1, dt * 9.5);
+      const headBob =
+        moveSpeed > 0.2 ? Math.sin(stridePhase * 2) * Math.min(0.036, moveSpeed * 0.0055) : 0;
+      const idleBreath = Math.sin(elapsed * 1.1) * 0.008;
 
-      pointerSmooth.lerp(pointerTarget, Math.min(1, dt * 4.8));
+      camera.position.set(playerPos.x, 1.5 + headBob + idleBreath, playerPos.z);
+      const parallaxYaw = isDragging || isCoarse ? 0 : -pointerSmooth.x * 0.065;
+      const parallaxPitch = isDragging || isCoarse ? 0 : pointerSmooth.y * 0.035;
+      euler.set(pitch + parallaxPitch, yaw + parallaxYaw, 0);
+      camera.quaternion.setFromEuler(euler);
 
-      // FIRST-PERSON ARCHITECTURAL GALLERY CAMERA:
-      // Stands close along the left curving wall looking diagonally down the sweeping 360-deg arc
-      // so the foreground plate towers close on the left while 4-5 plates curve gracefully to the right!
-      const isPortrait = camera.aspect < 0.85;
-      const arrivalSweep = Math.exp(-arrivalAge * 2.4);
+      visitorFillLight.position.set(camera.position.x, 3.2, camera.position.z);
 
-      const eyeX = (isPortrait ? -2.4 : -9.2) + pointerSmooth.x * 0.45 - arrivalSweep * 1.8;
-      const eyeY = (isPortrait ? 1.56 : 1.44) + pointerSmooth.y * 0.16 + arrivalSweep * 0.8;
-      const eyeZ = (isPortrait ? 1.4 : -2.2) + arrivalSweep * 3.2;
-
-      camera.position.set(eyeX, eyeY, eyeZ);
-
-      // Look tangentially down the sweeping glass wall & glossy honed basalt floor
-      lookTarget.set(
-        (isPortrait ? -0.4 : 4.2) + pointerSmooth.x * 1.1,
-        (isPortrait ? 1.58 : 1.62) + pointerSmooth.y * 0.42,
-        -13.8
-      );
-      camera.lookAt(lookTarget);
-
-      // Raycast hover detection
       if (!isCoarse && !isDragging) {
         raycaster.setFromCamera(pointerTarget, camera);
         const hits = raycaster.intersectObjects(hitMeshes, false);
@@ -418,72 +308,58 @@ export function createExhibitionScene(
         hoveredSlot = -1;
       }
 
-      // Place slot 0 (LikhangKamay) dead-center of the first-person sightline (+0.36 rad)
-      // so slots -2/-1 tower dramatically in left foreground while +1/+2/+3 curve right into depth!
-      const heroAngle = isPortrait ? -0.14 : 0.36;
-      const glideAngle = glide * slotAngleStep;
+      camera.getWorldDirection(lookDir);
+      let bestScore = -Infinity;
+      let bestSlotIdx = 0;
 
       for (let i = 0; i < slots.length; i++) {
         const s = slots[i];
-        // Angle on the 360-degree museum rotunda wall
-        const theta = heroAngle + s.slotIndex * slotAngleStep - glideAngle;
-        const px = Math.sin(theta) * rotundaRadius;
-        const pz = -Math.cos(theta) * rotundaRadius;
+        const toX = s.worldX - camera.position.x;
+        const toY = plateCenterY - camera.position.y;
+        const toZ = s.worldZ - camera.position.z;
+        const dist = Math.hypot(toX, toY, toZ) || 1;
+        const align = (toX * lookDir.x + toY * lookDir.y + toZ * lookDir.z) / dist;
+        const score = align * 1.8 - dist * 0.045;
+        if (score > bestScore) {
+          bestScore = score;
+          bestSlotIdx = i;
+        }
 
-        s.group.position.set(px, plateCenterY, pz);
-        // Face inward toward the center of the rotunda (concave curved museum gallery!)
-        s.group.rotation.set(0, -theta, 0);
-
-        s.mirrorMesh.position.set(px, -plateCenterY + 0.04, pz);
-        s.mirrorMesh.rotation.set(0, -theta, 0);
-
-        // Compute wrapped angular distance from the hero sweet spot
-        let angDiff = ((theta - heroAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-        const slotDist = Math.abs(angDiff) / slotAngleStep;
-        const focus = Math.max(0, 1 - slotDist * 0.72);
-        const smoothFocus = focus * focus * (3 - 2 * focus);
-
+        const focus = THREE.MathUtils.clamp((align - 0.55) / 0.42, 0, 1);
         const targetHover = hoveredSlot === i ? 1 : 0;
         const nextHover =
           s.uniforms.uHover.value + (targetHover - s.uniforms.uHover.value) * Math.min(1, dt * 8);
 
-        // Hide plates far behind the viewer's back to keep GPU draw razor-clean
-        const visible = Math.abs(angDiff) < Math.PI * 0.72;
-        s.group.visible = visible;
-        s.mirrorMesh.visible = visible;
+        s.uniforms.uFocus.value = focus;
+        s.uniforms.uHover.value = nextHover;
+        s.uniforms.uVelocity.value = moveSpeed * 0.2;
+        s.uniforms.uCameraPos.value.copy(camera.position);
 
-        if (visible) {
-          s.uniforms.uFocus.value = smoothFocus;
-          s.uniforms.uHover.value = nextHover;
-          s.uniforms.uVelocity.value = smoothVel;
-          s.uniforms.uCameraPos.value.copy(camera.position);
-
-          s.mirrorUniforms.uFocus.value = smoothFocus;
-          s.mirrorUniforms.uHover.value = nextHover;
-          s.mirrorUniforms.uVelocity.value = smoothVel;
-          s.mirrorUniforms.uCameraPos.value.copy(camera.position);
-        }
+        s.mirrorUniforms.uFocus.value = focus;
+        s.mirrorUniforms.uHover.value = nextHover;
+        s.mirrorUniforms.uVelocity.value = moveSpeed * 0.2;
+        s.mirrorUniforms.uCameraPos.value.copy(camera.position);
       }
 
-      floorUniforms.uAngleOffset.value = glideAngle;
+      currentFocusedProject = slots[bestSlotIdx].projectIndex;
       floorUniforms.uCameraPos.value.copy(camera.position);
-      mistUniforms.uTime.value = elapsed;
-      dustPoints.rotation.y = -glideAngle * 0.35 + elapsed * 0.01;
+      arch.update(elapsed);
 
       renderer.render(scene, camera);
 
-      const hoveredProjectIdx = hoveredSlot >= 0 ? slots[hoveredSlot].projectIndex : -1;
       return {
-        focusedIndex: getNearestProjectIndex(glide),
-        hoveredIndex: hoveredProjectIdx,
-        velocityAbs: Math.abs(smoothVel),
+        focusedIndex: currentFocusedProject,
+        hoveredIndex: hoveredSlot >= 0 ? slots[hoveredSlot].projectIndex : -1,
+        moveSpeed,
+        footstepTriggered,
       };
     },
     dispose: () => {
       disposed = true;
-      geometries.forEach((g) => g.dispose());
-      materials.forEach((m) => m.dispose());
-      textures.forEach((t) => t.dispose());
+      arch.dispose();
+      plates.dispose();
+      floorGeo.dispose();
+      floorMat.dispose();
     },
   };
 }
