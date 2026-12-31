@@ -5,6 +5,7 @@ import { getShortcutLabel } from '../utils/platform';
 import { toggleColorScheme } from '../utils/theme';
 import { safeHref, isExternalHttpUrl } from '../utils/url';
 import type { NavLinkItem } from './MobileNavMenu';
+import { unlockLabAudioContext } from './lab/labAudioUnlock';
 import { useNavbarScrollSpy } from './useNavbarScrollSpy';
 
 const loadMobileNavMenu = () =>
@@ -93,6 +94,7 @@ export function Navbar({
   const [labMounted, setLabMounted] = useState(false);
 
   const handleOpenLab = useCallback(() => {
+    unlockLabAudioContext();
     onMobileOpenChange(false);
     setLabMounted(true);
     setLabOpen(true);

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { usePortfolio } from '../../context/PortfolioContext';
 import type { ProjectItem } from '../../data/portfolio';
 import { useLabInertiaScroll } from './useLabInertiaScroll';
-import { useLabReveal } from './useLabReveal';
+import { useLabChapterSpy, useLabReveal } from './useLabReveal';
 import type { LabHoverMediaState, LabSceneInteraction } from './LabScene3D';
 import { LabIntroCurtain } from './LabIntroCurtain';
 import { LabTopBar, type LabChapter } from './LabTopBar';
@@ -43,7 +43,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const [introRunKey, setIntroRunKey] = useState(0);
   const [heroRevealed, setHeroRevealed] = useState(false);
   const [activeChapter, setActiveChapter] = useState<LabChapter>('hero');
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundPrefRef = useRef(true);
   const [highlightedSkill, setHighlightedSkill] = useState<string | null>(null);
   const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -92,7 +93,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     [data.projects]
   );
 
-  const handleProgressDom = useCallback((progress: number) => {
+  const handleProgressDom = useCallback((progress: number, velocity: number) => {
     if (progressBarRef.current) {
       progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
     }
@@ -103,6 +104,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     if (mobileProgressLabelRef.current) {
       mobileProgressLabelRef.current.textContent = pctText;
     }
+    soundRef.current?.setScrollMood(progress, velocity);
   }, []);
 
   const isActiveStage = rendered && phase !== 'closing';
@@ -114,38 +116,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   );
 
   useLabReveal(scrollRef, isActiveStage);
-
-  // Active chapter spy for architectural top rail
-  useEffect(() => {
-    const root = scrollRef.current;
-    if (!isActiveStage || !root || typeof IntersectionObserver === 'undefined') return;
-
-    const chapters = Array.from(root.querySelectorAll<HTMLElement>('[data-lab-chapter]'));
-    if (chapters.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let bestId: LabChapter | null = null;
-        let bestRatio = 0;
-        for (const entry of entries) {
-          if (entry.isIntersecting && entry.intersectionRatio >= bestRatio) {
-            bestRatio = entry.intersectionRatio;
-            const id = entry.target.getAttribute('data-lab-chapter') as LabChapter | null;
-            if (id) bestId = id;
-          }
-        }
-        if (bestId) setActiveChapter(bestId);
-      },
-      {
-        root,
-        rootMargin: '-28% 0px -48% 0px',
-        threshold: [0.05, 0.2, 0.5],
-      }
-    );
-
-    chapters.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [isActiveStage]);
+  useLabChapterSpy<LabChapter>(scrollRef, isActiveStage, setActiveChapter);
 
   useEffect(() => {
     if (closeTimerRef.current !== null) {
@@ -163,12 +134,23 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       }
       setRendered(true);
       setPhase('entering');
+
+      const wantSound = soundPrefRef.current;
+      setSoundEnabled(wantSound);
+      if (wantSound) {
+        soundRef.current?.setEnabled(true);
+        if (reducedMotion) {
+          soundRef.current?.startAmbient();
+        } else {
+          soundRef.current?.startIntroScore();
+        }
+      }
+
       let raf2 = 0;
       const raf1 = window.requestAnimationFrame(() => {
         raf2 = window.requestAnimationFrame(() => {
           setPhase('open');
           scrollToTop(true);
-          soundRef.current?.playOpen();
           closeBtnRef.current?.focus({ preventScroll: true });
         });
       });
@@ -182,6 +164,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       hoverMediaRef.current.active = false;
       setIntroActive(false);
       soundRef.current?.playClose();
+      soundRef.current?.stopAllContinuous();
       setPhase('closing');
       closeTimerRef.current = window.setTimeout(() => {
         setRendered(false);
@@ -189,6 +172,19 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
       }, CLOSE_ANIMATION_MS);
     }
   }, [open, rendered, scrollToTop]);
+
+  // Smoothly mute continuous Lab audio whenever the browser tab is backgrounded
+  useEffect(() => {
+    if (!rendered) return;
+    const onVisibility = () => {
+      soundRef.current?.setMutedTemporarily(document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      soundRef.current?.setMutedTemporarily(false);
+    };
+  }, [rendered]);
 
   const triggerClose = useCallback(() => {
     hoverMediaRef.current.active = false;
@@ -221,6 +217,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const toggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
       const next = !prev;
+      soundPrefRef.current = next;
       soundRef.current?.setEnabled(next);
       return next;
     });
@@ -340,8 +337,18 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     [scrollToElement]
   );
 
+  const handleIntroBeat = useCallback((beatIdx: number) => {
+    soundRef.current?.playIntroBeat(beatIdx);
+  }, []);
+
+  const handleIntroBeatAccent = useCallback(() => {
+    soundRef.current?.playIntroLock();
+  }, []);
+
   const handleIntroRevealStart = useCallback(() => {
     setHeroRevealed(true);
+    soundRef.current?.playIntroRelease();
+    soundRef.current?.startAmbient();
   }, []);
 
   const handleIntroComplete = useCallback(() => {
@@ -460,6 +467,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
         {introActive && (
           <LabIntroCurtain
             runKey={introRunKey}
+            onBeat={handleIntroBeat}
+            onBeatAccent={handleIntroBeatAccent}
             onRevealStart={handleIntroRevealStart}
             onComplete={handleIntroComplete}
           />

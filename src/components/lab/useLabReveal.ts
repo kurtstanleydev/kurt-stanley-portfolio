@@ -46,3 +46,44 @@ export function useLabReveal(
     return () => observer.disconnect();
   }, [scrollRef, enabled]);
 }
+
+/**
+ * Tracks the currently visible [data-lab-chapter] section inside the Lab scroll
+ * container to drive the architectural top rail and mobile dock indicators.
+ */
+export function useLabChapterSpy<T extends string>(
+  scrollRef: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+  onChange: (chapter: T) => void
+) {
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!enabled || !root || typeof IntersectionObserver === 'undefined') return;
+
+    const chapters = Array.from(root.querySelectorAll<HTMLElement>('[data-lab-chapter]'));
+    if (chapters.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let bestId: T | null = null;
+        let bestRatio = 0;
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= bestRatio) {
+            bestRatio = entry.intersectionRatio;
+            const id = entry.target.getAttribute('data-lab-chapter') as T | null;
+            if (id) bestId = id;
+          }
+        }
+        if (bestId) onChange(bestId);
+      },
+      {
+        root,
+        rootMargin: '-28% 0px -48% 0px',
+        threshold: [0.05, 0.2, 0.5],
+      }
+    );
+
+    chapters.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [scrollRef, enabled, onChange]);
+}

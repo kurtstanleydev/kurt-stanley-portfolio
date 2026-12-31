@@ -3,6 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export interface LabIntroCurtainProps {
   /** Increments each time Lab opens to replay the slow-burn sequence. */
   runKey: number;
+  /** Called as each of the 3 thriller text beats enters for synced cinema audio. */
+  onBeat?: (beatIndex: number) => void;
+  /** Called right as "here you go." lands after the "But..." suspense pause. */
+  onBeatAccent?: () => void;
   /** Called the moment the vault shutters unlock so the hero + stage settle in sync. */
   onRevealStart: () => void;
   /** Called once the split shutters have cleared the viewport so the curtain unmounts. */
@@ -78,6 +82,8 @@ const MIN_SKIP_MS = 300;
 
 export function LabIntroCurtain({
   runKey,
+  onBeat,
+  onBeatAccent,
   onRevealStart,
   onComplete,
 }: LabIntroCurtainProps) {
@@ -88,13 +94,17 @@ export function LabIntroCurtain({
   const startedAtRef = useRef(0);
   const splitRef = useRef(false);
   const timersRef = useRef<number[]>([]);
+  const onBeatRef = useRef(onBeat);
+  const onBeatAccentRef = useRef(onBeatAccent);
   const onRevealStartRef = useRef(onRevealStart);
   const onCompleteRef = useRef(onComplete);
 
   useEffect(() => {
+    onBeatRef.current = onBeat;
+    onBeatAccentRef.current = onBeatAccent;
     onRevealStartRef.current = onRevealStart;
     onCompleteRef.current = onComplete;
-  }, [onRevealStart, onComplete]);
+  }, [onBeat, onBeatAccent, onRevealStart, onComplete]);
 
   const clearScheduled = useCallback(() => {
     for (const id of timersRef.current) {
@@ -136,6 +146,7 @@ export function LabIntroCurtain({
         window.setTimeout(() => {
           setActiveBeat(idx);
           setBeatPhase('idle');
+          onBeatRef.current?.(idx);
           window.requestAnimationFrame(() => {
             window.requestAnimationFrame(() => {
               setBeatPhase('in');
@@ -143,6 +154,14 @@ export function LabIntroCurtain({
           });
         }, beat.inAtMs)
       );
+
+      if (idx === BEATS.length - 1) {
+        timersRef.current.push(
+          window.setTimeout(() => {
+            onBeatAccentRef.current?.();
+          }, beat.inAtMs + 760)
+        );
+      }
 
       if (idx < BEATS.length - 1) {
         timersRef.current.push(
