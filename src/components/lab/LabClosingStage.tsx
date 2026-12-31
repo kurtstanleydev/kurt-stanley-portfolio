@@ -146,7 +146,7 @@ export function LabClosingStage({
             <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em]">
               <span className="inline-flex items-center gap-1.5 text-[#C8C4BC]">
                 <span className="text-[#FF4D1C]">04</span>
-                <span>Pull Up or Tap — Drive 3D World</span>
+                <span>Pull Up or Tap — 3D Exhibition</span>
               </span>
               <span
                 ref={mobileOverscrollLabelRef}
@@ -272,7 +272,7 @@ export function LabClosingStage({
           <div className="mt-2.5 flex items-center justify-between gap-4">
             <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882]">
               <ArrowDown className="lab-overscroll-arrow h-3 w-3 text-[#FF4D1C]" aria-hidden="true" />
-              <span>Keep scrolling past the end — Proving Ground 3D</span>
+              <span>Keep scrolling past the end — Infinite 3D Exhibition</span>
             </div>
 
             <div className="flex items-center gap-4">

@@ -1,0 +1,258 @@
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import type { ProjectItem } from '../../../data/portfolio';
+import { createExhibitionAudioEngine, type ExhibitionAudioEngine } from './exhibitionAudio';
+import { createExhibitionScene, type ExhibitionSceneApi } from './exhibitionScene';
+
+export interface LabExhibitionCanvasProps {
+  projects: ProjectItem[];
+  paused: boolean;
+  soundEnabled: boolean;
+  requestedIndex: { index: number; nonce: number } | null;
+  requestedStep: { dir: -1 | 1; nonce: number } | null;
+  onFocusIndexChange: (index: number) => void;
+  onInspectProject: (project: ProjectItem) => void;
+  onBackToLab: () => void;
+}
+
+export function LabExhibitionCanvas({
+  projects,
+  paused,
+  soundEnabled,
+  requestedIndex,
+  requestedStep,
+  onFocusIndexChange,
+  onInspectProject,
+  onBackToLab,
+}: LabExhibitionCanvasProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
+
+  const sceneApiRef = useRef<ExhibitionSceneApi | null>(null);
+  const audioRef = useRef<ExhibitionAudioEngine | null>(null);
+  const focusedIdxRef = useRef(0);
+
+  const onFocusRef = useRef(onFocusIndexChange);
+  onFocusRef.current = onFocusIndexChange;
+  const onInspectRef = useRef(onInspectProject);
+  onInspectRef.current = onInspectProject;
+  const onBackRef = useRef(onBackToLab);
+  onBackRef.current = onBackToLab;
+
+  useEffect(() => {
+    audioRef.current?.setEnabled(soundEnabled);
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (requestedIndex && requestedIndex.nonce > 0) {
+      sceneApiRef.current?.focusIndex(requestedIndex.index);
+    }
+  }, [requestedIndex]);
+
+  useEffect(() => {
+    if (requestedStep && requestedStep.nonce > 0) {
+      sceneApiRef.current?.stepIndex(requestedStep.dir);
+    }
+  }, [requestedStep]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || projects.length === 0) return;
+
+    const isCoarse = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isCoarse,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      return;
+    }
+
+    const dprCap = isCoarse ? 1.5 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+    renderer.setSize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    host.appendChild(renderer.domElement);
+
+    const api = createExhibitionScene(renderer, projects, isCoarse);
+    api.resize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
+    sceneApiRef.current = api;
+
+    const audio = createExhibitionAudioEngine(soundEnabledRef.current);
+    audioRef.current = audio;
+
+    // Pointer drag & click-to-inspect handling
+    let dragging = false;
+    let movedDist = 0;
+    let startX = 0;
+    let lastX = 0;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (pausedRef.current || e.button !== 0) return;
+      dragging = true;
+      movedDist = 0;
+      startX = e.clientX;
+      lastX = e.clientX;
+      api.setDragging(true);
+      renderer.domElement.style.cursor = 'grabbing';
+      try {
+        renderer.domElement.setPointerCapture(e.pointerId);
+      } catch {}
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      const ndcY = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      api.setPointerNdc(ndcX, ndcY);
+
+      if (!dragging || pausedRef.current) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      movedDist += Math.abs(dx);
+      const sensitivity = isCoarse ? 0.0044 : 0.0026;
+      api.setDragVelocity(-dx * sensitivity);
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      api.setDragging(false);
+      renderer.domElement.style.cursor = 'grab';
+
+      if (pausedRef.current) return;
+      if (movedDist < 9 && Math.abs(e.clientX - startX) < 9) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+        const ndcY = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+        const hit = api.pickAtNdc(ndcX, ndcY);
+        if (hit) {
+          if (hit.isFocused) {
+            audio.playOpen();
+            onInspectRef.current(projects[hit.projectIndex]);
+          } else {
+            api.focusIndex(hit.projectIndex);
+          }
+        }
+      }
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (pausedRef.current) return;
+      e.preventDefault();
+      const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      api.addImpulse(raw * 0.0022);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (pausedRef.current) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onBackRef.current();
+      } else if (e.key === 'ArrowRight' || e.key === 'KeyD') {
+        e.preventDefault();
+        api.stepIndex(1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'KeyA') {
+        e.preventDefault();
+        api.stepIndex(-1);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const proj = projects[focusedIdxRef.current];
+        if (proj) {
+          audio.playOpen();
+          onInspectRef.current(proj);
+        }
+      }
+    };
+
+    const onResize = () => {
+      if (!host) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      api.resize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
+    };
+
+    const onVisibility = () => {
+      audio.setTemporarilyMuted(document.hidden);
+    };
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+    };
+
+    renderer.domElement.style.cursor = 'grab';
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('pointercancel', onPointerUp);
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let elapsed = 0;
+    let disposed = false;
+
+    const animate = (now: number) => {
+      if (disposed) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (!document.hidden) {
+        elapsed += dt;
+        const { focusedIndex, velocityAbs, hovered } = api.tick(dt, elapsed);
+        audio.setGlideVelocity(velocityAbs);
+
+        if (!dragging) {
+          renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab';
+        }
+
+        if (focusedIndex !== focusedIdxRef.current) {
+          focusedIdxRef.current = focusedIndex;
+          audio.playDetent();
+          onFocusRef.current(focusedIndex);
+        }
+      }
+
+      rafId = window.requestAnimationFrame(animate);
+    };
+
+    rafId = window.requestAnimationFrame(animate);
+
+    return () => {
+      disposed = true;
+      sceneApiRef.current = null;
+      window.cancelAnimationFrame(rafId);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('pointercancel', onPointerUp);
+      renderer.domElement.removeEventListener('wheel', onWheel);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibility);
+      audio.dispose();
+      audioRef.current = null;
+      api.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentNode === host) {
+        host.removeChild(renderer.domElement);
+      }
+    };
+  }, [projects]);
+
+  return <div ref={hostRef} className="fixed inset-0 z-0 touch-none select-none" />;
+}

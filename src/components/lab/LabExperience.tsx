@@ -19,10 +19,10 @@ const LazyLabScene3D = lazy(() =>
   import('./LabScene3D').then((m) => ({ default: m.LabScene3D }))
 );
 
-let worldChunkPrefetched = false;
-const loadDrivingWorld = () => import('./world/LabDrivingWorld');
-const LazyLabDrivingWorld = lazy(() =>
-  loadDrivingWorld().then((m) => ({ default: m.LabDrivingWorld }))
+let exhibitionChunkPrefetched = false;
+const loadExhibition = () => import('./exhibition/LabExhibition');
+const LazyLabExhibition = lazy(() =>
+  loadExhibition().then((m) => ({ default: m.LabExhibition }))
 );
 
 export interface LabExperienceProps {
@@ -87,19 +87,19 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     [data.projects]
   );
 
-  // Prefetch the lazy 3D driving world chunk once the visitor reaches Contact
+  // Prefetch the lazy 3D exhibition chunk once the visitor reaches Contact
   useEffect(() => {
-    if (activeChapter === 'contact' && !worldChunkPrefetched) {
-      worldChunkPrefetched = true;
-      void loadDrivingWorld();
+    if (activeChapter === 'contact' && !exhibitionChunkPrefetched) {
+      exhibitionChunkPrefetched = true;
+      void loadExhibition();
     }
   }, [activeChapter]);
 
   const launchDrivingWorld = useCallback(() => {
     setWorldMode((prev) => {
       if (prev !== 'editorial') return prev;
-      worldChunkPrefetched = true;
-      void loadDrivingWorld();
+      exhibitionChunkPrefetched = true;
+      void loadExhibition();
       hoverMediaRef.current.active = false;
       setInspectedProject(null);
       soundRef.current?.playIntroRelease();
@@ -459,7 +459,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
         {worldMode === 'warping' && (
           <div className="lab-world-warp" aria-hidden="true">
             <span className="font-mono text-[11px] uppercase tracking-[0.28em] text-[#FF4D1C]">
-              Entering Proving Ground
+              Entering 3D Exhibition
             </span>
           </div>
         )}
@@ -467,18 +467,17 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
         {worldMode === 'world' && (
           <Suspense
             fallback={
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#07080c] font-mono text-[11px] uppercase tracking-[0.24em] text-[#9E9B94]">
-                Initializing Proving Ground…
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050508] font-mono text-[11px] uppercase tracking-[0.24em] text-[#9E9B94]">
+                Preparing Exhibition…
               </div>
             }
           >
-            <LazyLabDrivingWorld
+            <LazyLabExhibition
               data={data}
               soundEnabled={soundEnabled}
               onToggleSound={toggleSound}
               onBackToLab={handleBackFromWorld}
               onExitMinimal={triggerClose}
-              onCopyChime={handleCopyChime}
             />
           </Suspense>
         )}
