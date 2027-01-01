@@ -135,11 +135,15 @@ export function V3Experience({
       tx = e.clientX;
       ty = e.clientY;
       const target = e.target as HTMLElement | null;
-      const mode = target?.closest<HTMLElement>('[data-v3-cursor]')?.dataset.v3Cursor ?? '';
-      if (cursorRef.current && cursorRef.current.dataset.mode !== mode) {
-        cursorRef.current.dataset.mode = mode;
-        if (cursorTextRef.current) {
-          cursorTextRef.current.textContent = mode === 'view' ? 'VIEW' : '';
+      const cursorEl = target?.closest<HTMLElement>('[data-v3-cursor]');
+      const mode = cursorEl?.dataset.v3Cursor ?? '';
+      const label = cursorEl?.dataset.v3CursorLabel ?? (mode === 'view' ? 'VIEW' : '');
+      if (cursorRef.current) {
+        if (cursorRef.current.dataset.mode !== mode) {
+          cursorRef.current.dataset.mode = mode;
+        }
+        if (cursorTextRef.current && cursorTextRef.current.textContent !== label) {
+          cursorTextRef.current.textContent = label;
         }
       }
     };

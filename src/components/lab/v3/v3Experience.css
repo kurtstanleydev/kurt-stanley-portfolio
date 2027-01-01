@@ -259,13 +259,74 @@
 }
 
 .v3-cursor[data-mode='view'] .v3-cursor-ring {
-  width: 66px;
-  height: 66px;
-  margin-left: -33px;
-  margin-top: -33px;
-  background-color: rgba(9, 9, 12, 0.86);
-  border: 1px solid rgba(255, 77, 28, 0.8);
+  width: 74px;
+  height: 74px;
+  margin-left: -37px;
+  margin-top: -37px;
+  background-color: rgba(9, 9, 12, 0.88);
+  border: 1px solid rgba(255, 77, 28, 0.82);
   backdrop-filter: blur(8px);
+}
+
+.v3-cursor[data-mode='link'] .v3-cursor-ring {
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  background-color: rgba(26, 75, 255, 0.9);
+}
+
+/* Featured Archive Spotlight Focus, Dual-Slide Kinetic Arrow & Smooth Mode Fade */
+.v3-archive-fade {
+  animation: v3ArchiveFadeIn 280ms var(--v3-ease-out) backwards;
+}
+
+@keyframes v3ArchiveFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.v3-archive-card {
+  transition: opacity 280ms var(--v3-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v3-archive-grid:has(.v3-archive-card:hover) .v3-archive-card:not(:hover) {
+    opacity: 0.68;
+  }
+}
+
+.v3-arrow-swap {
+  position: relative;
+  overflow: hidden;
+}
+
+.v3-arrow-primary,
+.v3-arrow-secondary {
+  transition: transform 240ms var(--v3-ease-out);
+}
+
+.v3-arrow-secondary {
+  position: absolute;
+  transform: translate3d(-135%, 135%, 0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .v3-arrow-primary,
+  .group\/cta:hover .v3-arrow-primary {
+    transform: translate3d(135%, -135%, 0);
+  }
+
+  .group:hover .v3-arrow-secondary,
+  .group\/cta:hover .v3-arrow-secondary {
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 /* ============================================================================
@@ -534,6 +595,10 @@
 @media (prefers-reduced-motion: reduce) {
   .v3-eq--on > span,
   .v3-menu-panel,
+  .v3-archive-fade,
+  .v3-archive-card,
+  .v3-arrow-primary,
+  .v3-arrow-secondary,
   .v3-intro-col,
   .v3-intro-reticle,
   .v3-intro-laser,

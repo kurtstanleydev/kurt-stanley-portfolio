@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { LayoutGrid, List } from 'lucide-react';
 import type { ProjectItem } from '../../../data/portfolio';
 import type { V3ScrollState } from './V3Scene3D';
+import { V3ArchiveCard } from './V3ArchiveCard';
+import { V3ArchiveIndex } from './V3ArchiveIndex';
 
 export interface V3WorkGalleryProps {
   projects: ProjectItem[];
@@ -10,6 +12,8 @@ export interface V3WorkGalleryProps {
   onTickSound: () => void;
 }
 
+type ArchiveViewMode = 'plates' | 'index';
+
 export function V3WorkGallery({
   projects,
   scrollStateRef,
@@ -17,6 +21,7 @@ export function V3WorkGallery({
   onTickSound,
 }: V3WorkGalleryProps) {
   const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [viewMode, setViewMode] = useState<ArchiveViewMode>('plates');
   const gridRef = useRef<HTMLDivElement>(null);
 
   const categories = useMemo(() => {
@@ -40,6 +45,7 @@ export function V3WorkGallery({
 
   // Velocity-coupled opposing column parallax synced directly with DOM-tracked WebGL plates
   useEffect(() => {
+    if (viewMode !== 'plates') return;
     if (typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -57,7 +63,7 @@ export function V3WorkGallery({
         const raw = scrollStateRef.current?.velocity ?? 0;
         smoothVel += (raw - smoothVel) * 0.14;
         if (Math.abs(smoothVel) < 0.002) smoothVel = 0;
-        const shift = Math.max(-13, Math.min(13, smoothVel * 6.5));
+        const shift = Math.max(-14, Math.min(14, smoothVel * 6.8));
         for (let i = 0; i < cards.length; i++) {
           const dir = i % 2 === 0 ? -1 : 1;
           cards[i].style.transform =
@@ -74,7 +80,7 @@ export function V3WorkGallery({
         c.style.transform = '';
       });
     };
-  }, [scrollStateRef, visibleProjects.length]);
+  }, [scrollStateRef, visibleProjects.length, viewMode]);
 
   return (
     <section
@@ -83,60 +89,159 @@ export function V3WorkGallery({
       className="relative px-4 py-20 sm:px-10 sm:py-28 lg:px-14 lg:py-36"
     >
       <div className="mx-auto max-w-[1440px]">
-        {/* Architectural Header + Single-Row Underline Category Tabs */}
-        <div className="relative mb-12 flex flex-col justify-between gap-6 pb-6 sm:mb-20 sm:gap-7 sm:pb-8 lg:flex-row lg:items-end">
+        {/* Architectural Header + Single-Row Category Tabs + Plates/Index Switcher */}
+        <div className="relative mb-12 flex flex-col justify-between gap-5 pb-6 sm:mb-16 sm:gap-7 sm:pb-8 lg:flex-row lg:items-end">
           <div>
-            <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--v3-muted)] sm:mb-3 sm:text-[11px]">
-              <span className="text-[#1A4BFF]">02</span> — Selected Works
-            </p>
-            <h2 className="text-[clamp(2.25rem,8.4vw,5.8rem)] leading-[0.94] font-semibold tracking-[-0.05em] text-[var(--v3-ink)]">
+            <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--v3-muted)] sm:text-[11px]">
+                <span className="text-[#1A4BFF]">02</span> — Selected Works
+              </p>
+
+              {/* Mobile inline Plates / Index Switcher (keeps mobile header ultra-compact) */}
+              <div
+                role="group"
+                aria-label="Archive layout"
+                className="relative inline-grid shrink-0 grid-cols-2 items-center rounded-full border border-[var(--v3-border)] p-0.5 sm:hidden"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-[var(--v3-ink)] transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform"
+                  style={{
+                    transform: `translate3d(${viewMode === 'index' ? '100%' : '0%'}, 0, 0)`,
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'plates'}
+                  onClick={() => {
+                    if (viewMode !== 'plates') onTickSound();
+                    setViewMode('plates');
+                  }}
+                  className={`relative z-10 inline-flex min-h-[26px] items-center justify-center gap-1 rounded-full px-2.5 font-mono text-[9.5px] uppercase tracking-[0.1em] transition-colors duration-200 ${
+                    viewMode === 'plates'
+                      ? 'font-semibold text-[var(--v3-bg)]'
+                      : 'text-[var(--v3-muted)]'
+                  }`}
+                >
+                  <LayoutGrid className="h-2.5 w-2.5" aria-hidden="true" />
+                  <span>Plates</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'index'}
+                  onClick={() => {
+                    if (viewMode !== 'index') onTickSound();
+                    setViewMode('index');
+                  }}
+                  className={`relative z-10 inline-flex min-h-[26px] items-center justify-center gap-1 rounded-full px-2.5 font-mono text-[9.5px] uppercase tracking-[0.1em] transition-colors duration-200 ${
+                    viewMode === 'index'
+                      ? 'font-semibold text-[var(--v3-bg)]'
+                      : 'text-[var(--v3-muted)]'
+                  }`}
+                >
+                  <List className="h-2.5 w-2.5" aria-hidden="true" />
+                  <span>Index</span>
+                </button>
+              </div>
+            </div>
+
+            <h2 className="text-[clamp(2.2rem,6.4vw,5.25rem)] leading-[0.94] font-semibold tracking-[-0.05em] whitespace-nowrap text-[var(--v3-ink)]">
               Featured Archive
-              <span className="ml-2.5 align-top font-mono text-xs font-normal text-[var(--v3-muted)] tabular-nums sm:ml-3 sm:text-sm">
+              <span className="ml-2 align-top font-mono text-xs font-normal text-[var(--v3-muted)] tabular-nums sm:ml-3 sm:text-sm">
                 ({String(visibleProjects.length).padStart(2, '0')})
               </span>
             </h2>
           </div>
 
-          <div
-            role="group"
-            aria-label="Filter archive by category"
-            className="lab-no-scrollbar flex items-center justify-between gap-3 overflow-x-auto pb-0.5 sm:justify-start sm:gap-7"
-          >
-            {categories.map((cat) => {
-              const active = activeCategory === cat.label;
-              const shortLabel = cat.label === 'Developer Tools' ? 'Dev Tools' : cat.label;
-              return (
-                <button
-                  key={cat.label}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    if (!active) onTickSound();
-                    setActiveCategory(cat.label);
-                  }}
-                  className={`group relative inline-flex min-h-[38px] shrink-0 items-baseline gap-0.5 py-2 font-mono text-[10px] uppercase tracking-[0.1em] whitespace-nowrap transition-[color,transform] duration-150 active:scale-[0.96] sm:gap-1 sm:py-1.5 sm:text-[11px] sm:tracking-[0.16em] ${
-                    active
-                      ? 'font-semibold text-[var(--v3-ink)]'
-                      : 'text-[var(--v3-muted)] hover:text-[var(--v3-ink)]'
-                  }`}
-                >
-                  <span>{shortLabel}</span>
-                  <sup
-                    className={`font-mono text-[8.5px] tabular-nums transition-colors sm:text-[9px] ${
-                      active ? 'text-[#1A4BFF]' : 'opacity-60'
+          <div className="flex shrink-0 items-end justify-between gap-4 lg:gap-7">
+            <div
+              role="group"
+              aria-label="Filter archive by category"
+              className="lab-no-scrollbar flex w-full items-center justify-between gap-3 overflow-x-auto pr-1 pb-0.5 sm:w-auto sm:shrink-0 sm:justify-start sm:gap-5 sm:overflow-visible sm:pr-0 xl:gap-6"
+            >
+              {categories.map((cat) => {
+                const active = activeCategory === cat.label;
+                const shortLabel = cat.label === 'Developer Tools' ? 'Dev Tools' : cat.label;
+                return (
+                  <button
+                    key={cat.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (!active) onTickSound();
+                      setActiveCategory(cat.label);
+                    }}
+                    className={`group relative inline-flex min-h-[38px] shrink-0 items-baseline gap-0.5 py-2 font-mono text-[10px] uppercase tracking-[0.1em] whitespace-nowrap transition-[color,transform] duration-150 active:scale-[0.96] sm:gap-1 sm:py-1.5 sm:text-[11px] sm:tracking-[0.16em] ${
+                      active
+                        ? 'font-semibold text-[var(--v3-ink)]'
+                        : 'text-[var(--v3-muted)] hover:text-[var(--v3-ink)]'
                     }`}
                   >
-                    {String(cat.count).padStart(2, '0')}
-                  </sup>
-                  <span
-                    aria-hidden="true"
-                    className={`absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-[#1A4BFF] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                      active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'
-                    }`}
-                  />
-                </button>
-              );
-            })}
+                    <span>{shortLabel}</span>
+                    <sup
+                      className={`font-mono text-[8.5px] tabular-nums transition-colors sm:text-[9px] ${
+                        active ? 'text-[#1A4BFF]' : 'opacity-60'
+                      }`}
+                    >
+                      {String(cat.count).padStart(2, '0')}
+                    </sup>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-[#1A4BFF] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                        active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop & Tablet Segmented Plates / Index View Switcher */}
+            <div
+              role="group"
+              aria-label="Archive presentation layout"
+              className="relative hidden w-fit shrink-0 grid-cols-2 items-center rounded-full border border-[var(--v3-border)] p-0.5 sm:inline-grid"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-[var(--v3-ink)] transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform"
+                style={{
+                  transform: `translate3d(${viewMode === 'index' ? '100%' : '0%'}, 0, 0)`,
+                }}
+              />
+              <button
+                type="button"
+                aria-pressed={viewMode === 'plates'}
+                onClick={() => {
+                  if (viewMode !== 'plates') onTickSound();
+                  setViewMode('plates');
+                }}
+                className={`relative z-10 inline-flex min-h-[30px] items-center justify-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors duration-200 ${
+                  viewMode === 'plates'
+                    ? 'font-semibold text-[var(--v3-bg)]'
+                    : 'text-[var(--v3-muted)] hover:text-[var(--v3-ink)]'
+                }`}
+              >
+                <LayoutGrid className="h-3 w-3" aria-hidden="true" />
+                <span>Plates</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'index'}
+                onClick={() => {
+                  if (viewMode !== 'index') onTickSound();
+                  setViewMode('index');
+                }}
+                className={`relative z-10 inline-flex min-h-[30px] items-center justify-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors duration-200 ${
+                  viewMode === 'index'
+                    ? 'font-semibold text-[var(--v3-bg)]'
+                    : 'text-[var(--v3-muted)] hover:text-[var(--v3-ink)]'
+                }`}
+              >
+                <List className="h-3 w-3" aria-hidden="true" />
+                <span>Index</span>
+              </button>
+            </div>
           </div>
 
           <span
@@ -145,122 +250,64 @@ export function V3WorkGallery({
           />
         </div>
 
-        {/* Asymmetric Lusion Showcase Grid with Opposing Velocity Parallax & WebGL Plates */}
-        <div
-          ref={gridRef}
-          className="grid grid-cols-1 gap-y-14 sm:gap-y-20 md:grid-cols-12 md:gap-x-10 lg:gap-x-14 lg:gap-y-24"
-        >
-          {visibleProjects.map((project, idx) => {
-            const [shortTitle, subtitle] = project.title.split('—').map((s) => s.trim());
-            const isLead = idx === 0 && visibleProjects.length > 2;
-            const pairIdx = isLead ? 0 : visibleProjects.length > 2 ? idx - 1 : idx;
-            const row = Math.floor(pairIdx / 2);
-            const isLeft = pairIdx % 2 === 0;
-            const wide = row % 2 === 0 ? isLeft : !isLeft;
+        {/* Mode 1: Monumental WebGL Plates Exhibition / Mode 2: Swiss Editorial Index Ledger */}
+        {viewMode === 'index' ? (
+          <V3ArchiveIndex
+            projects={visibleProjects}
+            onInspectProject={onInspectProject}
+            onTickSound={onTickSound}
+          />
+        ) : (
+          <div
+            ref={gridRef}
+            className="v3-archive-grid v3-archive-fade grid grid-cols-1 gap-y-16 sm:gap-y-22 md:grid-cols-12 md:gap-x-10 lg:gap-x-14 lg:gap-y-28"
+          >
+            {visibleProjects.map((project, idx) => {
+              const hasLead = visibleProjects.length > 2;
+              const isLead = idx === 0 && hasLead;
+              const pairIdx = isLead ? 0 : hasLead ? idx - 1 : idx;
+              const row = Math.floor(pairIdx / 2);
+              const isLeft = pairIdx % 2 === 0;
+              const remaining = hasLead ? visibleProjects.length - 1 : visibleProjects.length;
+              const isBalancedFinalPair = remaining >= 6 && pairIdx >= 4 && pairIdx < 6;
 
-            const spanClass = isLead
-              ? 'md:col-span-12'
-              : visibleProjects.length === 1
+              const wide = row % 2 === 0 ? isLeft : !isLeft;
+
+              const spanClass = isLead
                 ? 'md:col-span-12'
-                : wide
-                  ? 'md:col-span-7'
-                  : 'md:col-span-5 md:mt-20';
+                : visibleProjects.length === 1
+                  ? 'md:col-span-12'
+                  : isBalancedFinalPair
+                    ? isLeft
+                      ? 'md:col-span-6'
+                      : 'md:col-span-6 md:mt-14'
+                    : wide
+                      ? 'md:col-span-7'
+                      : 'md:col-span-5 md:mt-20';
 
-            const aspectClass = isLead
-              ? 'aspect-[16/9] sm:aspect-[21/10]'
-              : wide
-                ? 'aspect-[16/10]'
-                : 'aspect-[4/3]';
+              const aspectClass = isLead
+                ? 'aspect-[16/10] sm:aspect-[21/10]'
+                : isBalancedFinalPair
+                  ? 'aspect-[16/10]'
+                  : wide
+                    ? 'aspect-[16/10]'
+                    : 'aspect-[14/10]';
 
-            return (
-              <button
-                key={project.id}
-                type="button"
-                data-v3-card={isLead ? undefined : 'true'}
-                data-v3-cursor="view"
-                onMouseEnter={onTickSound}
-                onClick={() => onInspectProject(project)}
-                className={`group block w-full text-left transition-transform duration-200 active:scale-[0.99] will-change-transform ${spanClass}`}
-              >
-                {/* Top Swiss Catalog Meta Strip */}
-                <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--v3-border)] pb-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--v3-muted)] sm:text-[11px]">
-                  <span className="inline-flex items-center gap-2">
-                    <span className="font-semibold text-[#1A4BFF] tabular-nums">
-                      {project.index}
-                    </span>
-                    <span className="opacity-40">/</span>
-                    <span>{project.category}</span>
-                  </span>
-                  <span className="truncate text-right tabular-nums">
-                    {project.timeline === project.year
-                      ? project.year
-                      : `${project.timeline} · ${project.year}`}
-                  </span>
-                </div>
-
-                {/* DOM-Synced WebGL Liquid-Tilt Plate with Snap Hover Brackets */}
-                <div className="relative p-0.5">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-1.5 -left-1.5 h-3.5 w-3.5 border-t border-l border-[#1A4BFF] opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-1 group-hover:translate-y-1 group-hover:opacity-100"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-1.5 -bottom-1.5 h-3.5 w-3.5 border-r border-b border-[#1A4BFF] opacity-0 transition-[opacity,transform] duration-200 group-hover:-translate-x-1 group-hover:-translate-y-1 group-hover:opacity-100"
-                  />
-
-                  <div
-                    data-v3-plate={project.id}
-                    className={`v3-webgl-slot relative w-full overflow-hidden rounded-xl border border-[var(--v3-border)] ${aspectClass}`}
-                  >
-                    {project.imageUrl && (
-                      <img
-                        src={project.imageUrl}
-                        alt={project.title}
-                        loading={idx <= 1 ? 'eager' : 'lazy'}
-                        className="v3-webgl-fallback h-full w-full object-cover object-top"
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {/* Clean Architectural Caption — Crisp Inline Telemetry on Mobile, Structured Tags on Desktop */}
-                <div className="mt-4 flex items-start justify-between gap-4 sm:mt-5">
-                  <div className="min-w-0">
-                    <h3 className="text-[26px] leading-[1.08] font-semibold tracking-[-0.04em] text-[var(--v3-ink)] transition-colors duration-200 group-hover:text-[#1A4BFF] sm:text-3xl">
-                      {shortTitle}
-                    </h3>
-                    {subtitle && (
-                      <p className="mt-1 line-clamp-1 text-[13px] text-[var(--v3-muted)] sm:text-sm">
-                        {subtitle}
-                      </p>
-                    )}
-                    <p className="mt-2.5 truncate font-mono text-[10.5px] tracking-[0.06em] text-[var(--v3-muted)] sm:hidden">
-                      {project.stack.slice(0, 3).join(' · ')}
-                    </p>
-                    <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
-                      {project.stack.slice(0, isLead ? 5 : 3).map((tech) => (
-                        <span
-                          key={tech}
-                          className="rounded-sm border border-[var(--v3-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--v3-muted)] transition-colors duration-200 group-hover:border-[#1A4BFF]/35 group-hover:text-[var(--v3-ink)]"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <span className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--v3-border)] text-[var(--v3-ink)] transition-[background-color,border-color,color,transform] duration-200 group-hover:border-[#1A4BFF] group-hover:bg-[#1A4BFF] group-hover:text-white group-active:scale-90 group-active:border-[#1A4BFF] group-active:bg-[#1A4BFF] group-active:text-white">
-                    <ArrowUpRight
-                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <V3ArchiveCard
+                  key={project.id}
+                  project={project}
+                  index={idx}
+                  variant={isLead ? 'lead' : 'grid'}
+                  spanClass={spanClass}
+                  aspectClass={aspectClass}
+                  onInspectProject={onInspectProject}
+                  onTickSound={onTickSound}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );
