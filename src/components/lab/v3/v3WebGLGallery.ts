@@ -130,12 +130,15 @@ const PLATE_FRAG = /* glsl */ `
     );
     float revealAlpha = mix(revealEdge, 1.0, smoothstep(0.86, 1.0, uReveal));
 
-    vec2 q = abs(vUv - 0.5) - vec2(0.478);
-    float cornerDist = length(max(q, 0.0));
-    float alphaMask = 1.0 - smoothstep(0.019, 0.023, cornerDist);
+    // Aspect-corrected architectural rounded-box SDF (zero horizontal side inset, circular corners)
+    vec2 halfSize = vec2(uPlaneAspect * 0.5, 0.5);
+    vec2 pBox = (vUv - 0.5) * vec2(uPlaneAspect, 1.0);
+    float cornerR = 0.026;
+    vec2 q = abs(pBox) - (halfSize - vec2(cornerR));
+    float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - cornerR;
+    float alphaMask = 1.0 - smoothstep(-0.0022, 0.0022, sdf);
 
-    float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
-    float border = 1.0 - smoothstep(0.002, 0.0052, edge);
+    float border = smoothstep(-0.0055, -0.001, sdf) * alphaMask;
     col = mix(col, vec3(0.08, 0.08, 0.10), border * 0.22);
 
     gl_FragColor = vec4(col, alphaMask * uReady * revealAlpha);

@@ -255,15 +255,17 @@ export function V3Scene3D({
         pointerSmooth.lerp(pointerActive ? pointerNdc : ZERO_VEC2, Math.min(1, dt * 6));
         tiltSmooth.lerp(tiltTarget, Math.min(1, dt * 4.5));
         const baseZ = camera.aspect < 0.62 ? 8.85 : isMobileView ? 8.15 : 6.7;
+        // Lock camera strictly orthogonal during Work archive so DOM-synced WebGL plates align pixel-for-pixel
+        const camParallax = Math.max(0, 1 - smoothWork * 1.35);
         camera.position.x = THREE.MathUtils.lerp(
           camera.position.x,
-          pointerSmooth.x * 0.26 + tiltSmooth.x * 0.34,
-          Math.min(1, dt * 4.5)
+          (pointerSmooth.x * 0.26 + tiltSmooth.x * 0.34) * camParallax,
+          Math.min(1, dt * 6.5)
         );
         camera.position.y = THREE.MathUtils.lerp(
           camera.position.y,
-          pointerSmooth.y * 0.16 - tiltSmooth.y * 0.24,
-          Math.min(1, dt * 4.5)
+          (pointerSmooth.y * 0.16 - tiltSmooth.y * 0.24) * camParallax,
+          Math.min(1, dt * 6.5)
         );
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, baseZ, Math.min(1, dt * 5.0));
         camera.lookAt(0, 0, 0);
