@@ -10,6 +10,8 @@ export interface GitHubActivityResponse {
   ok: true;
   username: string;
   profileUrl: string;
+  year: number | null;
+  availableYears: number[];
   totalContributions: number;
   activeDays: number;
   currentStreak: number;
@@ -20,13 +22,82 @@ export interface GitHubActivityResponse {
 
 const DEFAULT_USERNAME = 'kurtstanleydev';
 const USERNAME_REGEX = /^[a-zA-Z0-9-]{1,39}$/;
+const MIN_GITHUB_YEAR = 2008;
 const CACHE_TTL_MS = 10 * 60 * 1000;
+const PAST_YEAR_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
   'X-Content-Type-Options': 'nosniff',
 };
+const PAST_YEAR_CACHE_HEADERS = {
+  'Cache-Control': 'public, max-age=3600, s-maxage=604800, stale-while-revalidate=2592000',
+  'X-Content-Type-Options': 'nosniff',
+};
 
 const warmCache = new Map<string, { expiresAt: number; payload: GitHubActivityResponse }>();
+const accountStartYearCache = new Map<string, { expiresAt: number; startYear: number }>();
+const ACCOUNT_YEAR_TTL_MS = 24 * 60 * 60 * 1000;
+
+async function fetchAccountStartYear(username: string, currentYear: number): Promise<number | null> {
+  const now = Date.now();
+  const cached = accountStartYearCache.get(username);
+  if (cached && cached.expiresAt > now) return cached.startYear;
+
+  try {
+    const res = await fetch(`https://api.github.com/users/${username}`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'kurt-stanley-portfolio',
+      },
+      signal: AbortSignal.timeout(4_000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { created_at?: unknown };
+    if (typeof data.created_at !== 'string') return null;
+    const year = new Date(data.created_at).getUTCFullYear();
+    if (!Number.isSafeInteger(year) || year < MIN_GITHUB_YEAR || year > currentYear) return null;
+    accountStartYearCache.set(username, { expiresAt: now + ACCOUNT_YEAR_TTL_MS, startYear: year });
+    return year;
+  } catch {
+    return null;
+  }
+}
+
+function parseRequestedYear(
+  rawYear: string | null,
+  currentYear: number
+): { ok: true; year: number | null } | { ok: false; error: string } {
+  if (!rawYear || rawYear === 'last') {
+    return { ok: true, year: null };
+  }
+  if (!/^\d{4}$/.test(rawYear)) {
+    return { ok: false, error: 'Invalid year parameter.' };
+  }
+  const parsed = Number(rawYear);
+  if (!Number.isSafeInteger(parsed) || parsed < MIN_GITHUB_YEAR || parsed > currentYear) {
+    return { ok: false, error: `Year must be between ${MIN_GITHUB_YEAR} and ${currentYear}.` };
+  }
+  return { ok: true, year: parsed };
+}
+
+function normalizeAvailableYears(
+  rawYears: unknown,
+  currentYear: number,
+  selectedYear: number | null
+): number[] {
+  const set = new Set<number>();
+  if (Array.isArray(rawYears)) {
+    for (const item of rawYears) {
+      const y = Number(item);
+      if (Number.isSafeInteger(y) && y >= MIN_GITHUB_YEAR && y <= currentYear) {
+        set.add(y);
+      }
+    }
+  }
+  if (selectedYear !== null) set.add(selectedYear);
+  if (set.size === 0) set.add(currentYear);
+  return Array.from(set).sort((a, b) => b - a);
+}
 
 function jsonError(error: string, status: number, extraHeaders?: Record<string, string>): Response {
   return Response.json(
@@ -61,7 +132,10 @@ function normalizeLevel(value: unknown): ContributionLevel {
   }
 }
 
-function computeStats(days: ContributionDay[]): {
+function computeStats(
+  days: ContributionDay[],
+  includeCurrentStreak: boolean
+): {
   activeDays: number;
   currentStreak: number;
   longestStreak: number;
@@ -81,13 +155,15 @@ function computeStats(days: ContributionDay[]): {
   }
 
   let currentStreak = 0;
-  let idx = days.length - 1;
-  if (idx >= 0 && days[idx].count === 0) {
-    idx -= 1;
-  }
-  while (idx >= 0 && days[idx].count > 0) {
-    currentStreak += 1;
-    idx -= 1;
+  if (includeCurrentStreak) {
+    let idx = days.length - 1;
+    if (idx >= 0 && days[idx].count === 0) {
+      idx -= 1;
+    }
+    while (idx >= 0 && days[idx].count > 0) {
+      currentStreak += 1;
+      idx -= 1;
+    }
   }
 
   return { activeDays, currentStreak, longestStreak };
@@ -116,6 +192,7 @@ interface GraphQlPayload {
   data?: {
     user?: {
       contributionsCollection?: {
+        contributionYears?: number[];
         contributionCalendar?: {
           totalContributions?: number;
           weeks?: Array<{
@@ -133,12 +210,36 @@ interface GraphQlPayload {
 
 async function fetchViaGraphQL(
   username: string,
-  token: string
+  token: string,
+  year: number | null,
+  currentYear: number
 ): Promise<GitHubActivityResponse | null> {
-  const query = `
+  const query =
+    year === null
+      ? `
     query ($login: String!) {
       user(login: $login) {
         contributionsCollection {
+          contributionYears
+          contributionCalendar {
+            totalContributions
+            weeks {
+              contributionDays {
+                date
+                contributionCount
+                contributionLevel
+              }
+            }
+          }
+        }
+      }
+    }
+  `
+      : `
+    query ($login: String!, $from: DateTime!, $to: DateTime!) {
+      user(login: $login) {
+        contributionsCollection(from: $from, to: $to) {
+          contributionYears
           contributionCalendar {
             totalContributions
             weeks {
@@ -154,6 +255,15 @@ async function fetchViaGraphQL(
     }
   `;
 
+  const variables =
+    year === null
+      ? { login: username }
+      : {
+          login: username,
+          from: `${year}-01-01T00:00:00Z`,
+          to: `${year}-12-31T23:59:59Z`,
+        };
+
   const response = await fetch('https://api.github.com/graphql', {
     method: 'POST',
     headers: {
@@ -162,14 +272,15 @@ async function fetchViaGraphQL(
       Accept: 'application/json',
       'User-Agent': 'kurt-stanley-portfolio',
     },
-    body: JSON.stringify({ query, variables: { login: username } }),
+    body: JSON.stringify({ query, variables }),
     signal: AbortSignal.timeout(8_000),
   });
 
   if (!response.ok) return null;
 
   const json = (await response.json()) as GraphQlPayload;
-  const calendar = json.data?.user?.contributionsCollection?.contributionCalendar;
+  const collection = json.data?.user?.contributionsCollection;
+  const calendar = collection?.contributionCalendar;
   if (!calendar?.weeks || calendar.weeks.length === 0) return null;
 
   const weeks: ContributionDay[][] = [];
@@ -193,7 +304,8 @@ async function fetchViaGraphQL(
 
   if (flatDays.length === 0) return null;
 
-  const stats = computeStats(flatDays);
+  const includeCurrentStreak = year === null || year === currentYear;
+  const stats = computeStats(flatDays, includeCurrentStreak);
   const total =
     typeof calendar.totalContributions === 'number' &&
     Number.isFinite(calendar.totalContributions)
@@ -204,6 +316,8 @@ async function fetchViaGraphQL(
     ok: true,
     username,
     profileUrl: `https://github.com/${username}`,
+    year,
+    availableYears: normalizeAvailableYears(collection?.contributionYears, currentYear, year),
     totalContributions: total,
     ...stats,
     source: 'graphql',
@@ -211,8 +325,30 @@ async function fetchViaGraphQL(
   };
 }
 
-async function fetchViaCalendarHtml(username: string): Promise<GitHubActivityResponse | null> {
-  const response = await fetch(`https://github.com/users/${username}/contributions`, {
+function extractCalendarYears(html: string, days: ContributionDay[], currentYear: number): number[] {
+  const found = new Set<number>();
+  for (const match of html.matchAll(/id="year-link-(\d{4})"/g)) {
+    found.add(Number(match[1]));
+  }
+  for (const match of html.matchAll(/[?&]from=(\d{4})-01-01/g)) {
+    found.add(Number(match[1]));
+  }
+  for (const day of days) {
+    const y = Number(day.date.slice(0, 4));
+    if (Number.isSafeInteger(y) && y >= MIN_GITHUB_YEAR && y <= currentYear) {
+      found.add(y);
+    }
+  }
+  return Array.from(found);
+}
+
+async function fetchViaCalendarHtml(
+  username: string,
+  year: number | null,
+  currentYear: number
+): Promise<GitHubActivityResponse | null> {
+  const query = year === null ? '' : `?from=${year}-01-01&to=${year}-12-31`;
+  const response = await fetch(`https://github.com/users/${username}/contributions${query}`, {
     headers: {
       Accept: 'text/html',
       'User-Agent': 'kurt-stanley-portfolio',
@@ -249,18 +385,32 @@ async function fetchViaCalendarHtml(username: string): Promise<GitHubActivityRes
   if (parsedDays.length === 0) return null;
 
   const sortedDays = [...parsedDays].sort((a, b) => a.date.localeCompare(b.date));
-  const stats = computeStats(sortedDays);
-  const totalMatch = /([0-9,]+)\s+contributions?\s+in the last year/i.exec(html);
+  const includeCurrentStreak = year === null || year === currentYear;
+  const stats = computeStats(sortedDays, includeCurrentStreak);
+  const totalMatch =
+    year === null
+      ? /([0-9,]+)\s+contributions?\s+in the last year/i.exec(html)
+      : new RegExp(`([0-9,]+)\\s+contributions?\\s+in\\s+${year}`, 'i').exec(html);
   const sumCounts = sortedDays.reduce((sum, d) => sum + d.count, 0);
   const parsedTotal = totalMatch
     ? Number(totalMatch[1].replaceAll(',', ''))
     : sumCounts;
   const totalContributions = Number.isFinite(parsedTotal) ? parsedTotal : 0;
 
+  const calendarYears = extractCalendarYears(html, sortedDays, currentYear);
+  const startYear = await fetchAccountStartYear(username, currentYear);
+  if (startYear !== null) {
+    for (let y = startYear; y <= currentYear; y += 1) {
+      calendarYears.push(y);
+    }
+  }
+
   return {
     ok: true,
     username,
     profileUrl: `https://github.com/${username}`,
+    year,
+    availableYears: normalizeAvailableYears(calendarYears, currentYear, year),
     totalContributions,
     ...stats,
     source: 'calendar',
@@ -268,9 +418,14 @@ async function fetchViaCalendarHtml(username: string): Promise<GitHubActivityRes
   };
 }
 
-async function loadGitHubActivity(username: string): Promise<GitHubActivityResponse | null> {
+async function loadGitHubActivity(
+  username: string,
+  year: number | null,
+  currentYear: number
+): Promise<GitHubActivityResponse | null> {
   const now = Date.now();
-  const cached = warmCache.get(username);
+  const cacheKey = `${username}:${year ?? 'last'}`;
+  const cached = warmCache.get(cacheKey);
   if (cached && cached.expiresAt > now) {
     return cached.payload;
   }
@@ -280,22 +435,23 @@ async function loadGitHubActivity(username: string): Promise<GitHubActivityRespo
 
   if (token) {
     try {
-      payload = await fetchViaGraphQL(username, token);
+      payload = await fetchViaGraphQL(username, token, year, currentYear);
     } catch {
       payload = null;
     }
   }
 
   if (!payload) {
-    payload = await fetchViaCalendarHtml(username);
+    payload = await fetchViaCalendarHtml(username, year, currentYear);
   }
 
   if (payload) {
-    if (warmCache.size >= 20 && !warmCache.has(username)) {
+    if (warmCache.size >= 40 && !warmCache.has(cacheKey)) {
       const oldestKey = warmCache.keys().next().value;
       if (oldestKey !== undefined) warmCache.delete(oldestKey);
     }
-    warmCache.set(username, { expiresAt: now + CACHE_TTL_MS, payload });
+    const ttl = year !== null && year < currentYear ? PAST_YEAR_CACHE_TTL_MS : CACHE_TTL_MS;
+    warmCache.set(cacheKey, { expiresAt: now + ttl, payload });
   }
   return payload;
 }
@@ -311,12 +467,23 @@ export default {
       return jsonError('Invalid GitHub username configuration.', 500);
     }
 
+    const currentYear = new Date().getUTCFullYear();
+    const url = new URL(request.url);
+    const parsedYear = parseRequestedYear(url.searchParams.get('year'), currentYear);
+    if (!parsedYear.ok) {
+      return jsonError(parsedYear.error, 400);
+    }
+
     try {
-      const payload = await loadGitHubActivity(rawUsername);
+      const payload = await loadGitHubActivity(rawUsername, parsedYear.year, currentYear);
       if (!payload) {
         return jsonError('Unable to load GitHub contributions.', 502);
       }
-      return Response.json(payload, { status: 200, headers: CACHE_HEADERS });
+      const headers =
+        parsedYear.year !== null && parsedYear.year < currentYear
+          ? PAST_YEAR_CACHE_HEADERS
+          : CACHE_HEADERS;
+      return Response.json(payload, { status: 200, headers });
     } catch (err) {
       console.error('GitHub activity handler error:', err);
       return jsonError('Unable to load GitHub contributions.', 502);

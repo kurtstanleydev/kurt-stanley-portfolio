@@ -16,6 +16,7 @@ import {
   type PrecomputedDay,
   type PrecomputedWeek,
 } from './ContributionGrid';
+import { GitHubYearSelector } from './GitHubYearSelector';
 
 export interface GitHubContributionsProps {
   githubUrl?: string;
@@ -42,6 +43,13 @@ const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
 const SKELETON_WEEKS = Array.from({ length: 53 });
 const SKELETON_DAYS = Array.from({ length: 7 });
 
+function mergeAvailableYears(prev: number[], next: number[]): number[] {
+  if (next.length === 0) return prev;
+  const merged = Array.from(new Set([...prev, ...next])).sort((a, b) => b - a);
+  if (merged.length === prev.length && merged.every((y, i) => y === prev[i])) return prev;
+  return merged;
+}
+
 function formatDayReadout(day: ContributionDay): string {
   const formattedDate = FULL_DATE_FORMATTER.format(new Date(`${day.date}T00:00:00Z`));
   if (day.count === 0) return `No contributions on ${formattedDate}`;
@@ -57,12 +65,18 @@ export const GitHubContributions = memo(function GitHubContributions({
   const selectedCellRef = useRef<HTMLElement | null>(null);
 
   const [shouldFetch, setShouldFetch] = useState(
-    () => Boolean(getCachedGitHubActivity()) || typeof IntersectionObserver === 'undefined'
+    () => Boolean(getCachedGitHubActivity(null)) || typeof IntersectionObserver === 'undefined'
   );
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [activity, setActivity] = useState<GitHubActivityPayload | null>(() =>
-    getCachedGitHubActivity()
+    getCachedGitHubActivity(null)
   );
+  const [availableYears, setAvailableYears] = useState<number[]>(
+    () => getCachedGitHubActivity(null)?.availableYears ?? []
+  );
+  const [isSwitchingYear, setIsSwitchingYear] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [yearError, setYearError] = useState<string | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [activeLevelFilter, setActiveLevelFilter] = useState<ContributionLevel | null>(null);
@@ -89,29 +103,59 @@ export const GitHubContributions = memo(function GitHubContributions({
   }, [shouldFetch]);
 
   useEffect(() => {
-    if (!shouldFetch || activity) return;
+    if (!shouldFetch) return;
+
+    const cached = getCachedGitHubActivity(selectedYear);
+    if (cached) {
+      if (selectedCellRef.current) {
+        delete selectedCellRef.current.dataset.selected;
+        selectedCellRef.current = null;
+      }
+      setSelectedIdx(null);
+      setHoveredIdx(null);
+      setActivity(cached);
+      setAvailableYears((prev) => mergeAvailableYears(prev, cached.availableYears));
+      setHasError(false);
+      setYearError(null);
+      setIsSwitchingYear(false);
+      return;
+    }
+
     let cancelled = false;
+    setIsSwitchingYear(true);
+    setYearError(null);
 
     void (async () => {
       try {
-        const json = await fetchGitHubActivity();
+        const json = await fetchGitHubActivity(selectedYear);
         if (cancelled) return;
-        selectedCellRef.current = null;
+        if (selectedCellRef.current) {
+          delete selectedCellRef.current.dataset.selected;
+          selectedCellRef.current = null;
+        }
         setSelectedIdx(null);
         setHoveredIdx(null);
         setActivity(json);
+        setAvailableYears((prev) => mergeAvailableYears(prev, json.availableYears));
         setHasError(false);
+        setYearError(null);
       } catch (err) {
         if (cancelled) return;
         console.warn('GitHub activity unavailable:', err);
-        setHasError(true);
+        setActivity((current) => {
+          if (!current) setHasError(true);
+          else setYearError(`Unable to load ${selectedYear ?? 'recent'} activity right now.`);
+          return current;
+        });
+      } finally {
+        if (!cancelled) setIsSwitchingYear(false);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [shouldFetch, activity]);
+  }, [shouldFetch, selectedYear]);
 
   const calendar = useMemo(() => {
     if (!activity) return null;
@@ -178,6 +222,9 @@ export const GitHubContributions = memo(function GitHubContributions({
       ? SHORT_DATE_FORMATTER.format(new Date(`${resolvedPeak.date}T00:00:00Z`))
       : '';
 
+    const timeframeLabel =
+      activity.year === null ? 'in the last year' : `in ${activity.year}`;
+
     return {
       monthMarkers: markers,
       flatDays,
@@ -186,7 +233,7 @@ export const GitHubContributions = memo(function GitHubContributions({
       weeklyAvg,
       peakCount: resolvedPeak?.count ?? 0,
       peakDateLabel,
-      totalLabel: `${activity.totalContributions.toLocaleString()} GitHub contributions in the last year across ${activity.activeDays} active days`,
+      totalLabel: `${activity.totalContributions.toLocaleString()} GitHub contributions ${timeframeLabel} across ${activity.activeDays} active days`,
     };
   }, [activity]);
 
@@ -215,6 +262,9 @@ export const GitHubContributions = memo(function GitHubContributions({
     []
   );
 
+  const currentUtcYear = new Date().getUTCFullYear();
+  const displayYear = activity?.year ?? selectedYear;
+  const isCompletedPastYear = displayYear !== null && displayYear < currentUtcYear;
   const profileHref = safeHref(activity?.profileUrl) ?? fallbackProfileHref;
   const profileHandle = activity?.username ? `github.com/${activity.username}` : 'GitHub';
   const activeDayIdx = hoveredIdx ?? selectedIdx;
@@ -253,11 +303,12 @@ export const GitHubContributions = memo(function GitHubContributions({
         )}
       </div>
 
-      <div
-        className={`surface-card scroll-build-aperture relative rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11] sm:p-5 ${
-          isVisible ? 'reveal-visible' : ''
-        }`}
-      >
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-4">
+        <div
+          className={`surface-card scroll-build-aperture relative min-w-0 flex-1 rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11] sm:p-5 ${
+            isVisible ? 'reveal-visible' : ''
+          }`}
+        >
         {hasError ? (
           <div className="flex flex-col items-start justify-between gap-3 py-4 sm:flex-row sm:items-center">
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -305,11 +356,11 @@ export const GitHubContributions = memo(function GitHubContributions({
             </div>
           </div>
         ) : calendar && activity ? (
-          <div>
+          <div className={`transition-opacity duration-150 ${isSwitchingYear ? 'opacity-55' : 'opacity-100'}`}>
             <dl className="reveal-stagger mb-4 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-zinc-950/[0.06] pb-4 dark:border-white/[0.08] sm:grid-cols-4">
               <div>
                 <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-                  Last 12 Months
+                  {displayYear === null ? 'Last 12 Months' : `${displayYear} Total`}
                 </dt>
                 <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
                   {activity.totalContributions.toLocaleString()}
@@ -333,7 +384,7 @@ export const GitHubContributions = memo(function GitHubContributions({
                 <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
                   {activity.longestStreak}d{' '}
                   <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                    best · {activity.currentStreak}d now
+                    {isCompletedPastYear ? 'best' : `best · ${activity.currentStreak}d now`}
                   </span>
                 </dd>
               </div>
@@ -357,6 +408,7 @@ export const GitHubContributions = memo(function GitHubContributions({
               monthMarkers={calendar.monthMarkers}
               totalLabel={calendar.totalLabel}
               activeLevelFilter={activeLevelFilter}
+              initialScrollAlign={isCompletedPastYear ? 'start' : 'end'}
               onHoverIdx={handleHoverIdx}
               onToggleIdx={handleToggleIdx}
             />
@@ -369,7 +421,8 @@ export const GitHubContributions = memo(function GitHubContributions({
                     : 'text-zinc-500 dark:text-zinc-400'
                 }
               >
-                {activeDayReadout ??
+                {yearError ??
+                  activeDayReadout ??
                   (activeLevelFilter !== null ? (
                     `Filtering: ${LEVEL_LABELS[activeLevelFilter]} (tap again to reset)`
                   ) : (
@@ -415,6 +468,17 @@ export const GitHubContributions = memo(function GitHubContributions({
             </div>
           </div>
         ) : null}
+        </div>
+
+        {!hasError && availableYears.length > 0 && (
+          <GitHubYearSelector
+            availableYears={availableYears}
+            currentYear={currentUtcYear}
+            selectedYear={selectedYear}
+            isLoading={isSwitchingYear}
+            onSelectYear={setSelectedYear}
+          />
+        )}
       </div>
     </div>
   );

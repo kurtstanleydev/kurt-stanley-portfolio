@@ -10,6 +10,8 @@ export interface GitHubActivityPayload {
   ok: true;
   username: string;
   profileUrl: string;
+  year: number | null;
+  availableYears: number[];
   totalContributions: number;
   activeDays: number;
   currentStreak: number;
@@ -21,49 +23,87 @@ export interface GitHubActivityPayload {
 const FAILURE_COOLDOWN_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 6_500;
 
-let cachedActivity: GitHubActivityPayload | null = null;
-let inFlightActivity: Promise<GitHubActivityPayload> | null = null;
-let lastFailureAt = 0;
-let lastError: Error | null = null;
+const cachedByKey = new Map<string, GitHubActivityPayload>();
+const inFlightByKey = new Map<string, Promise<GitHubActivityPayload>>();
+const failureByKey = new Map<string, { at: number; error: Error }>();
 
-function isValidGitHubActivityPayload(value: unknown): value is GitHubActivityPayload {
-  if (!value || typeof value !== 'object') return false;
+function toYearKey(year?: number | null): string {
+  return typeof year === 'number' && Number.isSafeInteger(year) ? String(year) : 'last';
+}
+
+function normalizePayload(
+  value: unknown,
+  requestedYear: number | null
+): GitHubActivityPayload | null {
+  if (!value || typeof value !== 'object') return null;
   const candidate = value as Partial<GitHubActivityPayload>;
-  return (
-    candidate.ok === true &&
-    Array.isArray(candidate.weeks) &&
-    typeof candidate.totalContributions === 'number' &&
-    typeof candidate.activeDays === 'number' &&
-    typeof candidate.currentStreak === 'number' &&
-    typeof candidate.longestStreak === 'number' &&
-    typeof candidate.username === 'string' &&
-    typeof candidate.profileUrl === 'string'
-  );
+  if (
+    candidate.ok !== true ||
+    !Array.isArray(candidate.weeks) ||
+    typeof candidate.totalContributions !== 'number' ||
+    typeof candidate.activeDays !== 'number' ||
+    typeof candidate.currentStreak !== 'number' ||
+    typeof candidate.longestStreak !== 'number' ||
+    typeof candidate.username !== 'string' ||
+    typeof candidate.profileUrl !== 'string'
+  ) {
+    return null;
+  }
+
+  const normalizedYears = Array.isArray(candidate.availableYears)
+    ? candidate.availableYears
+        .map((y) => Number(y))
+        .filter((y) => Number.isSafeInteger(y) && y >= 2008)
+    : [];
+
+  return {
+    ok: true,
+    username: candidate.username,
+    profileUrl: candidate.profileUrl,
+    year: typeof candidate.year === 'number' ? candidate.year : requestedYear,
+    availableYears: normalizedYears,
+    totalContributions: candidate.totalContributions,
+    activeDays: candidate.activeDays,
+    currentStreak: candidate.currentStreak,
+    longestStreak: candidate.longestStreak,
+    source: candidate.source === 'graphql' ? 'graphql' : 'calendar',
+    weeks: candidate.weeks,
+  };
 }
 
 /** Returns the cached GitHub activity payload synchronously if already loaded this session. */
-export function getCachedGitHubActivity(): GitHubActivityPayload | null {
-  return cachedActivity;
+export function getCachedGitHubActivity(year?: number | null): GitHubActivityPayload | null {
+  return cachedByKey.get(toYearKey(year)) ?? null;
 }
 
 /**
  * Shared module-level cached and in-flight-deduped fetcher for `GET /api/github`.
- * Ensures Experience heatmap and PortfolioChatbot share a single network request.
+ * Supports rolling 12-month default (`year = null`) and specific calendar years (`year = 2026`).
  */
-export function fetchGitHubActivity(): Promise<GitHubActivityPayload> {
-  if (cachedActivity) {
-    return Promise.resolve(cachedActivity);
+export function fetchGitHubActivity(year?: number | null): Promise<GitHubActivityPayload> {
+  const normalizedYear =
+    typeof year === 'number' && Number.isSafeInteger(year) ? year : null;
+  const key = toYearKey(normalizedYear);
+
+  const cached = cachedByKey.get(key);
+  if (cached) {
+    return Promise.resolve(cached);
   }
-  if (inFlightActivity) {
-    return inFlightActivity;
+  const inFlight = inFlightByKey.get(key);
+  if (inFlight) {
+    return inFlight;
   }
-  if (lastError && Date.now() - lastFailureAt < FAILURE_COOLDOWN_MS) {
-    return Promise.reject(lastError);
+  const lastFailure = failureByKey.get(key);
+  if (lastFailure && Date.now() - lastFailure.at < FAILURE_COOLDOWN_MS) {
+    return Promise.reject(lastFailure.error);
   }
 
-  inFlightActivity = (async () => {
+  const endpoint =
+    normalizedYear === null ? '/api/github' : `/api/github?year=${normalizedYear}`;
+
+  const promise = (async () => {
     try {
-      const res = await fetch('/api/github', {
+      const res = await fetch(endpoint, {
         method: 'GET',
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -72,22 +112,22 @@ export function fetchGitHubActivity(): Promise<GitHubActivityPayload> {
         throw new Error(`HTTP ${res.status}`);
       }
       const json: unknown = await res.json();
-      if (!isValidGitHubActivityPayload(json)) {
+      const payload = normalizePayload(json, normalizedYear);
+      if (!payload) {
         throw new Error('Malformed GitHub activity response');
       }
-      cachedActivity = json;
-      lastError = null;
-      lastFailureAt = 0;
-      return json;
+      cachedByKey.set(key, payload);
+      failureByKey.delete(key);
+      return payload;
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
-      lastError = error;
-      lastFailureAt = Date.now();
+      failureByKey.set(key, { at: Date.now(), error });
       throw error;
     } finally {
-      inFlightActivity = null;
+      inFlightByKey.delete(key);
     }
   })();
 
-  return inFlightActivity;
+  inFlightByKey.set(key, promise);
+  return promise;
 }

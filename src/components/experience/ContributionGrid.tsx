@@ -32,6 +32,7 @@ export interface ContributionGridProps {
   monthMarkers: Array<{ colIndex: number; label: string }>;
   totalLabel: string;
   activeLevelFilter: ContributionLevel | null;
+  initialScrollAlign?: 'end' | 'start';
   onHoverIdx: (idx: number | null) => void;
   onToggleIdx: (idx: number, cellEl: HTMLElement) => void;
 }
@@ -41,6 +42,7 @@ export const ContributionGrid = memo(function ContributionGrid({
   monthMarkers,
   totalLabel,
   activeLevelFilter,
+  initialScrollAlign = 'end',
   onHoverIdx,
   onToggleIdx,
 }: ContributionGridProps) {
@@ -48,8 +50,10 @@ export const ContributionGrid = memo(function ContributionGrid({
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollLeft = el.scrollWidth;
-  }, [weeks]);
+    if (el) {
+      el.scrollLeft = initialScrollAlign === 'end' ? el.scrollWidth : 0;
+    }
+  }, [weeks, initialScrollAlign]);
 
   return (
     <div

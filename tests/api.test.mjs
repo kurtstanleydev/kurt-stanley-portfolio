@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import contactHandler from '../api/contact.ts';
+import githubHandler from '../api/github.ts';
 import inquiriesHandler from '../api/inquiries.ts';
 
 const ORIGINAL_ENV = {
@@ -9,6 +10,8 @@ const ORIGINAL_ENV = {
   SUPABASE_URL: process.env.SUPABASE_URL,
   SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
   SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
+  GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+  GITHUB_USERNAME: process.env.GITHUB_USERNAME,
 };
 
 function restoreEnv() {
@@ -218,5 +221,75 @@ describe('api/contact', () => {
     assert.equal(res.status, 400);
     const json = await res.json();
     assert.equal(json.ok, false);
+  });
+});
+
+describe('api/github', () => {
+  it('rejects non-GET methods with 405 and invalid years with 400', async () => {
+    const postRes = await githubHandler.fetch(
+      new Request('https://kurt-stanley-portfolio.vercel.app/api/github', { method: 'POST' })
+    );
+    assert.equal(postRes.status, 405);
+
+    const badYear = await githubHandler.fetch(
+      new Request('https://kurt-stanley-portfolio.vercel.app/api/github?year=abc')
+    );
+    assert.equal(badYear.status, 400);
+
+    const futureYear = await githubHandler.fetch(
+      new Request('https://kurt-stanley-portfolio.vercel.app/api/github?year=2099')
+    );
+    assert.equal(futureYear.status, 400);
+  });
+
+  it('returns multi-year GraphQL activity with aggressive past-year caching', async () => {
+    const originalFetch = globalThis.fetch;
+    process.env.GITHUB_TOKEN = 'ghp_test_token';
+    process.env.GITHUB_USERNAME = 'testyearuser';
+
+    try {
+      let seenVars = null;
+      globalThis.fetch = async (_input, init) => {
+        const parsed = JSON.parse(String(init?.body ?? '{}'));
+        seenVars = parsed.variables;
+        return Response.json({
+          data: {
+            user: {
+              contributionsCollection: {
+                contributionYears: [2027, 2026, 2025, 2024],
+                contributionCalendar: {
+                  totalContributions: 120,
+                  weeks: [
+                    {
+                      contributionDays: [
+                        { date: '2025-12-30', contributionCount: 4, contributionLevel: 'SECOND_QUARTILE' },
+                        { date: '2025-12-31', contributionCount: 6, contributionLevel: 'THIRD_QUARTILE' },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        });
+      };
+
+      const res = await githubHandler.fetch(
+        new Request('https://kurt-stanley-portfolio.vercel.app/api/github?year=2025')
+      );
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get('cache-control') ?? '', /s-maxage=604800/);
+      assert.equal(seenVars?.from, '2025-01-01T00:00:00Z');
+      assert.equal(seenVars?.to, '2025-12-31T23:59:59Z');
+
+      const json = await res.json();
+      assert.equal(json.ok, true);
+      assert.equal(json.year, 2025);
+      assert.deepEqual(json.availableYears, [2027, 2026, 2025, 2024]);
+      assert.equal(json.longestStreak, 2);
+      assert.equal(json.currentStreak, 0);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
