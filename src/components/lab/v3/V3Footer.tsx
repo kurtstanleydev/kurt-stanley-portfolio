@@ -157,21 +157,28 @@ export function V3Footer({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:justify-end">
           <button
             type="button"
             onClick={() => {
               onTickSound();
               onEnterExhibition();
             }}
-            className="group inline-flex h-9 items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-4 font-mono text-[10px] uppercase tracking-[0.15em] text-[#F7F6F2] transition-[background-color,color,transform] duration-150 hover:bg-white hover:text-[#09090C] active:scale-[0.96]"
+            className="group relative inline-flex min-h-[34px] items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-[0.14em] text-[#F7F6F2] transition-transform duration-150 active:scale-[0.96]"
           >
-            <span>3D Exhibition</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
+            <span className="border-b border-white/40 pb-0.5 transition-colors group-hover:border-white">
+              3D Exhibition
+            </span>
             <ArrowUpRight
-              className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               aria-hidden="true"
             />
           </button>
+
+          <span className="font-mono text-xs text-white/30 select-none" aria-hidden="true">
+            /
+          </span>
 
           <button
             type="button"
@@ -179,19 +186,23 @@ export function V3Footer({
               onTickSound();
               onBackToLabV2();
             }}
-            className="group inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 px-3.5 font-mono text-[10px] uppercase tracking-[0.15em] text-white/85 transition-[background-color,color,transform] duration-150 hover:bg-white/15 hover:text-white active:scale-[0.96]"
+            className="group inline-flex min-h-[34px] items-center gap-1.5 font-mono text-xs uppercase tracking-[0.14em] text-white/80 transition-[color,transform] duration-150 hover:text-white active:scale-[0.96]"
           >
             <ArrowLeft
-              className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5"
+              className="h-3.5 w-3.5 opacity-75 transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:opacity-100"
               aria-hidden="true"
             />
             <span>Lab v2</span>
           </button>
 
+          <span className="font-mono text-xs text-white/30 select-none" aria-hidden="true">
+            /
+          </span>
+
           <button
             type="button"
             onClick={onExitMinimal}
-            className="inline-flex h-9 items-center rounded-full border border-white/20 px-3.5 font-mono text-[10px] uppercase tracking-[0.15em] text-white/75 transition-[background-color,color,transform] duration-150 hover:bg-white/15 hover:text-white active:scale-[0.96]"
+            className="inline-flex min-h-[34px] items-center font-mono text-xs uppercase tracking-[0.14em] text-white/75 transition-[color,transform] duration-150 hover:text-white active:scale-[0.96]"
           >
             Minimal v1
           </button>

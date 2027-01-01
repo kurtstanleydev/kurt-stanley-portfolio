@@ -100,10 +100,11 @@ export function V3WorkGallery({
           <div
             role="group"
             aria-label="Filter archive by category"
-            className="flex flex-wrap items-center gap-1.5"
+            className="lab-no-scrollbar flex items-center gap-6 overflow-x-auto pb-1 sm:gap-7"
           >
             {categories.map((cat) => {
               const active = activeCategory === cat.label;
+              const shortLabel = cat.label === 'Developer Tools' ? 'Dev Tools' : cat.label;
               return (
                 <button
                   key={cat.label}
@@ -113,14 +114,26 @@ export function V3WorkGallery({
                     if (!active) onTickSound();
                     setActiveCategory(cat.label);
                   }}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] sm:text-[11px] ${
+                  className={`group relative inline-flex shrink-0 items-baseline gap-1 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] whitespace-nowrap transition-[color,transform] duration-150 active:scale-[0.96] ${
                     active
-                      ? 'border-[var(--v3-ink)] bg-[var(--v3-ink)] font-semibold text-[var(--v3-bg)]'
-                      : 'border-[var(--v3-border)] text-[var(--v3-muted)] hover:border-[var(--v3-ink)] hover:text-[var(--v3-ink)]'
+                      ? 'font-semibold text-[var(--v3-ink)]'
+                      : 'text-[var(--v3-muted)] hover:text-[var(--v3-ink)]'
                   }`}
                 >
-                  <span>{cat.label}</span>
-                  <span className="opacity-65 tabular-nums">{cat.count}</span>
+                  <span>{shortLabel}</span>
+                  <sup
+                    className={`font-mono text-[9px] tabular-nums transition-colors ${
+                      active ? 'text-[#1A4BFF]' : 'opacity-60'
+                    }`}
+                  >
+                    {String(cat.count).padStart(2, '0')}
+                  </sup>
+                  <span
+                    aria-hidden="true"
+                    className={`absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-[#1A4BFF] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                      active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'
+                    }`}
+                  />
                 </button>
               );
             })}

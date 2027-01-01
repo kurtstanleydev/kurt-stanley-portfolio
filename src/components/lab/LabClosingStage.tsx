@@ -155,11 +155,10 @@ export function LabClosingStage({
                   onTickSound?.();
                   onEnterV3();
                 }}
-                className="inline-flex min-h-[34px] items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[#C8C4BC] transition-colors active:text-white"
+                className="inline-flex min-h-[34px] items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[#D4D0C8] transition-colors active:text-white"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF]" aria-hidden="true" />
-                <span>Edition v3</span>
-                <ArrowUpRight className="h-3 w-3 text-[#2A5BFF]" aria-hidden="true" />
+                <span className="border-b border-white/25 pb-0.5">Edition v3</span>
+                <ArrowUpRight className="h-3 w-3 text-[#FF4D1C]" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -255,7 +254,7 @@ export function LabClosingStage({
             <p className="max-w-[46ch] text-[15px] leading-relaxed text-[#A8A49C] lg:text-base">
               {contact.subtext}
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-5">
+            <div className="mt-4 flex flex-wrap items-center gap-4">
               <LabMagnetic strength={0.2}>
                 <a
                   href={`mailto:${contact.email}`}
@@ -272,7 +271,7 @@ export function LabClosingStage({
                 <button
                   type="button"
                   onClick={onExitLab}
-                  className="group inline-flex min-h-[40px] items-center gap-1.5 px-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#9E9B94] transition-colors hover:text-[#F4F2ED]"
+                  className="group inline-flex min-h-[38px] items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#9E9B94] transition-[color,transform] duration-150 hover:text-[#F4F2ED] active:scale-[0.96]"
                 >
                   <ArrowLeft
                     className="h-3.5 w-3.5 text-[#FF4D1C] transition-transform duration-200 group-hover:-translate-x-0.5"
@@ -283,40 +282,44 @@ export function LabClosingStage({
               </LabMagnetic>
 
               {onEnterV3 && (
-                <LabMagnetic strength={0.2}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onTickSound?.();
-                      onEnterV3();
-                    }}
-                    className="group inline-flex min-h-[40px] items-center gap-1.5 px-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#C8C4BC] transition-colors hover:text-[#F4F2ED]"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF]" aria-hidden="true" />
-                    <span>Edition v3</span>
-                    <ArrowUpRight
-                      className="h-3.5 w-3.5 text-[#2A5BFF] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </LabMagnetic>
+                <>
+                  <span className="h-3 w-px bg-white/[0.14]" aria-hidden="true" />
+                  <LabMagnetic strength={0.2}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onTickSound?.();
+                        onEnterV3();
+                      }}
+                      className="group inline-flex min-h-[38px] items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#D4D0C8] transition-[color,transform] duration-150 hover:text-white active:scale-[0.96]"
+                    >
+                      <span className="border-b border-white/25 pb-0.5 transition-colors group-hover:border-[#FF4D1C]">
+                        Edition v3
+                      </span>
+                      <ArrowUpRight
+                        className="h-3.5 w-3.5 text-[#FF4D1C] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </LabMagnetic>
+                </>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-6">
             {socials.map((item) => (
-              <LabMagnetic key={item.label} strength={0.22}>
+              <LabMagnetic key={item.label} strength={0.2}>
                 <a
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => onTickSound?.()}
-                  className="group inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/[0.12] px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#D4D0C8] transition-[color,border-color,transform] duration-150 hover:border-[#F4F2ED] hover:text-white active:scale-[0.96]"
+                  className="group inline-flex min-h-[38px] items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#B8B4AC] transition-[color,transform] duration-150 hover:text-[#F4F2ED] active:scale-[0.96]"
                 >
                   <span>{item.label}</span>
                   <ArrowUpRight
-                    className="h-3.5 w-3.5 opacity-60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                    className="h-3.5 w-3.5 opacity-55 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF4D1C] group-hover:opacity-100"
                     aria-hidden="true"
                   />
                 </a>
