@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { supportsHalfFloatRenderTarget } from '../webglLifecycle';
 
 const FLUID_VERT = /* glsl */ `
   varying vec2 vUv;
@@ -64,6 +65,7 @@ const FLUID_FRAG = /* glsl */ `
 
 export interface V3FluidSim {
   readonly texture: THREE.Texture;
+  readonly supported: boolean;
   update: (
     renderer: THREE.WebGLRenderer,
     pointerUvX: number,
@@ -76,7 +78,26 @@ export interface V3FluidSim {
   dispose: () => void;
 }
 
-export function createV3FluidSim(isCoarse: boolean): V3FluidSim {
+export function createV3FluidSim(
+  renderer: THREE.WebGLRenderer,
+  isCoarse: boolean
+): V3FluidSim {
+  if (!supportsHalfFloatRenderTarget(renderer)) {
+    const emptyTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+    emptyTex.needsUpdate = true;
+    return {
+      get texture() {
+        return emptyTex;
+      },
+      supported: false,
+      update() {},
+      pulse() {},
+      dispose() {
+        emptyTex.dispose();
+      },
+    };
+  }
+
   const size = isCoarse ? 96 : 160;
   const rtOpts: THREE.RenderTargetOptions = {
     type: THREE.HalfFloatType,
@@ -119,6 +140,7 @@ export function createV3FluidSim(isCoarse: boolean): V3FluidSim {
     get texture() {
       return rtA.texture;
     },
+    supported: true,
     update(renderer, pointerUvX, pointerUvY, deltaX, deltaY, aspect) {
       uniforms.uPrev.value = rtA.texture;
       uniforms.uPointer.value.set(pointerUvX, pointerUvY);

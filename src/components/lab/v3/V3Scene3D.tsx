@@ -1,7 +1,12 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
-import { createV3FluidSim } from './v3FluidSim';
-import { createV3PostFX } from './v3PostFX';
+import {
+  attachWebGLContextGuard,
+  createResilientWebGLRenderer,
+  useWebGLRecovery,
+} from '../webglLifecycle';
+import { createV3FluidSim, type V3FluidSim } from './v3FluidSim';
+import { createV3PostFX, type V3PostFX } from './v3PostFX';
 import { createV3PhysicsCluster, type V3PhysicsMode } from './v3PhysicsCluster';
 import { createV3WebGLGallery, type V3GalleryItem } from './v3WebGLGallery';
 
@@ -33,6 +38,7 @@ export interface V3Scene3DProps {
 const LIGHT_BG = new THREE.Color('#ECEAE4');
 const DARK_BG = new THREE.Color('#050508');
 const COBALT_BG = new THREE.Color('#1332E6');
+const ZERO_VEC2 = new THREE.Vector2(0, 0);
 
 export function V3Scene3D({
   active,
@@ -49,6 +55,8 @@ export function V3Scene3D({
   modeRef.current = physicsMode;
   const onBumpRef = useRef(onCollisionBump);
   onBumpRef.current = onCollisionBump;
+  const { contextEpoch, scheduleRetry, scheduleBackoffRetry, markHealthyFrame, clearRetry } =
+    useWebGLRecovery();
 
   useEffect(() => {
     const host = hostRef.current;
@@ -57,20 +65,24 @@ export function V3Scene3D({
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isCoarse = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: !isCoarse,
-        alpha: false,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return;
+    let disposed = false;
+
+    const renderer = createResilientWebGLRenderer({
+      antialias: !isCoarse,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    if (!renderer) {
+      scheduleBackoffRetry();
+      return () => {
+        disposed = true;
+        clearRetry();
+      };
     }
 
     const dprCap = isCoarse ? 1.35 : 1.75;
-    const initW = host.clientWidth || window.innerWidth;
-    const initH = host.clientHeight || window.innerHeight;
+    const initW = Math.max(1, host.clientWidth || window.innerWidth);
+    const initH = Math.max(1, host.clientHeight || window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.setSize(initW, initH);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -81,26 +93,53 @@ export function V3Scene3D({
     renderer.domElement.style.height = '100%';
     host.appendChild(renderer.domElement);
 
+    const initScroll = scrollStateRef.current;
+    let smoothDarkness = initScroll ? initScroll.darkness : 0;
+    let smoothCobalt = initScroll ? initScroll.cobalt : 0;
+    let smoothWork = initScroll ? initScroll.workWeight : 0;
+
     const scene = new THREE.Scene();
-    const bgColor = LIGHT_BG.clone();
+    const initDarkVis = 1 - Math.pow(1 - Math.max(0, Math.min(1, smoothDarkness)), 2.4);
+    const initCobaltVis = Math.pow(Math.max(0, Math.min(1, smoothCobalt)), 1.25);
+    const bgColor = LIGHT_BG.clone().lerp(DARK_BG, initDarkVis).lerp(COBALT_BG, initCobaltVis);
     scene.background = bgColor;
 
     const camera = new THREE.PerspectiveCamera(40, initW / Math.max(1, initH), 0.1, 40);
     camera.position.set(0, 0, isCoarse ? 8.3 : 6.7);
 
     const physics = createV3PhysicsCluster(renderer, isCoarse);
-    scene.environment = physics.envTexture;
+    if (physics.envTexture) scene.environment = physics.envTexture;
     scene.add(physics.group);
 
     const gallery = createV3WebGLGallery(itemsRef.current, isCoarse);
     scene.add(gallery.group);
 
-    const fluid = createV3FluidSim(isCoarse);
-    const postFX = createV3PostFX(renderer, scene, camera, initW, initH, isCoarse);
-    postFX.setFluidTexture(fluid.texture);
+    let fluid: V3FluidSim | null = null;
+    try {
+      fluid = createV3FluidSim(renderer, isCoarse);
+    } catch {
+      fluid = null;
+    }
 
-    const onContextLost = (e: Event) => e.preventDefault();
-    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    let postFX: V3PostFX | null = null;
+    if (fluid) {
+      try {
+        postFX = createV3PostFX(renderer, scene, camera, initW, initH, isCoarse);
+        postFX.setFluidTexture(fluid.texture);
+      } catch {
+        postFX = null;
+      }
+    }
+
+    let lastTime = performance.now();
+    const contextGuard = attachWebGLContextGuard(renderer, {
+      onRecover: () => {
+        if (!disposed) scheduleRetry();
+      },
+      onVisible: () => {
+        lastTime = performance.now();
+      },
+    });
 
     const pointerNdc = new THREE.Vector2(0, 0);
     const pointerSmooth = new THREE.Vector2(0, 0);
@@ -128,16 +167,21 @@ export function V3Scene3D({
     };
 
     const onResize = () => {
-      if (!host) return;
-      const w = Math.max(1, host.clientWidth || window.innerWidth);
-      const h = Math.max(1, host.clientHeight || window.innerHeight);
+      if (!host || contextGuard.isLost()) return;
+      const w = host.clientWidth || window.innerWidth;
+      const h = host.clientHeight || window.innerHeight;
+      if (w < 2 || h < 2) return;
       const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h);
-      postFX.resize(w, h, dpr);
+      postFX?.resize(w, h, dpr);
     };
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(host);
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerleave', onPointerLeave, { passive: true });
@@ -145,24 +189,19 @@ export function V3Scene3D({
 
     let lastBlastNonce = interactionRef.current?.blastNonce ?? 0;
     let lastBumpAt = 0;
-    let smoothDarkness = 0;
-    let smoothCobalt = 0;
-    let smoothWork = 0;
     let smoothVel = 0;
     const blastRay = new THREE.Vector3();
     const blastOrigin = new THREE.Vector3();
 
     let rafId = 0;
-    let lastTime = performance.now();
     let elapsed = 0;
-    let disposed = false;
 
     const animate = (now: number) => {
       if (disposed) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      if (!document.hidden) {
+      if (!document.hidden && contextGuard.checkAlive()) {
         elapsed += prefersReduced ? dt * 0.25 : dt;
 
         const s = scrollStateRef.current;
@@ -185,7 +224,7 @@ export function V3Scene3D({
           THREE.MathUtils.lerp(1.05, 1.12, smoothDarkness) + smoothCobalt * 0.06;
 
         const isMobileView = camera.aspect < 0.92;
-        pointerSmooth.lerp(pointerActive ? pointerNdc : pointerSmooth.set(0, 0), Math.min(1, dt * 6));
+        pointerSmooth.lerp(pointerActive ? pointerNdc : ZERO_VEC2, Math.min(1, dt * 6));
         const baseZ = isMobileView ? 8.4 : 6.7;
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerSmooth.x * 0.26, Math.min(1, dt * 4.5));
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, pointerSmooth.y * 0.16, Math.min(1, dt * 4.5));
@@ -201,7 +240,7 @@ export function V3Scene3D({
         const inter = interactionRef.current;
         if (inter && inter.blastNonce !== lastBlastNonce) {
           lastBlastNonce = inter.blastNonce;
-          fluid.pulse((inter.blastNdcX + 1) * 0.5, (inter.blastNdcY + 1) * 0.5);
+          fluid?.pulse((inter.blastNdcX + 1) * 0.5, (inter.blastNdcY + 1) * 0.5);
           blastRay
             .set(inter.blastNdcX, inter.blastNdcY, 0.5)
             .unproject(camera)
@@ -212,7 +251,7 @@ export function V3Scene3D({
           physics.blast(blastOrigin, inter.blastPower || 1);
         }
 
-        if (!prefersReduced) {
+        if (!prefersReduced && fluid?.supported) {
           fluid.update(
             renderer,
             pointerUv.x,
@@ -256,14 +295,26 @@ export function V3Scene3D({
           active: !prefersReduced,
         });
 
-        postFX.update({
-          time: elapsed,
-          darkness: smoothDarkness,
-          cobalt: smoothCobalt,
-          scrollVel: smoothVel,
-          fluidStrength: prefersReduced ? 0 : isCoarse ? 0.65 : 1.0,
-        });
-        postFX.composer.render();
+        if (postFX) {
+          try {
+            postFX.update({
+              time: elapsed,
+              darkness: smoothDarkness,
+              cobalt: smoothCobalt,
+              scrollVel: smoothVel,
+              fluidStrength: prefersReduced || !fluid?.supported ? 0 : isCoarse ? 0.65 : 1.0,
+            });
+            postFX.composer.render();
+          } catch {
+            postFX.dispose();
+            postFX = null;
+            renderer.render(scene, camera);
+          }
+        } else {
+          renderer.render(scene, camera);
+        }
+
+        markHealthyFrame();
       }
 
       rafId = window.requestAnimationFrame(animate);
@@ -273,19 +324,20 @@ export function V3Scene3D({
 
     return () => {
       disposed = true;
+      clearRetry();
       window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('resize', onResize);
-      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
-      fluid.dispose();
-      postFX.dispose();
+      fluid?.dispose();
+      postFX?.dispose();
       gallery.dispose();
       physics.dispose();
-      renderer.dispose();
+      contextGuard.disposeAndRelease();
       if (renderer.domElement.parentNode === host) host.removeChild(renderer.domElement);
     };
-  }, [active, interactionRef, scrollStateRef]);
+  }, [active, clearRetry, contextEpoch, interactionRef, markHealthyFrame, scheduleBackoffRetry, scheduleRetry, scrollStateRef]);
 
   return <div ref={hostRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0" />;
 }

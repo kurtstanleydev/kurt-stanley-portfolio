@@ -18,7 +18,7 @@ interface PhysicsBody {
 
 export interface V3PhysicsCluster {
   group: THREE.Group;
-  envTexture: THREE.Texture;
+  envTexture: THREE.Texture | null;
   update: (params: {
     dt: number;
     elapsed: number;
@@ -54,11 +54,16 @@ export function createV3PhysicsCluster(
   renderer: THREE.WebGLRenderer,
   isCoarse: boolean
 ): V3PhysicsCluster {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const roomEnv = new RoomEnvironment();
-  const envRT = pmrem.fromScene(roomEnv, 0.032);
-  roomEnv.dispose();
-  pmrem.dispose();
+  let envRT: THREE.WebGLRenderTarget | null = null;
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    envRT = pmrem.fromScene(roomEnv, 0.032);
+    roomEnv.dispose();
+    pmrem.dispose();
+  } catch {
+    envRT = null;
+  }
 
   const group = new THREE.Group();
 
@@ -291,7 +296,7 @@ export function createV3PhysicsCluster(
       // Act II (Obsidian Philosophy): 3 Distinct Scroll-Scrubbed 3D Choreographies
       // Beat 01 (0..0.34): Counter-gliding twin architectural pillars along left/right flanks
       const colSlot = ((i / bodies.length) * 2 - 1);
-      const pillarFlow = ((colSlot + elapsed * 0.16 * b.sideSign + 3) % 2) - 1;
+      const pillarFlow = ((((colSlot + elapsed * 0.16 * b.sideSign) % 2) + 2) % 2) - 1;
       pillarPos.set(
         b.sideSign * (isMobile ? 2.15 : 4.25) + Math.sin(elapsed * 0.7 + b.seed) * 0.35,
         pillarFlow * (isMobile ? 2.75 : 2.95),
@@ -357,12 +362,14 @@ export function createV3PhysicsCluster(
       b.vel.y += ((b.target.y - b.pos.y) * springK + scrollKickY * (0.35 + (i % 3) * 0.18)) * clampedDt;
       b.vel.z += (b.target.z - b.pos.z) * springK * clampedDt;
 
-      // In Zero-G mode, bounce gently off viewport glass walls
+      // In Zero-G mode, bounce gently off viewport glass walls (including depth bounds)
       if (isZeroG) {
         if (b.pos.x > boundX) { b.pos.x = boundX; b.vel.x = -Math.abs(b.vel.x) * 0.82; }
         else if (b.pos.x < -boundX) { b.pos.x = -boundX; b.vel.x = Math.abs(b.vel.x) * 0.82; }
         if (b.pos.y > boundY) { b.pos.y = boundY; b.vel.y = -Math.abs(b.vel.y) * 0.82; }
         else if (b.pos.y < -boundY) { b.pos.y = -boundY; b.vel.y = Math.abs(b.vel.y) * 0.82; }
+        if (b.pos.z > 1.55) { b.pos.z = 1.55; b.vel.z = -Math.abs(b.vel.z) * 0.82; }
+        else if (b.pos.z < -2.4) { b.pos.z = -2.4; b.vel.z = Math.abs(b.vel.z) * 0.82; }
       }
 
       if (pointerActive && wWork < 0.82) {
@@ -382,8 +389,12 @@ export function createV3PhysicsCluster(
         }
       }
 
-      b.vel.multiplyScalar(damp);
+      b.vel.clampLength(0, 18).multiplyScalar(damp);
       b.pos.addScaledVector(b.vel, clampedDt);
+      if (!Number.isFinite(b.pos.x) || !Number.isFinite(b.pos.y) || !Number.isFinite(b.pos.z)) {
+        b.pos.copy(b.target);
+        b.vel.set(0, 0, 0);
+      }
     }
 
     // Elastic sphere-sphere collision resolution
@@ -442,7 +453,7 @@ export function createV3PhysicsCluster(
 
   return {
     group,
-    envTexture: envRT.texture,
+    envTexture: envRT ? envRT.texture : null,
     update,
     blast,
     dispose() {
@@ -450,7 +461,7 @@ export function createV3PhysicsCluster(
       materials.forEach((m) => m.dispose());
       haloGeos.forEach((g) => g.dispose());
       haloMats.forEach((m) => m.dispose());
-      envRT.dispose();
+      envRT?.dispose();
     },
   };
 }

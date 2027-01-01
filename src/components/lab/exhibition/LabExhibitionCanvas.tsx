@@ -1,6 +1,11 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import type { ProjectItem } from '../../../data/portfolio';
+import {
+  attachWebGLContextGuard,
+  createResilientWebGLRenderer,
+  useWebGLRecovery,
+} from '../webglLifecycle';
 import { createExhibitionAudioEngine, type ExhibitionAudioEngine } from './exhibitionAudio';
 import {
   createExhibitionScene,
@@ -38,6 +43,8 @@ export function LabExhibitionCanvas({
   pausedRef.current = paused;
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
+  const { contextEpoch, scheduleRetry, scheduleBackoffRetry, markHealthyFrame, clearRetry } =
+    useWebGLRecovery();
 
   const sceneApiRef = useRef<ExhibitionSceneApi | null>(null);
   const audioRef = useRef<ExhibitionAudioEngine | null>(null);
@@ -75,14 +82,19 @@ export function LabExhibitionCanvas({
 
     const isCoarse = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: !isCoarse,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return;
+    let disposed = false;
+
+    const renderer = createResilientWebGLRenderer({
+      antialias: !isCoarse,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    if (!renderer) {
+      scheduleBackoffRetry();
+      return () => {
+        disposed = true;
+        clearRetry();
+      };
     }
 
     const dprCap = isCoarse ? 1.5 : 2;
@@ -225,9 +237,15 @@ export function LabExhibitionCanvas({
       audio.setTemporarilyMuted(document.hidden);
     };
 
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-    };
+    let lastTime = performance.now();
+    const contextGuard = attachWebGLContextGuard(renderer, {
+      onRecover: () => {
+        if (!disposed) scheduleRetry();
+      },
+      onVisible: () => {
+        lastTime = performance.now();
+      },
+    });
 
     renderer.domElement.style.cursor = 'grab';
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -235,7 +253,6 @@ export function LabExhibitionCanvas({
     renderer.domElement.addEventListener('pointerup', onPointerUp);
     renderer.domElement.addEventListener('pointercancel', onPointerUp);
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
-    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
@@ -243,16 +260,14 @@ export function LabExhibitionCanvas({
     document.addEventListener('visibilitychange', onVisibility);
 
     let rafId = 0;
-    let lastTime = performance.now();
     let elapsed = 0;
-    let disposed = false;
 
     const animate = (now: number) => {
       if (disposed) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      if (!document.hidden) {
+      if (!document.hidden && contextGuard.checkAlive()) {
         elapsed += dt;
 
         if (pausedRef.current) {
@@ -302,6 +317,8 @@ export function LabExhibitionCanvas({
           audio.playExhibitFocus();
           onFocusRef.current(focusedIndex);
         }
+
+        markHealthyFrame();
       }
 
       rafId = window.requestAnimationFrame(animate);
@@ -311,6 +328,7 @@ export function LabExhibitionCanvas({
 
     return () => {
       disposed = true;
+      clearRetry();
       sceneApiRef.current = null;
       window.cancelAnimationFrame(rafId);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
@@ -318,7 +336,6 @@ export function LabExhibitionCanvas({
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointercancel', onPointerUp);
       renderer.domElement.removeEventListener('wheel', onWheel);
-      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
@@ -327,12 +344,12 @@ export function LabExhibitionCanvas({
       audio.dispose();
       audioRef.current = null;
       api.dispose();
-      renderer.dispose();
+      contextGuard.disposeAndRelease();
       if (renderer.domElement.parentNode === host) {
         host.removeChild(renderer.domElement);
       }
     };
-  }, [mobileWalkRef, projects]);
+  }, [clearRetry, contextEpoch, markHealthyFrame, mobileWalkRef, projects, scheduleBackoffRetry, scheduleRetry]);
 
   return <div ref={hostRef} className="fixed inset-0 z-0 touch-none select-none" />;
 }

@@ -2,6 +2,11 @@ import { useEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import type { LabScrollMetrics } from './useLabInertiaScroll';
 import {
+  attachWebGLContextGuard,
+  createResilientWebGLRenderer,
+  useWebGLRecovery,
+} from './webglLifecycle';
+import {
   MEDIA_FRAGMENT,
   MEDIA_VERTEX,
   SCULPTURE_FRAGMENT,
@@ -52,6 +57,8 @@ export function LabScene3D({
   const hostRef = useRef<HTMLDivElement>(null);
   const preloadUrlsRef = useRef<string[]>(preloadUrls);
   preloadUrlsRef.current = preloadUrls;
+  const { contextEpoch, scheduleRetry, scheduleBackoffRetry, markHealthyFrame, clearRetry } =
+    useWebGLRecovery();
 
   useEffect(() => {
     const host = hostRef.current;
@@ -60,15 +67,19 @@ export function LabScene3D({
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isCoarsePointer = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: !isCoarsePointer,
-        alpha: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return;
+    let disposed = false;
+
+    const renderer = createResilientWebGLRenderer({
+      antialias: !isCoarsePointer,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+    if (!renderer) {
+      scheduleBackoffRetry();
+      return () => {
+        disposed = true;
+        clearRetry();
+      };
     }
 
     const dprCap = isCoarsePointer ? 1.35 : 2;
@@ -142,7 +153,6 @@ export function LabScene3D({
     const textureCache = new Map<string, { tex: THREE.Texture; aspect: number }>();
     const pendingUrls = new Set<string>();
     let activeMediaUrl: string | null = null;
-    let disposed = false;
 
     if (!isCoarsePointer) {
       fallbackTex = createPlaceholderTexture();
@@ -223,10 +233,15 @@ export function LabScene3D({
       ? scheduleIdlePreload(preloadUrlsRef.current, (url) => loadMediaTexture(url, false))
       : () => {};
 
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-    };
-    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    let lastTime = performance.now();
+    const contextGuard = attachWebGLContextGuard(renderer, {
+      onRecover: () => {
+        if (!disposed) scheduleRetry();
+      },
+      onVisible: () => {
+        lastTime = performance.now();
+      },
+    });
 
     const poseScratch = createPoseScratch();
 
@@ -267,7 +282,6 @@ export function LabScene3D({
     window.addEventListener('resize', onResize, { passive: true });
 
     let rafId = 0;
-    let lastTime = performance.now();
     let elapsed = 0;
 
     const animate = (now: number) => {
@@ -275,7 +289,7 @@ export function LabScene3D({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      if (!document.hidden) {
+      if (!document.hidden && contextGuard.checkAlive()) {
         elapsed += prefersReduced ? dt * 0.2 : dt;
 
         const scroll = scrollMetricsRef.current;
@@ -435,6 +449,7 @@ export function LabScene3D({
         }
 
         renderer.render(scene, camera);
+        markHealthyFrame();
       }
 
       rafId = window.requestAnimationFrame(animate);
@@ -444,12 +459,12 @@ export function LabScene3D({
 
     return () => {
       disposed = true;
+      clearRetry();
       cancelPreload();
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
 
-      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       matrixSculpture.geometries.forEach((g) => g.dispose());
       matrixSculpture.coreMaterial.dispose();
       sculptureMat.dispose();
@@ -464,12 +479,12 @@ export function LabScene3D({
         entry.tex.dispose();
       }
       textureCache.clear();
-      renderer.dispose();
+      contextGuard.disposeAndRelease();
       if (renderer.domElement.parentNode === host) {
         host.removeChild(renderer.domElement);
       }
     };
-  }, [active, hoverMediaRef, interactionRef, scrollMetricsRef]);
+  }, [active, clearRetry, contextEpoch, hoverMediaRef, interactionRef, markHealthyFrame, scheduleBackoffRetry, scheduleRetry, scrollMetricsRef]);
 
   return (
     <div
