@@ -120,12 +120,15 @@ export function LabEditorialHero({
 
   return (
     <section id="lab-hero" data-lab-chapter="hero" className="relative">
-      {/* MOBILE-NATIVE HERO: Open 3D touch stage on top, tight editorial lockup anchored below */}
-      <div className="flex min-h-[100svh] flex-col justify-between px-5 pt-16 pb-20 md:hidden">
+      {/* MOBILE & PORTRAIT TABLET HERO: Open 3D touch stage on top, editorial lockup anchored below */}
+      <div
+        className="flex min-h-[100svh] flex-col justify-between px-5 pt-16 sm:px-10 sm:pt-20 md:px-12 lg:hidden"
+        style={{ paddingBottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}
+      >
         {/* Top quiet status strip */}
-        <div className="flex items-start justify-between gap-4 pt-3 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#9E9B94]">
-          <span className="inline-flex items-center gap-1.5 text-[#F4F2ED]">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
+        <div className="flex items-start justify-between gap-3 pt-3 font-mono text-[9.5px] leading-[1.45] uppercase tracking-[0.12em] text-[#9E9B94] sm:text-[11px] sm:tracking-[0.15em]">
+          <span className="inline-flex min-w-0 items-start gap-1.5 text-[#F4F2ED]">
+            <span className="mt-[4px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4D1C] sm:mt-[5px]" aria-hidden="true" />
             <span>{profile.availabilityLabel}</span>
           </span>
           <span className="shrink-0 text-right tabular-nums">PH / Remote</span>
@@ -138,12 +141,12 @@ export function LabEditorialHero({
           onPointerUp={handleStageTouchUp}
           onPointerCancel={handleStageTouchUp}
           style={{ touchAction: 'pan-y' }}
-          className="relative min-h-[34svh] flex-1"
+          className="relative min-h-[34svh] flex-1 sm:min-h-[40svh]"
         />
 
         {/* Grounded Editorial Lockup */}
-        <div>
-          <h1 className="select-none text-[clamp(2.85rem,13.6vw,4.25rem)] leading-[0.9] font-bold tracking-[-0.055em] text-[#F4F2ED] uppercase">
+        <div className="mx-auto w-full max-w-[640px]">
+          <h1 className="select-none text-[clamp(2.85rem,13.4vw,5.4rem)] leading-[0.89] font-bold tracking-[-0.055em] text-[#F4F2ED] uppercase">
             <span className="lab-text-mask block">
               <span
                 className={revealed ? 'lab-reveal-line block' : 'block translate-y-[105%] opacity-0'}
@@ -167,11 +170,11 @@ export function LabEditorialHero({
             </span>
           </h1>
 
-          <p className="mt-3.5 max-w-[34ch] text-sm leading-[1.55] text-[#C8C4BC]">
+          <p className="mt-3.5 max-w-[38ch] text-sm leading-[1.58] text-[#D0CCC4] sm:mt-4 sm:text-base">
             {profile.intro}
           </p>
 
-          <div className="mt-5 flex items-center gap-2.5">
+          <div className="mt-5 flex items-center gap-2.5 sm:mt-6 sm:max-w-[440px] sm:gap-3">
             <button
               type="button"
               onClick={() => {
@@ -180,7 +183,7 @@ export function LabEditorialHero({
               }}
               className="lab-pill-btn lab-pill-btn--primary flex-1 px-4"
             >
-              <span className="relative z-10 inline-flex items-center gap-1.5 text-[13px]">
+              <span className="relative z-10 inline-flex items-center gap-1.5 text-[13px] sm:text-sm">
                 <span>Works</span>
                 <span className="font-mono text-[10px] opacity-70 tabular-nums">
                   ({String(projects.length).padStart(2, '0')})
@@ -195,7 +198,7 @@ export function LabEditorialHero({
                 onClick={() => onInspectProject(featured)}
                 className="lab-pill-btn lab-pill-btn--ghost flex-1 px-3.5"
               >
-                <span className="relative z-10 truncate font-mono text-[10px] uppercase tracking-[0.12em]">
+                <span className="relative z-10 truncate font-mono text-[10px] uppercase tracking-[0.12em] sm:text-[11px]">
                   {featured.title.split('—')[0].trim()}
                 </span>
               </button>
@@ -210,11 +213,11 @@ export function LabEditorialHero({
             >
               {[0, 1, 2, 3].map((copy) => (
                 <div key={copy} className="flex items-baseline gap-6">
-                  <span className="text-lg font-semibold tracking-[-0.03em] text-[#F4F2ED]/18">
+                  <span className="text-lg font-semibold tracking-[-0.03em] text-[#F4F2ED]/18 sm:text-2xl">
                     {profile.role}
                   </span>
                   <span className="font-mono text-[10px] text-[#FF4D1C]/65">✦</span>
-                  <span className="text-lg font-semibold tracking-[-0.03em] text-[#F4F2ED]/12">
+                  <span className="text-lg font-semibold tracking-[-0.03em] text-[#F4F2ED]/12 sm:text-2xl">
                     SPATIAL STUDIO
                   </span>
                   <span className="font-mono text-[10px] text-[#F4F2ED]/20">/</span>
@@ -226,7 +229,7 @@ export function LabEditorialHero({
       </div>
 
       {/* DESKTOP HERO (100% preserved) */}
-      <div className="hidden min-h-[100svh] flex-col justify-between px-10 pt-28 pb-8 md:flex lg:px-14">
+      <div className="hidden min-h-[100svh] flex-col justify-between px-10 pt-28 pb-8 lg:flex lg:px-14">
         <div className="mx-auto grid w-full max-w-[1440px] grid-cols-12 items-end gap-8 pt-8">
           <div className="col-span-7">
             <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9B94]">

@@ -44,6 +44,7 @@ export function V3Experience({
   const shellRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
+  const mobileProgressBarRef = useRef<HTMLSpanElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorTextRef = useRef<HTMLSpanElement>(null);
 
@@ -158,6 +159,9 @@ export function V3Experience({
     (progress: number, velocity: number) => {
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleY(${progress.toFixed(4)})`;
+      }
+      if (mobileProgressBarRef.current) {
+        mobileProgressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
       }
 
       const sc = scrollRef.current;
@@ -321,6 +325,7 @@ export function V3Experience({
         activeChapter={activeChapter}
         soundEnabled={soundEnabled}
         progressBarRef={progressBarRef}
+        mobileProgressBarRef={mobileProgressBarRef}
         onScrollTop={() => scrollToTop(false)}
         onJumpSection={handleJumpSection}
         onToggleSound={onToggleSound}

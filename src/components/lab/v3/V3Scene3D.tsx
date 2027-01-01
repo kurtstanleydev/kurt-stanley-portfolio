@@ -225,7 +225,7 @@ export function V3Scene3D({
 
         const isMobileView = camera.aspect < 0.92;
         pointerSmooth.lerp(pointerActive ? pointerNdc : ZERO_VEC2, Math.min(1, dt * 6));
-        const baseZ = isMobileView ? 8.4 : 6.7;
+        const baseZ = camera.aspect < 0.62 ? 8.85 : isMobileView ? 8.15 : 6.7;
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerSmooth.x * 0.26, Math.min(1, dt * 4.5));
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, pointerSmooth.y * 0.16, Math.min(1, dt * 4.5));
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, baseZ, Math.min(1, dt * 5.0));

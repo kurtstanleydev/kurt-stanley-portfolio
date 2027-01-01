@@ -135,11 +135,11 @@ export function LabWorkIndex({
               </button>
             )}
 
-            {/* Mobile Deck / List Switcher */}
+            {/* Mobile & Portrait Tablet Deck / List Switcher */}
             <div
               role="group"
               aria-label="Mobile archive layout"
-              className="inline-flex items-center rounded-full border border-white/[0.12] bg-white/[0.03] p-1 md:hidden"
+              className="inline-flex items-center rounded-full border border-white/[0.12] bg-white/[0.03] p-1 lg:hidden"
             >
               <button
                 type="button"
@@ -179,7 +179,7 @@ export function LabWorkIndex({
             <div
               role="group"
               aria-label="Project archive layout"
-              className="hidden items-center rounded-full border border-white/[0.12] bg-white/[0.03] p-1 md:inline-flex"
+              className="hidden items-center rounded-full border border-white/[0.12] bg-white/[0.03] p-1 lg:inline-flex"
             >
               <button
                 type="button"
@@ -235,7 +235,7 @@ export function LabWorkIndex({
             onTickSound={onTickSound}
           />
         ) : (
-          <div className="border-b border-white/[0.11] md:hidden">
+          <div className="border-b border-white/[0.11] lg:hidden">
             {visibleProjects.map((project) => {
               const [shortTitle, subtitle] = project.title.split('—').map((s) => s.trim());
               return (
@@ -279,7 +279,7 @@ export function LabWorkIndex({
         )}
 
         {/* DESKTOP VIEW: 100% preserved Dennis Snellenberg hairline index + Basement Plates */}
-        <div className="hidden md:block">
+        <div className="hidden lg:block">
           {desktopMode === 'index' ? (
             <div onMouseLeave={handleLeave} className="border-b border-white/[0.11]">
               {visibleProjects.map((project) => {

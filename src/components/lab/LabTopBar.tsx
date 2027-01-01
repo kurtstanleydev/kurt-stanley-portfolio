@@ -67,7 +67,7 @@ export function LabTopBar({
             </button>
           </LabMagnetic>
 
-          <nav aria-label="Lab chapters" className="hidden items-center gap-6 md:flex">
+          <nav aria-label="Lab chapters" className="hidden items-center gap-6 lg:flex">
             {NAV_ITEMS.map((item) => {
               const isActive = activeChapter === item.chapter;
               return (
@@ -187,7 +187,7 @@ export function LabTopBar({
       {!hideMobileDock && (
         <nav
           aria-label="Mobile Lab chapters"
-          className="lab-mobile-dock md:hidden"
+          className="lab-mobile-dock lg:hidden"
         >
           <div className="flex h-11 items-center gap-0.5 rounded-full border border-white/[0.13] bg-[#09090C]/82 px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-2xl">
             {NAV_ITEMS.map((item) => {

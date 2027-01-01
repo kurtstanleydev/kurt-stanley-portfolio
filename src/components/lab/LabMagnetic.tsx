@@ -104,12 +104,15 @@ export function LabMagnetic({
     };
   }, []);
 
+  const hasDisplayClass = /\b(hidden|block|flex|inline-flex|grid|inline-grid)\b/.test(className);
+  const outerClass = `${hasDisplayClass ? '' : 'inline-flex '}will-change-transform ${className}`.trim();
+
   return (
     <div
       ref={outerRef}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
-      className={`inline-flex will-change-transform ${className}`}
+      className={outerClass}
     >
       <div ref={innerRef} className="inline-flex w-full items-center justify-center will-change-transform">
         {children}

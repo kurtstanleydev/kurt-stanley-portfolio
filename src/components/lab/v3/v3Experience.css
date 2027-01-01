@@ -123,11 +123,23 @@
 
 /* Monumental Lusion Hero Type */
 .v3-hero-display {
-  font-size: clamp(3.5rem, 12.6vw, 11.8rem);
+  font-size: clamp(3.15rem, 13.2vw, 11.8rem);
   line-height: 0.86;
   font-weight: 700;
   letter-spacing: -0.06em;
   text-transform: uppercase;
+}
+
+.v3-hero-aura {
+  text-shadow:
+    0 2px 26px rgba(236, 234, 228, 0.88),
+    0 0 8px rgba(236, 234, 228, 0.55);
+}
+
+@media (min-width: 1024px) {
+  .v3-hero-aura {
+    text-shadow: none;
+  }
 }
 
 /* Tactile Pill Buttons Adapting Automatically to Light / Dark / Cobalt */

@@ -30,12 +30,61 @@ export function LabCaseStudy({
   const [activeSlide, setActiveSlide] = useState(0);
   const [mediaMode, setMediaMode] = useState<'gallery' | 'video'>('gallery');
   const sheetRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef({ active: false, pointerId: -1, startY: 0, startAt: 0, lastY: 0 });
 
   useEffect(() => {
     setActiveSlide(0);
     setMediaMode('gallery');
-    sheetRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    if (sheetRef.current) {
+      sheetRef.current.style.transition = '';
+      sheetRef.current.style.transform = '';
+      sheetRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }, [project?.id]);
+
+  // Native mobile swipe-down-to-dismiss on the top grab-handle header (velocity + distance)
+  const handleGrabDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement | null)?.closest('button, a')) return;
+    if (window.innerWidth >= 640) return;
+    const sheet = sheetRef.current;
+    if (!sheet || sheet.scrollTop > 4) return;
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startAt: performance.now(),
+      lastY: 0,
+    };
+    sheet.style.transition = 'none';
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+  };
+
+  const handleGrabMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d.active || d.pointerId !== e.pointerId || !sheetRef.current) return;
+    const rawDy = e.clientY - d.startY;
+    const damped = rawDy < 0 ? rawDy * 0.16 : rawDy;
+    d.lastY = damped;
+    sheetRef.current.style.transform = `translate3d(0, ${damped.toFixed(1)}px, 0)`;
+  };
+
+  const handleGrabEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d.active || d.pointerId !== e.pointerId || !sheetRef.current) return;
+    d.active = false;
+    const elapsed = Math.max(1, performance.now() - d.startAt);
+    const velocity = d.lastY / elapsed;
+    if (d.lastY > 92 || velocity > 0.16) {
+      sheetRef.current.style.transition = 'transform 220ms cubic-bezier(0.23, 1, 0.32, 1)';
+      sheetRef.current.style.transform = 'translate3d(0, 100%, 0)';
+      window.setTimeout(onClose, 180);
+    } else {
+      sheetRef.current.style.transition = 'transform 260ms cubic-bezier(0.23, 1, 0.32, 1)';
+      sheetRef.current.style.transform = 'translate3d(0, 0, 0)';
+    }
+  };
 
   useEffect(() => {
     if (!project) return;
@@ -91,8 +140,14 @@ export function LabCaseStudy({
         onClick={(e) => e.stopPropagation()}
         className="lab-case-sheet relative flex max-h-[92svh] w-full max-w-[1160px] flex-col overflow-y-auto rounded-t-2xl border border-white/[0.12] bg-[#0B0B0E] text-[#F4F2ED] sm:max-h-[94svh] sm:rounded-xl"
       >
-        {/* Top Sticky Case Bar */}
-        <div className="sticky top-0 z-20 border-b border-white/[0.1] bg-[#0B0B0E]/94 px-4 pt-2.5 pb-3.5 backdrop-blur-md sm:px-8 sm:py-4">
+        {/* Top Sticky Case Bar (supports mobile swipe-down-to-dismiss) */}
+        <div
+          onPointerDown={handleGrabDown}
+          onPointerMove={handleGrabMove}
+          onPointerUp={handleGrabEnd}
+          onPointerCancel={handleGrabEnd}
+          className="sticky top-0 z-20 touch-none border-b border-white/[0.1] bg-[#0B0B0E]/94 px-4 pt-2.5 pb-3.5 backdrop-blur-md sm:touch-auto sm:px-8 sm:py-4"
+        >
           <div className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#8E8B84] sm:gap-3 sm:text-[11px] sm:tracking-[0.18em]">
@@ -150,9 +205,9 @@ export function LabCaseStudy({
                 <p className="mt-2 text-sm text-[#9E9B94] sm:text-lg">{subtitle}</p>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap lg:col-span-4 lg:justify-end">
+            <div className="flex items-center gap-2.5 sm:flex-wrap lg:col-span-4 lg:justify-end">
               {liveHref && (
-                <LabMagnetic strength={0.2} className="w-full sm:w-auto">
+                <LabMagnetic strength={0.2} className="flex-1 sm:flex-initial">
                   <a
                     href={liveHref}
                     target="_blank"
@@ -167,7 +222,7 @@ export function LabCaseStudy({
                 </LabMagnetic>
               )}
               {repoHref && (
-                <LabMagnetic strength={0.2} className="w-full sm:w-auto">
+                <LabMagnetic strength={0.2} className="flex-1 sm:flex-initial">
                   <a
                     href={repoHref}
                     target="_blank"
@@ -188,7 +243,7 @@ export function LabCaseStudy({
           {(currentSlide || project.walkthroughUrl) && (
             <div className="mt-6 sm:mt-8">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="lab-no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+                <div className="lab-no-scrollbar lab-scroll-fade-r flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pr-7 pb-0.5 sm:pr-0">
                   {slides.map((s, idx) => (
                     <button
                       key={s.label}

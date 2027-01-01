@@ -80,18 +80,18 @@ export function V3WorkGallery({
     <section
       id="v3-work"
       data-v3-chapter="work"
-      className="relative px-5 py-24 sm:px-10 sm:py-32 lg:px-14 lg:py-36"
+      className="relative px-4 py-20 sm:px-10 sm:py-28 lg:px-14 lg:py-36"
     >
       <div className="mx-auto max-w-[1440px]">
-        {/* Architectural Header + Interactive Category Filter Pills */}
-        <div className="relative mb-14 flex flex-col justify-between gap-7 pb-8 sm:mb-20 lg:flex-row lg:items-end">
+        {/* Architectural Header + Single-Row Underline Category Tabs */}
+        <div className="relative mb-12 flex flex-col justify-between gap-6 pb-6 sm:mb-20 sm:gap-7 sm:pb-8 lg:flex-row lg:items-end">
           <div>
-            <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--v3-muted)] sm:text-[11px]">
+            <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--v3-muted)] sm:mb-3 sm:text-[11px]">
               <span className="text-[#1A4BFF]">02</span> — Selected Works
             </p>
-            <h2 className="text-[clamp(2.4rem,6.6vw,5.8rem)] leading-[0.94] font-semibold tracking-[-0.05em] text-[var(--v3-ink)]">
+            <h2 className="text-[clamp(2.25rem,8.4vw,5.8rem)] leading-[0.94] font-semibold tracking-[-0.05em] text-[var(--v3-ink)]">
               Featured Archive
-              <span className="ml-3 align-top font-mono text-xs font-normal text-[var(--v3-muted)] tabular-nums sm:text-sm">
+              <span className="ml-2.5 align-top font-mono text-xs font-normal text-[var(--v3-muted)] tabular-nums sm:ml-3 sm:text-sm">
                 ({String(visibleProjects.length).padStart(2, '0')})
               </span>
             </h2>
@@ -100,7 +100,7 @@ export function V3WorkGallery({
           <div
             role="group"
             aria-label="Filter archive by category"
-            className="lab-no-scrollbar flex items-center gap-6 overflow-x-auto pb-1 sm:gap-7"
+            className="lab-no-scrollbar flex items-center justify-between gap-3 overflow-x-auto pb-0.5 sm:justify-start sm:gap-7"
           >
             {categories.map((cat) => {
               const active = activeCategory === cat.label;
@@ -114,7 +114,7 @@ export function V3WorkGallery({
                     if (!active) onTickSound();
                     setActiveCategory(cat.label);
                   }}
-                  className={`group relative inline-flex shrink-0 items-baseline gap-1 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] whitespace-nowrap transition-[color,transform] duration-150 active:scale-[0.96] ${
+                  className={`group relative inline-flex min-h-[38px] shrink-0 items-baseline gap-0.5 py-2 font-mono text-[10px] uppercase tracking-[0.1em] whitespace-nowrap transition-[color,transform] duration-150 active:scale-[0.96] sm:gap-1 sm:py-1.5 sm:text-[11px] sm:tracking-[0.16em] ${
                     active
                       ? 'font-semibold text-[var(--v3-ink)]'
                       : 'text-[var(--v3-muted)] hover:text-[var(--v3-ink)]'
@@ -122,7 +122,7 @@ export function V3WorkGallery({
                 >
                   <span>{shortLabel}</span>
                   <sup
-                    className={`font-mono text-[9px] tabular-nums transition-colors ${
+                    className={`font-mono text-[8.5px] tabular-nums transition-colors sm:text-[9px] ${
                       active ? 'text-[#1A4BFF]' : 'opacity-60'
                     }`}
                   >
@@ -148,7 +148,7 @@ export function V3WorkGallery({
         {/* Asymmetric Lusion Showcase Grid with Opposing Velocity Parallax & WebGL Plates */}
         <div
           ref={gridRef}
-          className="grid grid-cols-1 gap-y-16 sm:gap-y-20 md:grid-cols-12 md:gap-x-10 lg:gap-x-14 lg:gap-y-24"
+          className="grid grid-cols-1 gap-y-14 sm:gap-y-20 md:grid-cols-12 md:gap-x-10 lg:gap-x-14 lg:gap-y-24"
         >
           {visibleProjects.map((project, idx) => {
             const [shortTitle, subtitle] = project.title.split('—').map((s) => s.trim());
@@ -192,7 +192,9 @@ export function V3WorkGallery({
                     <span>{project.category}</span>
                   </span>
                   <span className="truncate text-right tabular-nums">
-                    {project.timeline} · {project.year}
+                    {project.timeline === project.year
+                      ? project.year
+                      : `${project.timeline} · ${project.year}`}
                   </span>
                 </div>
 
@@ -234,10 +236,12 @@ export function V3WorkGallery({
                       </p>
                     )}
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {project.stack.slice(0, isLead ? 5 : 3).map((tech) => (
+                      {project.stack.slice(0, isLead ? 5 : 3).map((tech, tIdx) => (
                         <span
                           key={tech}
-                          className="rounded-sm border border-[var(--v3-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--v3-muted)] transition-colors duration-200 group-hover:border-[#1A4BFF]/35 group-hover:text-[var(--v3-ink)]"
+                          className={`rounded-sm border border-[var(--v3-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--v3-muted)] transition-colors duration-200 group-hover:border-[#1A4BFF]/35 group-hover:text-[var(--v3-ink)] ${
+                            tIdx >= 3 ? 'hidden sm:inline-block' : ''
+                          }`}
                         >
                           {tech}
                         </span>

@@ -9,6 +9,7 @@ interface PhysicsBody {
   vel: THREE.Vector3;
   rotVel: THREE.Vector3;
   target: THREE.Vector3;
+  baseScale: number;
   radius: number;
   seed: number;
   ringAngle: number;
@@ -192,6 +193,7 @@ export function createV3PhysicsCluster(
       vel: new THREE.Vector3(),
       rotVel: new THREE.Vector3(Math.sin(i * 2.1) * 0.35, Math.cos(i * 1.7) * 0.42, Math.sin(i * 0.9) * 0.25),
       target: new THREE.Vector3(),
+      baseScale: scale,
       radius,
       seed: i * 1.37 + 0.4,
       ringAngle: (i / count) * Math.PI * 2,
@@ -268,8 +270,11 @@ export function createV3PhysicsCluster(
     const springK = isZeroG ? 0.32 : isVortex ? 7.2 : 5.4;
     const damp = Math.exp(-(isZeroG ? 0.65 : 3.5) * clampedDt);
     const scrollKickY = THREE.MathUtils.clamp(scrollVel * 0.5, -2.0, 2.0);
-    const boundX = isMobile ? 2.1 : 4.2;
-    const boundY = isMobile ? 2.9 : 2.35;
+    const boundX = isMobile ? 1.85 : 4.2;
+    const boundYMin = isMobile ? -0.35 : -2.35;
+    const boundYMax = isMobile ? 2.15 : 2.35;
+    const workHide = smoothstep(0.32, 0.78, wWork);
+    const scaleMul = Math.max(0, (1 - workHide) * (isMobile ? (1 - wFoot * 0.2) : 1));
 
     let maxBump = 0;
 
@@ -280,16 +285,16 @@ export function createV3PhysicsCluster(
       // Act I (Hero): Magnetic cluster, Zero-G free drift, or Pointer Vortex
       if (isVortex) {
         const vx = pointerActive ? THREE.MathUtils.clamp(cursorWorld.x, -2.6, 2.6) : 0;
-        const vy = pointerActive ? THREE.MathUtils.clamp(cursorWorld.y, -1.4, 1.4) : 0;
-        const vR = (isMobile ? 1.1 : 1.72) + (i % 3) * 0.28;
+        const vy = pointerActive ? THREE.MathUtils.clamp(cursorWorld.y, -1.4, 1.4) : (isMobile ? 0.65 : 0);
+        const vR = (isMobile ? 1.02 : 1.72) + (i % 3) * 0.24;
         const vA = b.ringAngle + elapsed * (1.35 + (i % 2) * 0.45);
-        heroPos.set(vx + Math.cos(vA) * vR, vy + Math.sin(vA) * (vR * 0.72), Math.sin(vA * 2) * 0.75 - 0.6);
+        heroPos.set(vx + Math.cos(vA) * vR, vy + Math.sin(vA) * (vR * 0.68), Math.sin(vA * 2) * 0.65 - 0.7);
       } else {
-        const heroR = isMobile ? 1.05 : 1.56;
+        const heroR = isMobile ? 0.94 : 1.56;
         heroPos.set(
           Math.cos(orbitT * 0.7 + b.seed) * heroR * (0.58 + 0.42 * Math.sin(b.seed)),
-          (isMobile ? 0.28 : 0.02) + Math.sin(orbitT * 0.55 + b.seed * 1.4) * heroR * 0.54,
-          Math.sin(orbitT * 0.6 + b.seed) * 0.7 - 0.65
+          (isMobile ? 0.74 : 0.02) + Math.sin(orbitT * 0.55 + b.seed * 1.4) * heroR * 0.52,
+          Math.sin(orbitT * 0.6 + b.seed) * 0.65 - (isMobile ? 0.85 : 0.65)
         );
       }
 
@@ -298,30 +303,30 @@ export function createV3PhysicsCluster(
       const colSlot = ((i / bodies.length) * 2 - 1);
       const pillarFlow = ((((colSlot + elapsed * 0.16 * b.sideSign) % 2) + 2) % 2) - 1;
       pillarPos.set(
-        b.sideSign * (isMobile ? 2.15 : 4.25) + Math.sin(elapsed * 0.7 + b.seed) * 0.35,
-        pillarFlow * (isMobile ? 2.75 : 2.95),
-        Math.cos(pillarFlow * Math.PI + b.seed) * 0.9 - 1.35
+        b.sideSign * (isMobile ? 2.55 : 4.25) + Math.sin(elapsed * 0.7 + b.seed) * 0.28,
+        pillarFlow * (isMobile ? 2.85 : 2.95),
+        Math.cos(pillarFlow * Math.PI + b.seed) * 0.8 - (isMobile ? 2.0 : 1.35)
       );
 
-      // Beat 02 (0.34..0.67): Deep 3D Z-Axis Perspective Tunnel Flight rushing smoothly forward
+      // Beat 02 (0.34..0.67): Deep 3D Z-Axis Perspective Tunnel Flight with clear optical center corridor
       const tunnelCycle = ((i / bodies.length) + elapsed * 0.22 + manifestoProgress * 1.4) % 1;
-      const tunnelZ = -6.2 + tunnelCycle * 9.6;
+      const tunnelZ = (isMobile ? -6.8 : -6.2) + tunnelCycle * (isMobile ? 7.0 : 9.6);
       const tunnelAngle = b.ringAngle + tunnelCycle * Math.PI * 1.65;
-      const tunnelR = (isMobile ? 1.85 : 3.25) * (0.78 + tunnelCycle * 0.42);
+      const tunnelR = (isMobile ? 2.75 : 3.25) * (0.86 + tunnelCycle * 0.34);
       tunnelPos.set(
         Math.cos(tunnelAngle) * tunnelR,
-        Math.sin(tunnelAngle) * (tunnelR * 0.64),
+        Math.sin(tunnelAngle) * (tunnelR * (isMobile ? 0.82 : 0.64)),
         tunnelZ
       );
 
       // Beat 03 (0.67..1.00): Synchronized Dual Horizon Sine-Wave Ribbons (top & bottom sweep)
       const laneIdx = Math.floor(i / 2) / Math.max(1, Math.floor(bodies.length / 2) - 1);
-      const waveX = (laneIdx * 2 - 1) * (isMobile ? 2.4 : 4.85);
+      const waveX = (laneIdx * 2 - 1) * (isMobile ? 2.65 : 4.85);
       const wavePhase = laneIdx * Math.PI * 2.2 - elapsed * 1.65 * b.ringLayer;
       wavePos.set(
         waveX,
-        b.ringLayer * (isMobile ? 1.95 : 1.85) + Math.sin(wavePhase) * 0.48,
-        Math.cos(wavePhase) * 0.85 - 1.45
+        b.ringLayer * (isMobile ? 2.45 : 1.85) + Math.sin(wavePhase) * 0.42,
+        Math.cos(wavePhase) * 0.8 - (isMobile ? 1.95 : 1.45)
       );
 
       const mToTunnel = smoothstep(0.24, 0.40, manifestoProgress);
@@ -335,21 +340,21 @@ export function createV3PhysicsCluster(
         pillarPos.z * mW1 + tunnelPos.z * mW2 + wavePos.z * mW3
       );
 
-      // Act III (Alabaster WebGL Gallery): Recede cleanly beyond margins so project canvases dominate
-      const edgeX = isMobile ? b.sideSign * 4.5 : b.sideSign * 7.6;
+      // Act III (Alabaster WebGL Gallery): Recede cleanly & scale to 0 so project plates stay 100% unobstructed
+      const edgeX = isMobile ? b.sideSign * 5.2 : b.sideSign * 8.2;
       workPos.set(
-        edgeX + Math.sin(elapsed * 0.4 + b.seed) * 0.28,
-        Math.cos(orbitT * 0.5 + b.seed) * 2.5,
-        -4.4
+        edgeX + Math.sin(elapsed * 0.4 + b.seed) * 0.25,
+        Math.cos(orbitT * 0.5 + b.seed) * 2.2,
+        -4.6
       );
 
-      // Act IV (Electric Cobalt Footer): Balanced upper-right sculptural pocket leaving lower links 100% clear
+      // Act IV (Electric Cobalt Footer): Balanced sculptural pocket framed cleanly in open cobalt space
       const fAngle = b.ringAngle + elapsed * 0.42;
-      const fR = isMobile ? 1.15 : 1.72;
+      const fR = isMobile ? 1.16 : 1.72;
       footerPos.set(
-        (isMobile ? 0.55 : 2.38) + Math.cos(fAngle) * fR,
-        (isMobile ? 1.25 : 0.82) + Math.sin(fAngle) * (fR * 0.48),
-        Math.sin(fAngle * 2.0 + b.seed) * 0.55 - 1.65
+        (isMobile ? 0.12 : 2.38) + Math.cos(fAngle) * fR,
+        (isMobile ? 0.24 : 0.82) + Math.sin(fAngle) * (fR * (isMobile ? 0.4 : 0.52)),
+        Math.sin(fAngle * 2.0 + b.seed) * 0.48 - (isMobile ? 2.15 : 1.65)
       );
 
       b.target.set(
@@ -366,8 +371,8 @@ export function createV3PhysicsCluster(
       if (isZeroG) {
         if (b.pos.x > boundX) { b.pos.x = boundX; b.vel.x = -Math.abs(b.vel.x) * 0.82; }
         else if (b.pos.x < -boundX) { b.pos.x = -boundX; b.vel.x = Math.abs(b.vel.x) * 0.82; }
-        if (b.pos.y > boundY) { b.pos.y = boundY; b.vel.y = -Math.abs(b.vel.y) * 0.82; }
-        else if (b.pos.y < -boundY) { b.pos.y = -boundY; b.vel.y = Math.abs(b.vel.y) * 0.82; }
+        if (b.pos.y > boundYMax) { b.pos.y = boundYMax; b.vel.y = -Math.abs(b.vel.y) * 0.82; }
+        else if (b.pos.y < boundYMin) { b.pos.y = boundYMin; b.vel.y = Math.abs(b.vel.y) * 0.82; }
         if (b.pos.z > 1.55) { b.pos.z = 1.55; b.vel.z = -Math.abs(b.vel.z) * 0.82; }
         else if (b.pos.z < -2.4) { b.pos.z = -2.4; b.vel.z = Math.abs(b.vel.z) * 0.82; }
       }
@@ -427,6 +432,9 @@ export function createV3PhysicsCluster(
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
       b.mesh.position.copy(b.pos);
+      const liveScale = b.baseScale * scaleMul;
+      b.mesh.visible = scaleMul > 0.03;
+      if (b.mesh.visible) b.mesh.scale.setScalar(liveScale);
       b.mesh.rotation.x += (b.rotVel.x + b.vel.y * 0.25) * clampedDt;
       b.mesh.rotation.y += (b.rotVel.y + b.vel.x * 0.25) * clampedDt;
       b.mesh.rotation.z += b.rotVel.z * clampedDt;

@@ -156,7 +156,20 @@ export function V3Manifesto({
       data-v3-chapter="philosophy"
       className="relative h-[245svh]"
     >
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden px-5 pt-24 pb-24 sm:px-10 sm:pt-28 sm:pb-12 lg:px-14">
+      <div
+        className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden px-5 pt-20 sm:px-10 sm:pt-28 sm:pb-12 lg:px-14"
+        style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
+      >
+        {/* Whisper-subtle optical obsidian reading cushion preserving AAA contrast over orbiting 3D rings */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            background:
+              'radial-gradient(ellipse 76% 42% at 50% 50%, rgba(5, 5, 8, 0.72) 0%, rgba(5, 5, 8, 0.24) 58%, transparent 100%)',
+          }}
+        />
+
         <div
           ref={watermarkRef}
           aria-hidden="true"
@@ -181,21 +194,21 @@ export function V3Manifesto({
               ref={(el) => {
                 slideRefs.current[idx] = el;
               }}
-              className="absolute inset-0 flex flex-col items-center justify-center text-center will-change-transform"
+              className="absolute inset-0 flex flex-col items-center justify-center px-1 text-center will-change-transform"
               style={{ opacity: idx === 0 ? 1 : 0 }}
             >
-              <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.24em] text-[#FF4D1C] sm:text-[11px]">
+              <p className="mb-3.5 font-mono text-[10px] uppercase tracking-[0.24em] text-[#FF4D1C] sm:mb-4 sm:text-[11px]">
                 {item.index} / {item.kicker}
               </p>
               <h2
                 ref={(el) => {
                   headlineRefs.current[idx] = el;
                 }}
-                className="max-w-[14ch] text-[clamp(2.25rem,6.8vw,6.1rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-[var(--v3-ink)]"
+                className="max-w-[13ch] text-[clamp(2.2rem,8.4vw,6.1rem)] leading-[0.95] font-semibold tracking-[-0.05em] text-[var(--v3-ink)] sm:max-w-[14ch]"
               >
                 {item.headline}
               </h2>
-              <p className="mt-6 max-w-[44ch] text-sm leading-relaxed text-[var(--v3-muted)] sm:text-base">
+              <p className="mt-5 max-w-[38ch] text-sm leading-relaxed text-[#C8C4BC] sm:mt-6 sm:max-w-[44ch] sm:text-base sm:text-[var(--v3-muted)]">
                 {item.sub}
               </p>
             </div>
@@ -204,7 +217,7 @@ export function V3Manifesto({
 
         {/* Bottom Scrub Bar + Clickable Beat Selector */}
         <div className="mx-auto w-full max-w-[1440px]">
-          <div className="mb-3 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.18em]">
+          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.14em] sm:mb-2 sm:gap-4 sm:text-[10px] sm:tracking-[0.18em]">
             {BEATS.map((beat, idx) => (
               <button
                 key={beat.index}
@@ -213,7 +226,7 @@ export function V3Manifesto({
                   onTickSound?.();
                   onJumpBeat?.(idx === 0 ? 0.08 : idx === 1 ? 0.5 : 0.92);
                 }}
-                className="inline-flex items-center gap-2 text-[var(--v3-ink)] transition-opacity duration-150 hover:opacity-100 active:scale-[0.96]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap text-[var(--v3-ink)] transition-opacity duration-150 hover:opacity-100 active:scale-[0.96] sm:gap-2"
               >
                 <span
                   ref={(el) => {

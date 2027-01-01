@@ -62,16 +62,19 @@ export function LabClosingStage({
 
   return (
     <footer id="lab-contact" data-lab-chapter="contact" className="relative">
-      {/* MOBILE-NATIVE MONUMENT CLOSING STAGE */}
-      <div className="flex min-h-[88svh] flex-col justify-between px-5 pt-16 pb-24 md:hidden">
+      {/* MOBILE & PORTRAIT TABLET MONUMENT CLOSING STAGE */}
+      <div
+        className="mx-auto flex min-h-[90svh] max-w-[680px] flex-col justify-between px-5 pt-16 sm:px-10 sm:pt-20 lg:hidden"
+        style={{ paddingBottom: 'calc(92px + env(safe-area-inset-bottom, 0px))' }}
+      >
         <div>
-          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882]">
+          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882] sm:text-[11px]">
             <span className="text-[#FF4D1C]">03</span> — Contact
           </p>
 
           <h2
             data-lab-reveal
-            className="lab-text-mask max-w-[12ch] text-[clamp(2.55rem,11.5vw,3.8rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
+            className="lab-text-mask max-w-[12ch] text-[clamp(2.55rem,11vw,4.7rem)] leading-[0.95] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
           >
             <span className="lab-scroll-reveal block">
               Let&apos;s build something built to last
@@ -79,13 +82,13 @@ export function LabClosingStage({
             </span>
           </h2>
 
-          <p className="mt-4 max-w-[36ch] text-sm leading-relaxed text-[#B5B1A9]">
+          <p className="mt-4 max-w-[38ch] text-sm leading-relaxed text-[#D0CCC4] sm:text-base">
             {contact.subtext}
           </p>
         </div>
 
         {/* Centered Signature Vermilion Orb Flanked by Hairlines */}
-        <div className="my-10 flex items-center gap-4">
+        <div className="my-10 flex items-center gap-4 sm:my-12">
           <span className="h-px flex-1 bg-white/[0.14]" aria-hidden="true" />
           <button
             type="button"
@@ -196,7 +199,7 @@ export function LabClosingStage({
       </div>
 
       {/* DESKTOP CLOSING STAGE — framed strictly within one viewport at 100% scroll */}
-      <div className="hidden min-h-[min(100svh,900px)] flex-col justify-between px-10 pt-[84px] pb-5 md:flex lg:px-14 lg:pb-7">
+      <div className="hidden min-h-[min(100svh,900px)] flex-col justify-between px-10 pt-[84px] pb-5 lg:flex lg:px-14 lg:pb-7">
         <div className="mx-auto w-full max-w-[1440px]">
           <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
             <span className="text-[#FF4D1C]">05</span> — Contact

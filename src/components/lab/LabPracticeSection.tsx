@@ -38,22 +38,22 @@ export function LabPracticeSection({
     <section
       id="lab-practice"
       data-lab-chapter="practice"
-      className="relative px-5 py-16 sm:px-10 sm:py-28 lg:px-14 lg:py-32"
+      className="relative px-5 pt-8 pb-28 sm:px-10 sm:pt-20 sm:pb-32 lg:px-14 lg:py-32"
     >
       <div className="mx-auto max-w-[1440px]">
-        {/* MOBILE-NATIVE SEGMENTED STAGE (zero 6-screen vertical fatigue) */}
-        <div className="relative pt-10 md:hidden">
+        {/* MOBILE & PORTRAIT TABLET SEGMENTED STAGE (zero 6-screen vertical fatigue) */}
+        <div className="relative mx-auto max-w-[680px] pt-7 sm:pt-10 lg:hidden">
           <span
             data-lab-hairline
             aria-hidden="true"
             className="lab-hairline-draw absolute top-0 right-0 left-0 h-px bg-white/[0.12]"
           />
 
-          <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882]">
+          <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882] sm:text-[11px]">
             <span className="text-[#FF4D1C]">02</span> — Practice
           </p>
           <h2 data-lab-reveal className="lab-text-mask">
-            <span className="lab-scroll-reveal block text-[clamp(1.9rem,8vw,2.55rem)] leading-[1.06] font-semibold tracking-[-0.04em] text-[#F4F2ED]">
+            <span className="lab-scroll-reveal block text-[clamp(1.9rem,7.8vw,3.1rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-[#F4F2ED]">
               Systems rigor beneath tactile interfaces.
             </span>
           </h2>
@@ -62,7 +62,7 @@ export function LabPracticeSection({
           <div
             role="tablist"
             aria-label="Practice dimensions"
-            className="mt-6 grid grid-cols-3 gap-1 rounded-full border border-white/[0.12] bg-[#0B0B0E]/75 p-1 backdrop-blur-md"
+            className="mt-6 grid grid-cols-3 gap-1 rounded-full border border-white/[0.12] bg-[#0B0B0E]/82 p-1 backdrop-blur-md"
           >
             {MOBILE_TABS.map((tab) => {
               const active = mobileTab === tab.id;
@@ -76,7 +76,7 @@ export function LabPracticeSection({
                     if (mobileTab !== tab.id) onTickSound?.();
                     setMobileTab(tab.id);
                   }}
-                  className={`min-h-[36px] rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
+                  className={`min-h-[38px] rounded-full px-1.5 font-mono text-[9.5px] uppercase tracking-[0.09em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] sm:text-[11px] sm:tracking-[0.14em] ${
                     active
                       ? 'bg-[#F4F2ED] font-semibold text-[#070709]'
                       : 'text-[#9E9B94]'
@@ -89,7 +89,7 @@ export function LabPracticeSection({
           </div>
 
           {/* Active Tab Surface */}
-          <div className="mt-5 rounded-2xl border border-white/[0.1] bg-[#0B0B0E]/78 p-4 backdrop-blur-md">
+          <div className="mt-5 rounded-2xl border border-white/[0.11] bg-[#0B0B0E]/84 p-4 backdrop-blur-md sm:p-6">
             {mobileTab === 'capabilities' && (
               <div className="divide-y divide-white/[0.09]">
                 {services.map((service) => {
@@ -105,7 +105,7 @@ export function LabPracticeSection({
                             prev === service.index ? '' : service.index
                           );
                         }}
-                        className="flex w-full items-center justify-between gap-3 py-4 text-left"
+                        className="flex w-full items-center justify-between gap-3 py-3.5 text-left sm:py-4"
                       >
                         <div className="flex items-baseline gap-3">
                           <span className="font-mono text-[11px] text-[#FF4D1C] tabular-nums">
@@ -228,7 +228,7 @@ export function LabPracticeSection({
         </div>
 
         {/* DESKTOP ASYMMETRIC 12-COLUMN SPREADS (100% preserved) */}
-        <div className="hidden md:block">
+        <div className="hidden lg:block">
           <div className="relative grid grid-cols-12 gap-12 pt-14 lg:gap-16">
             <span
               data-lab-hairline

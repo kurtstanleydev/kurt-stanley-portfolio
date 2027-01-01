@@ -9,6 +9,7 @@ export interface V3TopBarProps {
   activeChapter: V3Chapter;
   soundEnabled: boolean;
   progressBarRef: RefObject<HTMLSpanElement | null>;
+  mobileProgressBarRef: RefObject<HTMLSpanElement | null>;
   onScrollTop: () => void;
   onJumpSection: (id: string) => void;
   onToggleSound: () => void;
@@ -36,6 +37,7 @@ export function V3TopBar({
   activeChapter,
   soundEnabled,
   progressBarRef,
+  mobileProgressBarRef,
   onScrollTop,
   onJumpSection,
   onToggleSound,
@@ -68,20 +70,32 @@ export function V3TopBar({
 
   return (
     <>
+      {/* Whisper-Thin Top-Edge Horizontal Scroll Progress Hairline (Mobile) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] overflow-hidden bg-[var(--v3-border)] md:hidden"
+      >
+        <span
+          ref={mobileProgressBarRef}
+          className="block h-full w-full origin-left bg-[#FF4D1C] will-change-transform"
+          style={{ transform: 'scaleX(0)' }}
+        />
+      </div>
+
       {/* Transparent Floating Corner Header — Zero Full-Width Bar Background */}
       <header
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 px-5 pt-4 sm:px-10 sm:pt-6 lg:px-14"
-        style={{ paddingTop: 'calc(16px + env(safe-area-inset-top, 0px))' }}
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-3.5 sm:px-10 sm:pt-6 lg:px-14"
+        style={{ paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))' }}
       >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
           {/* Left Floating Wordmark */}
-          <LabMagnetic strength={0.18} innerStrength={0.08} className="pointer-events-auto">
+          <LabMagnetic strength={0.18} innerStrength={0.08} className="pointer-events-auto shrink-0">
             <button
               type="button"
               onClick={() => handleNavJump('v3-hero')}
-              className="group inline-flex min-h-[40px] items-baseline gap-1.5 text-left transition-transform duration-150 active:scale-[0.97]"
+              className="group inline-flex min-h-[40px] items-baseline gap-1.5 text-left whitespace-nowrap transition-transform duration-150 active:scale-[0.97]"
             >
-              <span className="text-[15px] font-bold tracking-[-0.04em] text-[var(--v3-ink)] uppercase sm:text-base">
+              <span className="text-[14px] font-bold tracking-[-0.04em] text-[var(--v3-ink)] uppercase sm:text-base">
                 {name}
               </span>
               <span className="font-mono text-[10px] font-semibold tracking-[0.06em] text-[#FF4D1C]">
@@ -91,7 +105,7 @@ export function V3TopBar({
           </LabMagnetic>
 
           {/* Right Lusion Floating Pill Cluster: Audio Equalizer · Let's Talk · Menu */}
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-2">
             <LabMagnetic strength={0.2}>
               <button
                 type="button"
@@ -113,9 +127,9 @@ export function V3TopBar({
               <button
                 type="button"
                 onClick={() => handleNavJump('v3-footer')}
-                className="group inline-flex h-10 items-center gap-2 rounded-full bg-[var(--v3-ink)] px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--v3-bg)] transition-[background-color,color,transform] duration-200 hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-[0.95]"
+                className="group inline-flex h-10 items-center gap-2 rounded-full bg-[var(--v3-ink)] px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap text-[var(--v3-bg)] transition-[background-color,color,transform] duration-200 hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-[0.95]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C] transition-colors group-hover:bg-[#070709]" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4D1C] transition-colors group-hover:bg-[#070709]" aria-hidden="true" />
                 <span>Let&apos;s Talk</span>
               </button>
             </LabMagnetic>
@@ -129,7 +143,7 @@ export function V3TopBar({
                   onTickSound();
                   setMenuOpen((prev) => !prev);
                 }}
-                className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] backdrop-blur-xl transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.95] ${
+                className={`inline-flex h-10 items-center gap-2 rounded-full border px-3.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap backdrop-blur-xl transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.95] sm:px-4 ${
                   menuOpen
                     ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
                     : 'border-[var(--v3-border)] bg-[var(--v3-chrome)] text-[var(--v3-ink)] hover:border-[var(--v3-ink)]'
@@ -172,7 +186,8 @@ export function V3TopBar({
             id="v3-floating-menu"
             aria-label="Edition 03 Navigation"
             onClick={(e) => e.stopPropagation()}
-            className="v3-menu-panel fixed top-[72px] right-5 w-[min(90vw,340px)] overflow-hidden rounded-2xl border border-white/14 bg-[#0A0A0E]/94 p-5 text-[#F4F2ED] shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:top-[84px] sm:right-10 lg:right-14"
+            style={{ top: 'calc(66px + env(safe-area-inset-top, 0px))' }}
+            className="v3-menu-panel fixed inset-x-4 overflow-hidden rounded-2xl border border-white/14 bg-[#0A0A0E]/95 p-5 text-[#F4F2ED] shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:inset-x-auto sm:top-[84px] sm:right-10 sm:w-[340px] lg:right-14"
           >
             <div className="divide-y divide-white/10">
               {CHAPTER_LINKS.map((item) => {
@@ -183,7 +198,7 @@ export function V3TopBar({
                     type="button"
                     aria-current={isActive ? 'location' : undefined}
                     onClick={() => handleNavJump(item.id)}
-                    className="group flex w-full items-center justify-between py-3.5 text-left transition-colors active:scale-[0.985]"
+                    className="group flex min-h-[52px] w-full items-center justify-between py-3 text-left transition-colors active:scale-[0.985]"
                   >
                     <span className="flex items-baseline gap-3">
                       <span

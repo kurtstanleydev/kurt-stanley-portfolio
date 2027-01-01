@@ -144,7 +144,7 @@ export function LabExhibition({
           <span>{idxDisplay}</span>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.24em] text-[#B8B4AC] sm:text-[11px]">
+        <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.15em] text-[#B8B4AC] sm:gap-2 sm:text-[11px] sm:tracking-[0.24em]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
           <span>{data.profile.initials} // Exhibition</span>
         </div>
@@ -195,10 +195,10 @@ export function LabExhibition({
         </div>
       </header>
 
-      {/* Mobile Left-Thumb Walk Pad (drag anywhere else to look 360°) */}
+      {/* Mobile & Tablet Left-Thumb Walk Pad (drag anywhere else to look 360°) */}
       {!inspectedProject && (
         <div
-          className="pointer-events-auto fixed bottom-24 left-5 z-20 md:hidden"
+          className="pointer-events-auto fixed bottom-24 left-5 z-20 lg:hidden"
           style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           <div

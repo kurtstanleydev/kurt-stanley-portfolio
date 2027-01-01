@@ -84,12 +84,12 @@ export function LabMobileWorkDeck({
   const activeMood = activeProject ? (projectMoods[activeProject.id] ?? '#FF4D1C') : '#FF4D1C';
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       {/* Horizontal Snap Showcase Deck */}
       <div
         ref={scrollerRef}
         onScroll={handleScroll}
-        className="lab-no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-3"
+        className="lab-no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-4 sm:-mx-10 sm:gap-5 sm:px-10"
       >
         {projects.map((project, idx) => {
           const [shortTitle, subtitle] = project.title.split('—').map((s) => s.trim());
@@ -102,8 +102,10 @@ export function LabMobileWorkDeck({
               type="button"
               data-deck-card
               onClick={() => onInspectProject(project)}
-              className={`group flex w-[84vw] max-w-[348px] shrink-0 snap-center flex-col overflow-hidden rounded-2xl border bg-[#0B0B0E]/82 text-left backdrop-blur-md transition-[border-color,transform] duration-300 active:scale-[0.985] ${
-                isCurrent ? 'border-white/[0.18]' : 'border-white/[0.08] opacity-80'
+              className={`group flex w-[84vw] max-w-[348px] shrink-0 snap-center flex-col overflow-hidden rounded-2xl border bg-[#0B0B0E]/86 text-left backdrop-blur-md transition-[border-color,transform,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.985] sm:w-[70vw] sm:max-w-[460px] md:w-[60vw] md:max-w-[500px] ${
+                isCurrent
+                  ? 'scale-100 border-white/[0.2] shadow-[0_20px_48px_rgba(0,0,0,0.45)]'
+                  : 'scale-[0.97] border-white/[0.08] opacity-75'
               }`}
             >
               {/* Framed 16:10 Media Plate */}
@@ -116,6 +118,7 @@ export function LabMobileWorkDeck({
                     className="h-full w-full object-cover object-top"
                   />
                 )}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#070709]/60 via-[#070709]/20 to-transparent" />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B0E] via-[#0B0B0E]/15 to-transparent" />
                 <div className="absolute top-3 right-3 left-3 flex items-center justify-between">
                   <span
