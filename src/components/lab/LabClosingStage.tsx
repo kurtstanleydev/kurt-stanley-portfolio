@@ -64,7 +64,7 @@ export function LabClosingStage({
       <div className="flex min-h-[88svh] flex-col justify-between px-5 pt-16 pb-24 md:hidden">
         <div>
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882]">
-            <span className="text-[#FF4D1C]">03</span> — Contact
+            <span className="text-[#FF4D1C]">04</span> — Contact
           </p>
 
           <h2
@@ -165,7 +165,7 @@ export function LabClosingStage({
             </div>
             <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em]">
               <span className="inline-flex items-center gap-1.5 text-[#C8C4BC]">
-                <span className="text-[#FF4D1C]">04</span>
+                <span className="text-[#FF4D1C]">05</span>
                 <span>Pull Up or Tap — 3D Exhibition</span>
               </span>
               <span
@@ -183,7 +183,7 @@ export function LabClosingStage({
       <div className="hidden min-h-[min(100svh,900px)] flex-col justify-between px-10 pt-[84px] pb-5 md:flex lg:px-14 lg:pb-7">
         <div className="mx-auto w-full max-w-[1440px]">
           <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
-            <span className="text-[#FF4D1C]">05</span> — Contact
+            <span className="text-[#FF4D1C]">04</span> — Contact
           </p>
 
           <h2

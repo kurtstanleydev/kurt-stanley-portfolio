@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { LabSceneInteraction } from './LabScene3D';
+import type { LabScrollMetrics } from './useLabInertiaScroll';
 import type { LabSoundEngine } from './labSound';
 
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - e0) / Math.max(0.0001, e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
 export function useLabDomProgress(
+  portalRef: RefObject<HTMLDivElement | null>,
   scrollRef: RefObject<HTMLDivElement | null>,
   soundRef: RefObject<LabSoundEngine | null>
 ) {
@@ -16,7 +23,7 @@ export function useLabDomProgress(
   const overscrollVeilRef = useRef<HTMLDivElement>(null);
 
   const handleProgressDom = useCallback(
-    (progress: number, velocity: number, overscroll: number) => {
+    (progress: number, velocity: number, overscroll: number, metrics: LabScrollMetrics) => {
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
       }
@@ -35,14 +42,49 @@ export function useLabDomProgress(
       if (mobileOverscrollLabelRef.current) mobileOverscrollLabelRef.current.textContent = overText;
 
       if (scrollRef.current) {
+        const sc = scrollRef.current;
+        const vh = Math.max(1, sc.clientHeight);
+        const centerY = sc.scrollTop + vh * 0.5;
+        const mani = sc.querySelector<HTMLElement>('#lab-manifesto');
+        const contact = sc.querySelector<HTMLElement>('#lab-contact');
+
+        let darkness = 0;
+        let maniProg = 0;
+
+        if (mani) {
+          const mTop = mani.offsetTop;
+          const mEnd = mTop + mani.offsetHeight;
+          const fadeSpan = Math.min(380, vh * 0.45);
+          const enter = smoothstep(mTop - fadeSpan * 0.4, mTop + fadeSpan * 0.6, centerY);
+          const leave = 1 - smoothstep(mEnd - fadeSpan * 0.6, mEnd + fadeSpan * 0.4, centerY);
+          darkness = Math.max(darkness, enter * leave);
+
+          const scrollSpan = Math.max(1, mani.offsetHeight - vh);
+          maniProg = Math.max(0, Math.min(1, (sc.scrollTop - mTop) / scrollSpan));
+        }
+
+        if (contact) {
+          const cTop = contact.offsetTop;
+          const fadeSpan = Math.min(400, vh * 0.48);
+          const enterContact = smoothstep(cTop - fadeSpan * 0.45, cTop + fadeSpan * 0.55, centerY);
+          darkness = Math.max(darkness, enterContact);
+        }
+
+        metrics.darkness = darkness;
+        metrics.manifestoProgress = maniProg;
+        const tone = darkness >= 0.48 ? 'dark' : 'light';
+        if (portalRef.current && portalRef.current.dataset.labTone !== tone) {
+          portalRef.current.dataset.labTone = tone;
+        }
+
         if (overscroll > 0.002) {
           const liftPx = (-overscroll * 44).toFixed(1);
           const recede = (1 - overscroll * 0.042).toFixed(4);
-          scrollRef.current.style.transform = `translate3d(0, ${liftPx}px, 0) scale(${recede})`;
-          scrollRef.current.style.opacity = (1 - overscroll * 0.45).toFixed(3);
+          sc.style.transform = `translate3d(0, ${liftPx}px, 0) scale(${recede})`;
+          sc.style.opacity = (1 - overscroll * 0.45).toFixed(3);
         } else {
-          scrollRef.current.style.transform = '';
-          scrollRef.current.style.opacity = '';
+          sc.style.transform = '';
+          sc.style.opacity = '';
         }
       }
 
@@ -58,7 +100,7 @@ export function useLabDomProgress(
 
       soundRef.current?.setScrollMood(progress, velocity, overscroll);
     },
-    [scrollRef, soundRef]
+    [portalRef, scrollRef, soundRef]
   );
 
   const resetDomProgress = useCallback(() => {
@@ -70,7 +112,10 @@ export function useLabDomProgress(
       overscrollVeilRef.current.style.opacity = '0';
       overscrollVeilRef.current.style.transform = 'scaleY(0)';
     }
-  }, [scrollRef]);
+    if (portalRef.current) {
+      portalRef.current.dataset.labTone = 'light';
+    }
+  }, [portalRef, scrollRef]);
 
   return {
     progressBarRef,

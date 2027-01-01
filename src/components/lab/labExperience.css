@@ -3,16 +3,34 @@
 .lab-portal {
   --lab-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --lab-ease-cinema: cubic-bezier(0.76, 0, 0.24, 1);
+  --lab-bg: #eceae4;
+  --lab-ink: #09090c;
+  --lab-muted: #5a5853;
+  --lab-border: rgba(9, 9, 12, 0.14);
+  --lab-chrome-bg: rgba(236, 234, 228, 0.76);
+  --lab-hover: rgba(9, 9, 12, 0.06);
 
   position: fixed;
   inset: 0;
   z-index: 60;
   overflow: hidden;
-  background-color: #040406;
-  color: #f4f2ed;
+  background-color: var(--lab-bg);
+  color: var(--lab-ink);
   transform: translate3d(0, 100%, 0);
-  transition: transform 620ms var(--lab-ease-cinema);
+  transition:
+    transform 620ms var(--lab-ease-cinema),
+    color 360ms ease,
+    background-color 360ms ease;
   will-change: transform;
+}
+
+.lab-portal[data-lab-tone='dark'] {
+  --lab-bg: #07070a;
+  --lab-ink: #f4f2ed;
+  --lab-muted: #9b978e;
+  --lab-border: rgba(244, 242, 237, 0.14);
+  --lab-chrome-bg: rgba(7, 7, 10, 0.78);
+  --lab-hover: rgba(255, 255, 255, 0.07);
 }
 
 .lab-portal--open {
@@ -28,18 +46,15 @@
   background-color: transparent;
 }
 
-.lab-stage--hidden {
-  background: transparent;
-}
-
 .lab-stage {
   position: relative;
   width: 100%;
   height: 100%;
-  background:
-    radial-gradient(circle at 72% 24%, rgba(255, 77, 28, 0.08), transparent 44%),
-    radial-gradient(circle at 18% 78%, rgba(124, 146, 186, 0.07), transparent 48%),
-    #070709;
+  background-color: transparent;
+}
+
+.lab-stage--hidden {
+  background: transparent;
 }
 
 /* Slow cinema pull-back as the vault shutters crack open */
@@ -102,9 +117,10 @@
   left: 0;
   z-index: 40;
   padding-top: env(safe-area-inset-top, 0px);
-  background: rgba(7, 7, 9, 0.78);
+  background: var(--lab-chrome-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  transition: background-color 360ms ease, color 360ms ease;
 }
 
 .lab-mobile-dock {
@@ -147,15 +163,40 @@
   overflow-x: clip;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-/* Monumental Basement-grade editorial display scale (fits cleanly inside col-span-7 with zero glyph clip) */
-.lab-display-type {
-  font-size: clamp(2.75rem, 8.6vw, 8.1rem);
-  line-height: 0.92;
+.lab-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Monumental Lusion Hero Display Scale */
+.lab-lusion-hero-type {
+  font-size: clamp(3.4rem, 12.2vw, 11.4rem);
+  line-height: 0.87;
   font-weight: 700;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.06em;
   text-transform: uppercase;
+}
+
+/* DOM-Synced WebGL Liquid-Shader Plate Slot */
+.lab-webgl-slot {
+  background-color: rgba(9, 9, 12, 0.05);
+  transition: border-color 280ms ease, background-color 280ms ease;
+}
+
+.lab-webgl-slot[data-webgl-ready='true'] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.lab-webgl-fallback {
+  transition: opacity 280ms ease;
+}
+
+.lab-webgl-slot[data-webgl-ready='true'] .lab-webgl-fallback {
+  opacity: 0;
 }
 
 /* Safe vertical-only reveal mask: clips rising baseline without shaving descenders (g, y, p) or trailing dots */
@@ -228,15 +269,15 @@
 }
 
 .lab-pill-btn--primary {
-  background-color: #f4f2ed;
-  color: #070709;
-  border: 1px solid #f4f2ed;
+  background-color: var(--lab-ink);
+  color: var(--lab-bg);
+  border: 1px solid var(--lab-ink);
 }
 
 .lab-pill-btn--ghost {
-  background-color: rgba(244, 242, 237, 0.03);
-  color: #f4f2ed;
-  border: 1px solid rgba(244, 242, 237, 0.16);
+  background-color: transparent;
+  color: var(--lab-ink);
+  border: 1px solid var(--lab-border);
 }
 
 .lab-pill-btn::before {
@@ -550,9 +591,20 @@
     opacity 280ms ease;
 }
 
-/* Case Study Sheet Entrance (never from scale(0)) */
+/* Case Study Sheet Entrance (always darkroom surface regardless of active scroll act) */
 .lab-case-sheet {
+  --lab-bg: #0b0b0e;
+  --lab-ink: #f4f2ed;
+  --lab-muted: #9b978e;
+  --lab-border: rgba(244, 242, 237, 0.14);
   animation: labCaseEnter 340ms var(--lab-ease-out) backwards;
+}
+
+#lab-contact {
+  --lab-bg: #07070a;
+  --lab-ink: #f4f2ed;
+  --lab-muted: #9b978e;
+  --lab-border: rgba(244, 242, 237, 0.14);
 }
 
 @keyframes labCaseEnter {
