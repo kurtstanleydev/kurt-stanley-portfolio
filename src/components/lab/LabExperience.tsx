@@ -65,18 +65,8 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const [inspectedProject, setInspectedProject] = useState<ProjectItem | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
-  const hoverMediaRef = useRef<LabHoverMediaState>({
-    imageUrl: null,
-    moodHex: '#FF4D1C',
-    active: false,
-  });
-  const interactionRef = useRef<LabSceneInteraction>({
-    rippleNonce: 0,
-    rippleNdcX: 0,
-    rippleNdcY: 0,
-    spinImpulseX: 0,
-    spinImpulseY: 0,
-  });
+  const hoverMediaRef = useRef<LabHoverMediaState>({ imageUrl: null, moodHex: '#FF4D1C', active: false });
+  const interactionRef = useRef<LabSceneInteraction>({ rippleNonce: 0, rippleNdcX: 0, rippleNdcY: 0, spinImpulseX: 0, spinImpulseY: 0 });
 
   if (!soundRef.current && typeof window !== 'undefined') soundRef.current = createLabSoundEngine();
   useEffect(() => () => { soundRef.current?.dispose(); soundRef.current = null; }, []);
@@ -329,6 +319,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
           <Suspense fallback={null}>
             <LazyLabScene3D
               active={rendered}
+              paused={Boolean(inspectedProject)}
               preloadUrls={preloadUrls}
               scrollMetricsRef={metricsRef}
               hoverMediaRef={hoverMediaRef}

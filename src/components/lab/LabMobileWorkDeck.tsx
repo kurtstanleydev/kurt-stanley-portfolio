@@ -26,31 +26,43 @@ export function LabMobileWorkDeck({
   onTickSound,
 }: LabMobileWorkDeckProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const cardsRef = useRef<HTMLElement[]>([]);
+  const imgsRef = useRef<Array<HTMLElement | null>>([]);
+  const reducedMotionRef = useRef(false);
+  const depthRafRef = useRef(0);
   const lastScrollLeftRef = useRef(0);
   const activeIndexRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const applyPerspectiveDepth = useCallback(() => {
     const el = scrollerRef.current;
-    if (!el) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cards = el.querySelectorAll<HTMLElement>('[data-deck-card]');
-    if (cards.length === 0) return;
+    const cards = cardsRef.current;
+    if (!el || cards.length === 0) return;
 
+    const reduced = reducedMotionRef.current;
     const viewCenter = el.scrollLeft + el.clientWidth * 0.5;
-    const span = Math.max(1, cards[0].offsetWidth + 16);
+    const firstWidth = cards[0].offsetWidth;
+    const span = Math.max(1, firstWidth + 16);
 
+    // Read geometry in one pass, then write styles in a second pass (zero layout thrash)
+    const dists = new Float32Array(cards.length);
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i];
       const cardCenter = card.offsetLeft + card.offsetWidth * 0.5;
-      const dist = Math.max(-1.4, Math.min(1.4, (cardCenter - viewCenter) / span));
+      dists[i] = Math.max(-1.4, Math.min(1.4, (cardCenter - viewCenter) / span));
+    }
+
+    const imgs = imgsRef.current;
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      const dist = dists[i];
       const absD = Math.min(1, Math.abs(dist));
 
       if (!reduced) {
         const rotY = (-dist * 8.5).toFixed(2);
         const sc = (1 - absD * 0.065).toFixed(4);
         card.style.transform = `perspective(1100px) rotateY(${rotY}deg) scale(${sc})`;
-        const img = card.querySelector<HTMLElement>('[data-deck-img]');
+        const img = imgs[i];
         if (img) {
           img.style.transform = `scale(1.08) translate3d(${(-dist * 16).toFixed(1)}px, 0, 0)`;
         }
@@ -60,11 +72,19 @@ export function LabMobileWorkDeck({
   }, []);
 
   useEffect(() => {
+    reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setActiveIndex(0);
     activeIndexRef.current = 0;
-    if (scrollerRef.current) {
-      scrollerRef.current.scrollLeft = 0;
+    const el = scrollerRef.current;
+    if (el) {
+      el.scrollLeft = 0;
       lastScrollLeftRef.current = 0;
+      const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-deck-card]'));
+      cardsRef.current = cards;
+      imgsRef.current = cards.map((c) => c.querySelector<HTMLElement>('[data-deck-img]'));
+    } else {
+      cardsRef.current = [];
+      imgsRef.current = [];
     }
     const first = projects[0];
     if (first) {
@@ -74,6 +94,10 @@ export function LabMobileWorkDeck({
     window.addEventListener('resize', applyPerspectiveDepth, { passive: true });
     return () => {
       window.cancelAnimationFrame(raf);
+      if (depthRafRef.current) {
+        window.cancelAnimationFrame(depthRafRef.current);
+        depthRafRef.current = 0;
+      }
       window.removeEventListener('resize', applyPerspectiveDepth);
     };
   }, [applyPerspectiveDepth, projects, projectMoods, onMoodChange]);
@@ -82,7 +106,12 @@ export function LabMobileWorkDeck({
     const el = scrollerRef.current;
     if (!el || projects.length === 0) return;
 
-    applyPerspectiveDepth();
+    if (!depthRafRef.current) {
+      depthRafRef.current = window.requestAnimationFrame(() => {
+        depthRafRef.current = 0;
+        applyPerspectiveDepth();
+      });
+    }
 
     const curLeft = el.scrollLeft;
     const dx = curLeft - lastScrollLeftRef.current;
@@ -91,7 +120,7 @@ export function LabMobileWorkDeck({
       onSwipeSpin?.(dx * 0.011);
     }
 
-    const firstCard = el.querySelector<HTMLElement>('[data-deck-card]');
+    const firstCard = cardsRef.current[0];
     const step = firstCard ? firstCard.offsetWidth + 14 : el.clientWidth * 0.84;
     const nextIdx = Math.max(
       0,
@@ -110,10 +139,7 @@ export function LabMobileWorkDeck({
   };
 
   const jumpToCard = (idx: number) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const cards = el.querySelectorAll<HTMLElement>('[data-deck-card]');
-    const target = cards[idx];
+    const target = cardsRef.current[idx];
     if (!target) return;
     target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   };

@@ -63,103 +63,118 @@ export function V3Manifesto({
     }
 
     let rafId = 0;
+    let lastP = -1;
+    let lastActiveIdx = -1;
+    const lastTracking = [-99, -99, -99];
+    const lastFilter = ['', '', ''];
+
     const tick = () => {
       if (!document.hidden) {
-        const p = Math.max(0, Math.min(1, scrollStateRef.current?.manifestoProgress ?? 0));
+        const state = scrollStateRef.current;
+        const p = Math.max(0, Math.min(1, state?.manifestoProgress ?? 0));
+        if (Math.abs(p - lastP) > 0.0001) {
+          lastP = p;
 
-        if (progressBarRef.current) {
-          progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
-        }
-        if (watermarkRef.current) {
-          watermarkRef.current.style.transform = `translate3d(${((0.5 - p) * 34).toFixed(2)}%, 0, 0)`;
-        }
-
-        const count = BEATS.length;
-        const activeIdx = Math.min(count - 1, Math.floor(p * count));
-        if (counterRef.current) {
-          counterRef.current.textContent = `${String(activeIdx + 1).padStart(2, '0')} / 0${count}`;
-        }
-        if (giantNumRef.current) {
-          giantNumRef.current.textContent = BEATS[activeIdx].index;
-        }
-        if (pillIndicatorRef.current) {
-          pillIndicatorRef.current.style.transform = `translate3d(${activeIdx * 100}%, 0, 0)`;
-        }
-
-        for (let i = 0; i < count; i++) {
-          const dot = dotRefs.current[i];
-          if (dot) {
-            dot.style.opacity = i === activeIdx ? '1' : '0.45';
+          if (progressBarRef.current) {
+            progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+          }
+          if (watermarkRef.current) {
+            watermarkRef.current.style.transform = `translate3d(${((0.5 - p) * 34).toFixed(2)}%, 0, 0)`;
           }
 
-          const el = slideRefs.current[i];
-          const hl = headlineRefs.current[i];
-          if (!el) continue;
-
-          const start = i / count;
-          const end = (i + 1) / count;
-          const local = (p - start) / (end - start);
-
-          let opacity = 0;
-          let xPx = 0;
-          let scale = 1;
-          let blurPx = 0;
-          let trackOffset = 0;
-
-          if (i === 0 && local < 0.82) {
-            opacity = 1;
-            const drift = Math.max(0, local) * 0.5;
-            xPx = -drift * 18;
-            scale = 1 + drift * 0.025;
-          } else if (i === count - 1 && local > 0.16) {
-            opacity = 1;
-            const drift = (1 - Math.min(1, local)) * 0.5;
-            xPx = drift * 18;
-            scale = 1 - drift * 0.02;
-          } else if (local >= -0.02 && local <= 1.02) {
-            const fadeIn = Math.min(1, Math.max(0, (local - 0.02) / 0.15));
-            const fadeOut = Math.min(1, Math.max(0, (0.98 - local) / 0.15));
-            opacity = Math.min(fadeIn, fadeOut);
-            if (local < 0.18) {
-              xPx = (1 - fadeIn) * 68;
-              scale = 0.93 + fadeIn * 0.07;
-              blurPx = (1 - fadeIn) * 4.5;
-              trackOffset = (1 - fadeIn) * 0.06;
-            } else if (local > 0.82) {
-              xPx = -(1 - fadeOut) * 68;
-              scale = 1 + (1 - fadeOut) * 0.07;
-              blurPx = (1 - fadeOut) * 4.5;
-              trackOffset = (1 - fadeOut) * 0.04;
-            } else {
-              // Subtle live horizontal momentum glide while reading
-              const mid = (local - 0.5) * 2;
-              xPx = -mid * 14;
-              scale = 1 + mid * 0.015;
+          const count = BEATS.length;
+          const activeIdx = Math.min(count - 1, Math.floor(p * count));
+          if (activeIdx !== lastActiveIdx) {
+            lastActiveIdx = activeIdx;
+            if (counterRef.current) {
+              counterRef.current.textContent = `${String(activeIdx + 1).padStart(2, '0')} / 0${count}`;
             }
-          } else {
-            opacity = 0;
-            xPx = local < 0 ? 68 : -68;
-            scale = local < 0 ? 0.93 : 1.07;
+            if (giantNumRef.current) {
+              giantNumRef.current.textContent = BEATS[activeIdx].index;
+            }
+            if (pillIndicatorRef.current) {
+              pillIndicatorRef.current.style.transform = `translate3d(${activeIdx * 100}%, 0, 0)`;
+            }
+            for (let i = 0; i < count; i++) {
+              const dot = dotRefs.current[i];
+              if (dot) dot.style.opacity = i === activeIdx ? '1' : '0.45';
+            }
           }
 
-          el.style.opacity = opacity.toFixed(3);
-          el.style.transform = `translate3d(${xPx.toFixed(1)}px, 0, 0) scale(${scale.toFixed(4)})`;
-          el.style.filter = blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : 'none';
-          el.style.pointerEvents = opacity > 0.5 ? 'auto' : 'none';
-          if (hl) {
-            hl.style.letterSpacing = `${(-0.05 + trackOffset).toFixed(4)}em`;
-          }
+          for (let i = 0; i < count; i++) {
+            const el = slideRefs.current[i];
+            const hl = headlineRefs.current[i];
+            if (!el) continue;
 
-          // Scroll-scrubbed word-by-word cinema luminance reveal
-          const words = wordRefs.current[i];
-          if (words && words.length > 0 && opacity > 0.05) {
-            const scrub = Math.max(0, Math.min(1, (local + 0.18) / 0.72));
-            for (let w = 0; w < words.length; w++) {
-              const span = words[w];
-              if (!span) continue;
-              const threshold = w / Math.max(1, words.length);
-              const lit = Math.max(0, Math.min(1, (scrub - threshold * 0.58) / 0.34));
-              span.style.opacity = (0.34 + lit * 0.66).toFixed(3);
+            const start = i / count;
+            const end = (i + 1) / count;
+            const local = (p - start) / (end - start);
+
+            let opacity = 0;
+            let xPx = 0;
+            let scale = 1;
+            let blurPx = 0;
+            let trackOffset = 0;
+
+            if (i === 0 && local < 0.82) {
+              opacity = 1;
+              const drift = Math.max(0, local) * 0.5;
+              xPx = -drift * 18;
+              scale = 1 + drift * 0.025;
+            } else if (i === count - 1 && local > 0.16) {
+              opacity = 1;
+              const drift = (1 - Math.min(1, local)) * 0.5;
+              xPx = drift * 18;
+              scale = 1 - drift * 0.02;
+            } else if (local >= -0.02 && local <= 1.02) {
+              const fadeIn = Math.min(1, Math.max(0, (local - 0.02) / 0.15));
+              const fadeOut = Math.min(1, Math.max(0, (0.98 - local) / 0.15));
+              opacity = Math.min(fadeIn, fadeOut);
+              if (local < 0.18) {
+                xPx = (1 - fadeIn) * 68;
+                scale = 0.93 + fadeIn * 0.07;
+                blurPx = (1 - fadeIn) * 4.5;
+                trackOffset = (1 - fadeIn) * 0.06;
+              } else if (local > 0.82) {
+                xPx = -(1 - fadeOut) * 68;
+                scale = 1 + (1 - fadeOut) * 0.07;
+                blurPx = (1 - fadeOut) * 4.5;
+                trackOffset = (1 - fadeOut) * 0.04;
+              } else {
+                const mid = (local - 0.5) * 2;
+                xPx = -mid * 14;
+                scale = 1 + mid * 0.015;
+              }
+            } else {
+              opacity = 0;
+              xPx = local < 0 ? 68 : -68;
+              scale = local < 0 ? 0.93 : 1.07;
+            }
+
+            el.style.opacity = opacity.toFixed(3);
+            el.style.transform = `translate3d(${xPx.toFixed(1)}px, 0, 0) scale(${scale.toFixed(4)})`;
+            const nextFilter = blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : 'none';
+            if (nextFilter !== lastFilter[i]) {
+              lastFilter[i] = nextFilter;
+              el.style.filter = nextFilter;
+            }
+            el.style.pointerEvents = opacity > 0.5 ? 'auto' : 'none';
+            if (hl && Math.abs(trackOffset - lastTracking[i]) > 0.0004) {
+              lastTracking[i] = trackOffset;
+              hl.style.letterSpacing = `${(-0.05 + trackOffset).toFixed(4)}em`;
+            }
+
+            // Scroll-scrubbed word-by-word cinema luminance reveal
+            const words = wordRefs.current[i];
+            if (words && words.length > 0 && opacity > 0.05) {
+              const scrub = Math.max(0, Math.min(1, (local + 0.18) / 0.72));
+              for (let w = 0; w < words.length; w++) {
+                const span = words[w];
+                if (!span) continue;
+                const threshold = w / Math.max(1, words.length);
+                const lit = Math.max(0, Math.min(1, (scrub - threshold * 0.58) / 0.34));
+                span.style.opacity = (0.34 + lit * 0.66).toFixed(3);
+              }
             }
           }
         }

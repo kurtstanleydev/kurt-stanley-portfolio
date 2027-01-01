@@ -57,17 +57,28 @@ export function V3WorkGallery({
 
     let rafId = 0;
     let smoothVel = 0;
+    let hadTransform = false;
 
     const tick = () => {
       if (!document.hidden) {
-        const raw = scrollStateRef.current?.velocity ?? 0;
-        smoothVel += (raw - smoothVel) * 0.14;
-        if (Math.abs(smoothVel) < 0.002) smoothVel = 0;
-        const shift = Math.max(-14, Math.min(14, smoothVel * 6.8));
-        for (let i = 0; i < cards.length; i++) {
-          const dir = i % 2 === 0 ? -1 : 1;
-          cards[i].style.transform =
-            smoothVel === 0 ? '' : `translate3d(0, ${(shift * dir).toFixed(2)}px, 0)`;
+        const state = scrollStateRef.current;
+        const raw = state && state.workWeight > 0.01 ? state.velocity : 0;
+        if (Math.abs(raw) > 0.002 || Math.abs(smoothVel) > 0.002) {
+          smoothVel += (raw - smoothVel) * 0.14;
+          if (Math.abs(smoothVel) < 0.002) smoothVel = 0;
+          if (smoothVel === 0) {
+            if (hadTransform) {
+              for (let i = 0; i < cards.length; i++) cards[i].style.transform = '';
+              hadTransform = false;
+            }
+          } else {
+            const shift = Math.max(-14, Math.min(14, smoothVel * 6.8));
+            for (let i = 0; i < cards.length; i++) {
+              const dir = i % 2 === 0 ? -1 : 1;
+              cards[i].style.transform = `translate3d(0, ${(shift * dir).toFixed(2)}px, 0)`;
+            }
+            hadTransform = true;
+          }
         }
       }
       rafId = window.requestAnimationFrame(tick);

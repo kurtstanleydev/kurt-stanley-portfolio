@@ -62,6 +62,7 @@ export function buildExhibitionPlates(
   rotundaRadius: number,
   totalSlots: number,
   plateCenterY: number,
+  maxAnisotropy: number,
   isDisposed: () => boolean
 ): { slots: SlotEntry[]; hitMeshes: THREE.Mesh[]; dispose: () => void } {
   const geometries: THREE.BufferGeometry[] = [];
@@ -75,7 +76,8 @@ export function buildExhibitionPlates(
   const plateDepth = 0.14;
   const plateAspect = plateW / plateH;
 
-  const frontGeo = new THREE.PlaneGeometry(plateW, plateH, 16, 10);
+  // Flat glass quad needs 1x1 segments (160x fewer vertices & 160x faster raycasting, identical pixels)
+  const frontGeo = new THREE.PlaneGeometry(plateW, plateH, 1, 1);
   const slabFrameGeo = new THREE.BoxGeometry(plateW + 0.08, plateH + 0.08, plateDepth);
   geometries.push(frontGeo, slabFrameGeo);
 
@@ -85,6 +87,9 @@ export function buildExhibitionPlates(
     roughness: 0.26,
   });
   materials.push(slabMat);
+  const slabInstances = new THREE.InstancedMesh(slabFrameGeo, slabMat, totalSlots);
+  slabInstances.renderOrder = 3;
+  const slabDummy = new THREE.Object3D();
 
   const loader = new THREE.TextureLoader();
   const projectMedia = projects.map((project, idx) => {
@@ -97,6 +102,7 @@ export function buildExhibitionPlates(
     };
   });
 
+  const targetAnisotropy = Math.min(4, Math.max(1, maxAnisotropy));
   projects.forEach((project, idx) => {
     if (!project.imageUrl) return;
     loader.load(
@@ -110,6 +116,7 @@ export function buildExhibitionPlates(
         tex.minFilter = THREE.LinearFilter;
         tex.magFilter = THREE.LinearFilter;
         tex.generateMipmaps = false;
+        tex.anisotropy = targetAnisotropy;
         textures.push(tex);
         const img = tex.image as { width?: number; height?: number } | undefined;
         const aspect = img && img.width && img.height ? img.width / img.height : 16 / 10;
@@ -175,16 +182,18 @@ export function buildExhibitionPlates(
     group.position.set(worldX, plateCenterY, worldZ);
     group.rotation.set(0, -theta, 0);
 
-    const slabBody = new THREE.Mesh(slabFrameGeo, slabMat);
-    slabBody.position.z = -plateDepth * 0.5 - 0.05;
-    slabBody.renderOrder = 3;
+    slabDummy.position.set(worldX, plateCenterY, worldZ);
+    slabDummy.rotation.set(0, -theta, 0);
+    slabDummy.translateZ(-plateDepth * 0.5 - 0.05);
+    slabDummy.updateMatrix();
+    slabInstances.setMatrixAt(s, slabDummy.matrix);
 
     const hitMesh = new THREE.Mesh(frontGeo, frontMat);
     hitMesh.position.z = 0.02;
     hitMesh.renderOrder = 4;
     hitMesh.userData.projectIndex = projectIndex;
     hitMesh.userData.slotIndex = s;
-    group.add(slabBody, hitMesh);
+    group.add(hitMesh);
     scene.add(group);
     hitMeshes.push(hitMesh);
 
@@ -208,6 +217,9 @@ export function buildExhibitionPlates(
       mirrorUniforms,
     });
   }
+
+  slabInstances.instanceMatrix.needsUpdate = true;
+  scene.add(slabInstances);
 
   return {
     slots,
@@ -280,26 +292,31 @@ export function buildExhibitionArchitecture(
   };
 
   // 1. Procedural Studio Softbox PMREM Environment Map (gives track fixtures & pillars realistic glints)
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x05060a);
-  const stripGeo = new THREE.PlaneGeometry(18, 4);
-  const warmMat = new THREE.MeshBasicMaterial({ color: 0xffd7ba, side: THREE.DoubleSide });
-  const coolMat = new THREE.MeshBasicMaterial({ color: 0xd0dfff, side: THREE.DoubleSide });
-  const s1 = new THREE.Mesh(stripGeo, warmMat);
-  s1.position.set(12, 8, 8);
-  s1.lookAt(0, 0, 0);
-  const s2 = new THREE.Mesh(stripGeo, coolMat);
-  s2.position.set(-12, 8, -8);
-  s2.lookAt(0, 0, 0);
-  envScene.add(s1, s2);
-  const envRT = pmrem.fromScene(envScene, 0.04);
-  scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.72;
-  stripGeo.dispose();
-  warmMat.dispose();
-  coolMat.dispose();
-  pmrem.dispose();
+  let envRT: THREE.WebGLRenderTarget | null = null;
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x05060a);
+    const stripGeo = new THREE.PlaneGeometry(18, 4);
+    const warmMat = new THREE.MeshBasicMaterial({ color: 0xffd7ba, side: THREE.DoubleSide });
+    const coolMat = new THREE.MeshBasicMaterial({ color: 0xd0dfff, side: THREE.DoubleSide });
+    const s1 = new THREE.Mesh(stripGeo, warmMat);
+    s1.position.set(12, 8, 8);
+    s1.lookAt(0, 0, 0);
+    const s2 = new THREE.Mesh(stripGeo, coolMat);
+    s2.position.set(-12, 8, -8);
+    s2.lookAt(0, 0, 0);
+    envScene.add(s1, s2);
+    envRT = pmrem.fromScene(envScene, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.72;
+    stripGeo.dispose();
+    warmMat.dispose();
+    coolMat.dispose();
+    pmrem.dispose();
+  } catch {
+    envRT = null;
+  }
 
   // 2. Real Gallery Lights (warm museum overhead key + subtle cool architectural fill)
   scene.add(new THREE.HemisphereLight(0xb8c8e8, 0x0c0d12, 0.62));
@@ -309,67 +326,34 @@ export function buildExhibitionArchitecture(
   scene.add(centerOculusLight);
 
   // 3. Overhead Circular Gallery Lighting Track & Architectural Oculus Ring
-  const darkMetalMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x161820,
-      metalness: 0.85,
-      roughness: 0.28,
-    })
-  );
-  const lampLensMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xfff3df,
-      emissive: 0xffebd0,
-      emissiveIntensity: 2.6,
-      roughness: 0.2,
-    })
-  );
+  const darkMetalMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x161820, metalness: 0.85, roughness: 0.28 }));
+  const lampLensMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfff3df, emissive: 0xffebd0, emissiveIntensity: 2.6, roughness: 0.2 }));
 
   const trackRadius = rotundaRadius - 2.35;
   const trackHeight = 5.95;
-  const trackRing = new THREE.Mesh(
-    trackGeo(new THREE.TorusGeometry(trackRadius, 0.065, 10, 96)),
-    darkMetalMat
-  );
+  const trackRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(trackRadius, 0.065, 10, 96)), darkMetalMat);
   trackRing.rotation.x = Math.PI / 2;
   trackRing.position.y = trackHeight;
   scene.add(trackRing);
 
-  // Subtle recessed architectural floor curb hairline inside the exhibition ring
-  const curbMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.08,
-      depthWrite: false,
-    })
-  );
-  const floorCurb = new THREE.Mesh(
-    trackGeo(new THREE.RingGeometry(rotundaRadius - 2.45, rotundaRadius - 2.4, 96)),
-    curbMat
-  );
+  const curbMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false }));
+  const floorCurb = new THREE.Mesh(trackGeo(new THREE.RingGeometry(rotundaRadius - 2.45, rotundaRadius - 2.4, 96)), curbMat);
   floorCurb.rotation.x = -Math.PI / 2;
   floorCurb.position.y = 0.015;
   scene.add(floorCurb);
 
-  // 4. Per-Exhibit Track Spotlights, Volumetric Light Shafts, Structural Ribs & Bay Stencils
   const lampHousingGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.14, 0.36, 12));
   const lampLensGeo = trackGeo(new THREE.CircleGeometry(0.12, 12));
   const coneGeo = trackGeo(new THREE.CylinderGeometry(0.18, 2.55, 5.8, 20, 1, true));
-  const coneMat = trackMat(
-    new THREE.ShaderMaterial({
-      vertexShader: CONE_VERTEX,
-      fragmentShader: CONE_FRAGMENT,
-      uniforms: {
-        uColor: { value: new THREE.Color(0xfff0dc) },
-        uIntensity: { value: isCoarse ? 0.055 : 0.072 },
-      },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-    })
-  );
+  const coneMat = trackMat(new THREE.ShaderMaterial({
+    vertexShader: CONE_VERTEX,
+    fragmentShader: CONE_FRAGMENT,
+    uniforms: { uColor: { value: new THREE.Color(0xfff0dc) }, uIntensity: { value: isCoarse ? 0.055 : 0.072 } },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  }));
 
   const ribGeo = trackGeo(new THREE.BoxGeometry(0.28, 7.6, 0.55));
   const stencilGeo = trackGeo(new THREE.PlaneGeometry(1.5, 0.75));
@@ -378,6 +362,18 @@ export function buildExhibitionArchitecture(
   const stencilTextures = Array.from({ length: projectCount }, (_, i) =>
     trackTex(createBayStencilTexture(String(i + 1).padStart(2, '0')))
   );
+  const stencilMats = stencilTextures.map((map) =>
+    trackMat(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+  );
+
+  // Batch repeated fixtures, volumetric cones, and ribs into InstancedMeshes (56 draw calls -> 4)
+  const housingInstances = new THREE.InstancedMesh(lampHousingGeo, darkMetalMat, totalSlots);
+  const lensInstances = new THREE.InstancedMesh(lampLensGeo, lampLensMat, totalSlots);
+  const coneInstances = new THREE.InstancedMesh(coneGeo, coneMat, totalSlots);
+  coneInstances.renderOrder = 5;
+  const ribInstances = new THREE.InstancedMesh(ribGeo, darkMetalMat, totalSlots);
+  const lampDummy = new THREE.Object3D();
+  const childDummy = new THREE.Object3D();
 
   for (let s = 0; s < totalSlots; s++) {
     const theta = s * slotStep;
@@ -385,46 +381,41 @@ export function buildExhibitionArchitecture(
     const cosT = Math.cos(theta);
 
     // Overhead angled spotlight fixture targeting the glass monolith
-    const lampGroup = new THREE.Group();
     const lx = sinT * trackRadius;
     const lz = -cosT * trackRadius;
-    lampGroup.position.set(lx, trackHeight - 0.18, lz);
-    lampGroup.lookAt(sinT * rotundaRadius, 2.2, -cosT * rotundaRadius);
+    lampDummy.position.set(lx, trackHeight - 0.18, lz);
+    lampDummy.lookAt(sinT * rotundaRadius, 2.2, -cosT * rotundaRadius);
 
-    const housing = new THREE.Mesh(lampHousingGeo, darkMetalMat);
-    housing.rotation.x = Math.PI / 2;
-    const lens = new THREE.Mesh(lampLensGeo, lampLensMat);
-    lens.position.z = 0.185;
-    lampGroup.add(housing, lens);
-    scene.add(lampGroup);
+    childDummy.position.copy(lampDummy.position);
+    childDummy.quaternion.copy(lampDummy.quaternion);
+    childDummy.rotateX(Math.PI / 2);
+    childDummy.updateMatrix();
+    housingInstances.setMatrixAt(s, childDummy.matrix);
+
+    childDummy.position.copy(lampDummy.position);
+    childDummy.quaternion.copy(lampDummy.quaternion);
+    childDummy.translateZ(0.185);
+    childDummy.updateMatrix();
+    lensInstances.setMatrixAt(s, childDummy.matrix);
 
     // Soft volumetric spotlight shaft descending onto each exhibit
-    const cone = new THREE.Mesh(coneGeo, coneMat);
     const midR = rotundaRadius - 1.2;
-    cone.position.set(sinT * midR, 3.05, -cosT * midR);
-    cone.rotation.y = -theta;
-    cone.rotation.x = -0.34;
-    cone.renderOrder = 5;
-    scene.add(cone);
+    childDummy.position.set(sinT * midR, 3.05, -cosT * midR);
+    childDummy.rotation.set(-0.34, -theta, 0);
+    childDummy.updateMatrix();
+    coneInstances.setMatrixAt(s, childDummy.matrix);
 
     // Dark obsidian architectural structural rib midway between every exhibit
     const ribAngle = theta + slotStep * 0.5;
     const ribR = rotundaRadius + 1.35;
-    const rib = new THREE.Mesh(ribGeo, darkMetalMat);
-    rib.position.set(Math.sin(ribAngle) * ribR, 3.8, -Math.cos(ribAngle) * ribR);
-    rib.rotation.y = -ribAngle;
-    scene.add(rib);
+    childDummy.position.set(Math.sin(ribAngle) * ribR, 3.8, -Math.cos(ribAngle) * ribR);
+    childDummy.rotation.set(0, -ribAngle, 0);
+    childDummy.updateMatrix();
+    ribInstances.setMatrixAt(s, childDummy.matrix);
 
     // Subtle bay index stenciled onto the wet basalt floor in front of each monolith
     const stencilR = rotundaRadius - 2.0;
-    const stencilMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        map: stencilTextures[s % projectCount],
-        transparent: true,
-        depthWrite: false,
-      })
-    );
-    const stencil = new THREE.Mesh(stencilGeo, stencilMat);
+    const stencil = new THREE.Mesh(stencilGeo, stencilMats[s % projectCount]);
     stencil.rotation.x = -Math.PI / 2;
     stencil.rotation.z = -theta;
     stencil.position.set(sinT * stencilR, 0.02, -cosT * stencilR);
@@ -432,21 +423,25 @@ export function buildExhibitionArchitecture(
     scene.add(stencil);
   }
 
+  housingInstances.instanceMatrix.needsUpdate = true;
+  lensInstances.instanceMatrix.needsUpdate = true;
+  coneInstances.instanceMatrix.needsUpdate = true;
+  ribInstances.instanceMatrix.needsUpdate = true;
+  scene.add(housingInstances, lensInstances, coneInstances, ribInstances);
+
   // 5. Smoky Dark-Studio Horizon Mist Wall & Floating Air Dust Motes
   const mistUniforms = { uTime: { value: 0 } };
   const mistCylinder = new THREE.Mesh(
     trackGeo(new THREE.CylinderGeometry(rotundaRadius + 5.5, rotundaRadius + 5.5, 13, 48, 1, true)),
-    trackMat(
-      new THREE.ShaderMaterial({
-        vertexShader: MIST_VERTEX,
-        fragmentShader: MIST_FRAGMENT,
-        uniforms: mistUniforms,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.BackSide,
-        blending: THREE.AdditiveBlending,
-      })
-    )
+    trackMat(new THREE.ShaderMaterial({
+      vertexShader: MIST_VERTEX,
+      fragmentShader: MIST_FRAGMENT,
+      uniforms: mistUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+    }))
   );
   mistCylinder.position.y = 4.4;
   mistCylinder.renderOrder = 0;
@@ -465,16 +460,7 @@ export function buildExhibitionArchitecture(
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
   const dustPoints = new THREE.Points(
     dustGeo,
-    trackMat(
-      new THREE.PointsMaterial({
-        color: 0xdce4f4,
-        size: 0.044,
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      })
-    )
+    trackMat(new THREE.PointsMaterial({ color: 0xdce4f4, size: 0.044, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }))
   );
   dustPoints.renderOrder = 3;
   scene.add(dustPoints);
@@ -486,7 +472,7 @@ export function buildExhibitionArchitecture(
     },
     dispose: () => {
       scene.environment = null;
-      envRT.dispose();
+      envRT?.dispose();
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());

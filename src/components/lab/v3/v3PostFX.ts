@@ -52,16 +52,23 @@ const V3_POST_SHADER = {
       float scrollSplit = min(abs(uScrollVel) * 0.0015, 0.0036);
       vec2 caShift = vel * 0.0048 + vec2(0.0, scrollSplit);
 
-      float r = texture2D(tDiffuse, clamp(uvBase + caShift, vec2(0.001), vec2(0.999))).r;
-      float g = texture2D(tDiffuse, uvBase).g;
-      float b = texture2D(tDiffuse, clamp(uvBase - caShift, vec2(0.001), vec2(0.999))).b;
-      vec3 col = vec3(r, g, b);
+      vec3 col;
+      if (dot(caShift, caShift) > 0.00000002) {
+        float r = texture2D(tDiffuse, clamp(uvBase + caShift, vec2(0.001), vec2(0.999))).r;
+        float g = texture2D(tDiffuse, uvBase).g;
+        float b = texture2D(tDiffuse, clamp(uvBase - caShift, vec2(0.001), vec2(0.999))).b;
+        col = vec3(r, g, b);
+      } else {
+        col = texture2D(tDiffuse, uvBase).rgb;
+      }
 
       // Iridescent Lusion optical fluid sheen on active cursor trails
-      vec3 lightSheen = mix(vec3(0.11, 0.30, 1.0), vec3(1.0, 0.30, 0.11), clamp(vel.x * 2.0 + 0.5, 0.0, 1.0));
-      vec3 darkSheen = mix(vec3(0.24, 0.48, 1.0), vec3(1.0, 0.36, 0.16), clamp(vel.y * 2.0 + 0.5, 0.0, 1.0));
-      vec3 wakeTint = mix(lightSheen, darkSheen, max(uDarkness, uCobalt));
-      col += wakeTint * (0.045 + uDarkness * 0.055) * smoothstep(0.06, 0.95, energy);
+      if (energy > 0.06) {
+        vec3 lightSheen = mix(vec3(0.11, 0.30, 1.0), vec3(1.0, 0.30, 0.11), clamp(vel.x * 2.0 + 0.5, 0.0, 1.0));
+        vec3 darkSheen = mix(vec3(0.24, 0.48, 1.0), vec3(1.0, 0.36, 0.16), clamp(vel.y * 2.0 + 0.5, 0.0, 1.0));
+        vec3 wakeTint = mix(lightSheen, darkSheen, max(uDarkness, uCobalt));
+        col += wakeTint * (0.045 + uDarkness * 0.055) * smoothstep(0.06, 0.95, energy);
+      }
 
       // Keep darkroom pure pitch obsidian (clean edge vignette, zero hazy lift)
       vec2 centered = vUv - 0.5;
@@ -124,9 +131,13 @@ export function createV3PostFX(
     },
     update({ time, darkness, cobalt, scrollVel, fluidStrength }) {
       const glowAct = THREE.MathUtils.smoothstep(Math.max(darkness, cobalt * 0.72), 0.38, 0.96);
-      bloomPass.threshold = THREE.MathUtils.lerp(1.08, 0.88, glowAct);
-      bloomPass.strength = glowAct * 0.26;
-      bloomPass.radius = THREE.MathUtils.lerp(0.2, 0.4, glowAct);
+      const bloomActive = glowAct > 0.002;
+      bloomPass.enabled = bloomActive;
+      if (bloomActive) {
+        bloomPass.threshold = THREE.MathUtils.lerp(1.08, 0.88, glowAct);
+        bloomPass.strength = glowAct * 0.26;
+        bloomPass.radius = THREE.MathUtils.lerp(0.2, 0.4, glowAct);
+      }
 
       fluidPass.uniforms.uTime.value = time;
       fluidPass.uniforms.uDarkness.value = darkness;

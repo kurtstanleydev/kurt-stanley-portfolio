@@ -41,6 +41,7 @@ export interface LabSceneInteraction {
 
 export interface LabScene3DProps {
   active: boolean;
+  paused?: boolean;
   preloadUrls: string[];
   scrollMetricsRef: RefObject<LabScrollMetrics>;
   hoverMediaRef: RefObject<LabHoverMediaState>;
@@ -49,12 +50,15 @@ export interface LabScene3DProps {
 
 export function LabScene3D({
   active,
+  paused = false,
   preloadUrls,
   scrollMetricsRef,
   hoverMediaRef,
   interactionRef,
 }: LabScene3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const preloadUrlsRef = useRef<string[]>(preloadUrls);
   preloadUrlsRef.current = preloadUrls;
   const { contextEpoch, scheduleRetry, scheduleBackoffRetry, markHealthyFrame, clearRetry } =
@@ -134,53 +138,36 @@ export function LabScene3D({
     // 3. Cursor-Tracked 3D Velocity-Warped Project Hover Plane (Desktop only — skipped on mobile to save VRAM/compile)
     const planeWidth = 1.58;
     const planeHeight = 0.99;
-    let fallbackTex: THREE.DataTexture | null = null;
-    let mediaGeo: THREE.PlaneGeometry | null = null;
-    let mediaMat: THREE.ShaderMaterial | null = null;
-    let mediaMesh: THREE.Mesh | null = null;
-    let mediaUniforms: {
-      uTexCurrent: { value: THREE.Texture };
-      uTexPrev: { value: THREE.Texture };
-      uMix: { value: number };
-      uOpacity: { value: number };
-      uVelocity: { value: THREE.Vector2 };
-      uTime: { value: number };
-      uPlaneAspect: { value: number };
-      uCurrentAspect: { value: number };
-      uPrevAspect: { value: number };
-    } | null = null;
-    let textureLoader: THREE.TextureLoader | null = null;
+    const fallbackTex = !isCoarsePointer ? createPlaceholderTexture() : null;
+    const mediaGeo = !isCoarsePointer ? new THREE.PlaneGeometry(planeWidth, planeHeight, 28, 18) : null;
+    const mediaUniforms = !isCoarsePointer && fallbackTex ? {
+      uTexCurrent: { value: fallbackTex as THREE.Texture },
+      uTexPrev: { value: fallbackTex as THREE.Texture },
+      uMix: { value: 1 },
+      uOpacity: { value: 0 },
+      uVelocity: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+      uPlaneAspect: { value: planeWidth / planeHeight },
+      uCurrentAspect: { value: 16 / 10 },
+      uPrevAspect: { value: 16 / 10 },
+    } : null;
+    const mediaMat = mediaUniforms ? new THREE.ShaderMaterial({
+      vertexShader: MEDIA_VERTEX,
+      fragmentShader: MEDIA_FRAGMENT,
+      uniforms: mediaUniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    }) : null;
+    const mediaMesh = mediaGeo && mediaMat ? new THREE.Mesh(mediaGeo, mediaMat) : null;
+    const textureLoader = !isCoarsePointer ? new THREE.TextureLoader() : null;
     const textureCache = new Map<string, { tex: THREE.Texture; aspect: number }>();
     const pendingUrls = new Set<string>();
     let activeMediaUrl: string | null = null;
-
-    if (!isCoarsePointer) {
-      fallbackTex = createPlaceholderTexture();
-      mediaGeo = new THREE.PlaneGeometry(planeWidth, planeHeight, 28, 18);
-      mediaUniforms = {
-        uTexCurrent: { value: fallbackTex as THREE.Texture },
-        uTexPrev: { value: fallbackTex as THREE.Texture },
-        uMix: { value: 1 },
-        uOpacity: { value: 0 },
-        uVelocity: { value: new THREE.Vector2(0, 0) },
-        uTime: { value: 0 },
-        uPlaneAspect: { value: planeWidth / planeHeight },
-        uCurrentAspect: { value: 16 / 10 },
-        uPrevAspect: { value: 16 / 10 },
-      };
-      mediaMat = new THREE.ShaderMaterial({
-        vertexShader: MEDIA_VERTEX,
-        fragmentShader: MEDIA_FRAGMENT,
-        uniforms: mediaUniforms,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-      });
-      mediaMesh = new THREE.Mesh(mediaGeo, mediaMat);
+    if (mediaMesh) {
       mediaMesh.renderOrder = 10;
       mediaMesh.visible = false;
       scene.add(mediaMesh);
-      textureLoader = new THREE.TextureLoader();
     }
 
     const activateTexture = (tex: THREE.Texture, aspect: number) => {
@@ -267,6 +254,7 @@ export function LabScene3D({
       pointerTarget.set((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
     };
 
+    let needsStaticRender = false;
     const onResize = () => {
       if (!host) return;
       const w = Math.max(1, host.clientWidth || window.innerWidth);
@@ -276,8 +264,11 @@ export function LabScene3D({
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
       renderer.setSize(w, h);
       dust.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+      if (pausedRef.current) needsStaticRender = true;
     };
 
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(host);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
 
@@ -288,6 +279,15 @@ export function LabScene3D({
       if (disposed) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
+
+      if (pausedRef.current) {
+        if (needsStaticRender && !document.hidden && contextGuard.checkAlive()) {
+          needsStaticRender = false;
+          renderer.render(scene, camera);
+        }
+        rafId = window.requestAnimationFrame(animate);
+        return;
+      }
 
       if (!document.hidden && contextGuard.checkAlive()) {
         elapsed += prefersReduced ? dt * 0.2 : dt;
@@ -462,9 +462,9 @@ export function LabScene3D({
       clearRetry();
       cancelPreload();
       window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
-
       matrixSculpture.geometries.forEach((g) => g.dispose());
       matrixSculpture.coreMaterial.dispose();
       sculptureMat.dispose();
@@ -475,22 +475,12 @@ export function LabScene3D({
       mediaGeo?.dispose();
       mediaMat?.dispose();
       fallbackTex?.dispose();
-      for (const entry of textureCache.values()) {
-        entry.tex.dispose();
-      }
+      for (const entry of textureCache.values()) entry.tex.dispose();
       textureCache.clear();
       contextGuard.disposeAndRelease();
-      if (renderer.domElement.parentNode === host) {
-        host.removeChild(renderer.domElement);
-      }
+      if (renderer.domElement.parentNode === host) host.removeChild(renderer.domElement);
     };
   }, [active, clearRetry, contextEpoch, hoverMediaRef, interactionRef, markHealthyFrame, scheduleBackoffRetry, scheduleRetry, scrollMetricsRef]);
 
-  return (
-    <div
-      ref={hostRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0"
-    />
-  );
+  return <div ref={hostRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0" />;
 }

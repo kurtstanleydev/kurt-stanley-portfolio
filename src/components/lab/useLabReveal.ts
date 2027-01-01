@@ -14,46 +14,58 @@ export function useLabDomProgress(
   const mobileOverscrollBarRef = useRef<HTMLSpanElement>(null);
   const mobileOverscrollLabelRef = useRef<HTMLSpanElement>(null);
   const overscrollVeilRef = useRef<HTMLDivElement>(null);
+  const lastDomRef = useRef({ pctText: '', overText: '', overActive: false });
 
   const handleProgressDom = useCallback(
     (progress: number, velocity: number, overscroll: number) => {
+      const last = lastDomRef.current;
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
       }
       const pctText = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
-      if (progressLabelRef.current) progressLabelRef.current.textContent = pctText;
-      if (mobileProgressLabelRef.current) mobileProgressLabelRef.current.textContent = pctText;
-
-      const overScale = `scaleX(${overscroll.toFixed(4)})`;
-      const overText =
-        overscroll >= 0.96
-          ? 'READY'
-          : `${String(Math.round(overscroll * 100)).padStart(2, '0')}%`;
-      if (overscrollBarRef.current) overscrollBarRef.current.style.transform = overScale;
-      if (overscrollLabelRef.current) overscrollLabelRef.current.textContent = overText;
-      if (mobileOverscrollBarRef.current) mobileOverscrollBarRef.current.style.transform = overScale;
-      if (mobileOverscrollLabelRef.current) mobileOverscrollLabelRef.current.textContent = overText;
-
-      if (scrollRef.current) {
-        if (overscroll > 0.002) {
-          const liftPx = (-overscroll * 44).toFixed(1);
-          const recede = (1 - overscroll * 0.042).toFixed(4);
-          scrollRef.current.style.transform = `translate3d(0, ${liftPx}px, 0) scale(${recede})`;
-          scrollRef.current.style.opacity = (1 - overscroll * 0.45).toFixed(3);
-        } else {
-          scrollRef.current.style.transform = '';
-          scrollRef.current.style.opacity = '';
-        }
+      if (pctText !== last.pctText) {
+        last.pctText = pctText;
+        if (progressLabelRef.current) progressLabelRef.current.textContent = pctText;
+        if (mobileProgressLabelRef.current) mobileProgressLabelRef.current.textContent = pctText;
       }
 
-      if (overscrollVeilRef.current) {
-        if (overscroll > 0.002) {
-          overscrollVeilRef.current.style.opacity = Math.min(1, overscroll * 1.4).toFixed(3);
-          overscrollVeilRef.current.style.transform = `scaleY(${(overscroll * 0.42).toFixed(4)})`;
-        } else {
-          overscrollVeilRef.current.style.opacity = '0';
-          overscrollVeilRef.current.style.transform = 'scaleY(0)';
+      const overActive = overscroll > 0.002;
+      if (overActive || last.overActive) {
+        const overScale = `scaleX(${overscroll.toFixed(4)})`;
+        const overText =
+          overscroll >= 0.96
+            ? 'READY'
+            : `${String(Math.round(overscroll * 100)).padStart(2, '0')}%`;
+        if (overscrollBarRef.current) overscrollBarRef.current.style.transform = overScale;
+        if (mobileOverscrollBarRef.current) mobileOverscrollBarRef.current.style.transform = overScale;
+        if (overText !== last.overText) {
+          last.overText = overText;
+          if (overscrollLabelRef.current) overscrollLabelRef.current.textContent = overText;
+          if (mobileOverscrollLabelRef.current) mobileOverscrollLabelRef.current.textContent = overText;
         }
+
+        if (scrollRef.current) {
+          if (overActive) {
+            const liftPx = (-overscroll * 44).toFixed(1);
+            const recede = (1 - overscroll * 0.042).toFixed(4);
+            scrollRef.current.style.transform = `translate3d(0, ${liftPx}px, 0) scale(${recede})`;
+            scrollRef.current.style.opacity = (1 - overscroll * 0.45).toFixed(3);
+          } else {
+            scrollRef.current.style.transform = '';
+            scrollRef.current.style.opacity = '';
+          }
+        }
+
+        if (overscrollVeilRef.current) {
+          if (overActive) {
+            overscrollVeilRef.current.style.opacity = Math.min(1, overscroll * 1.4).toFixed(3);
+            overscrollVeilRef.current.style.transform = `scaleY(${(overscroll * 0.42).toFixed(4)})`;
+          } else {
+            overscrollVeilRef.current.style.opacity = '0';
+            overscrollVeilRef.current.style.transform = 'scaleY(0)';
+          }
+        }
+        last.overActive = overActive;
       }
 
       soundRef.current?.setScrollMood(progress, velocity, overscroll);

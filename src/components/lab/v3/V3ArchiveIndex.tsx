@@ -23,37 +23,48 @@ export function V3ArchiveIndex({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0, vx: 0, active: false });
+  const previewRafRef = useRef<number>(0);
+  const canHoverPreviewRef = useRef(false);
 
   const hoveredProject =
     projects.find((p) => p.id === hoveredId) ?? null;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    let rafId = 0;
-
-    const tick = () => {
-      const p = pointerRef.current;
-      const el = previewRef.current;
-      if (el && p.active) {
-        const dx = p.tx - p.cx;
-        const dy = p.ty - p.cy;
-        p.cx += dx * 0.16;
-        p.cy += dy * 0.16;
-        p.vx += (dx * 0.32 - p.vx) * 0.2;
-        const rot = Math.max(-6, Math.min(6, p.vx * 0.26));
-        el.style.transform = `translate3d(${p.cx.toFixed(1)}px, ${p.cy.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+    canHoverPreviewRef.current =
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return () => {
+      if (previewRafRef.current) {
+        window.cancelAnimationFrame(previewRafRef.current);
+        previewRafRef.current = 0;
       }
-      rafId = window.requestAnimationFrame(tick);
     };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
+  const ensurePreviewLoop = () => {
+    if (!canHoverPreviewRef.current || previewRafRef.current) return;
+    const tick = () => {
+      previewRafRef.current = 0;
+      const p = pointerRef.current;
+      const el = previewRef.current;
+      if (!el || !p.active) return;
+      const dx = p.tx - p.cx;
+      const dy = p.ty - p.cy;
+      p.cx += dx * 0.16;
+      p.cy += dy * 0.16;
+      p.vx += (dx * 0.32 - p.vx) * 0.2;
+      const rot = Math.max(-6, Math.min(6, p.vx * 0.26));
+      el.style.transform = `translate3d(${p.cx.toFixed(1)}px, ${p.cy.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+      if (Math.abs(dx) > 0.18 || Math.abs(dy) > 0.18 || Math.abs(p.vx) > 0.08) {
+        previewRafRef.current = window.requestAnimationFrame(tick);
+      }
+    };
+    previewRafRef.current = window.requestAnimationFrame(tick);
+  };
+
   const handleRowPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!canHoverPreviewRef.current) return;
     const p = pointerRef.current;
     const cardW = 320;
     const cardH = 212;
@@ -62,10 +73,12 @@ export function V3ArchiveIndex({
     if (!p.active) {
       p.cx = nextX;
       p.cy = nextY;
+      p.vx = 0;
     }
     p.tx = nextX;
     p.ty = nextY;
     p.active = true;
+    ensurePreviewLoop();
   };
 
   return (

@@ -38,18 +38,28 @@ export function LabWorkPlates({
 
     let rafId = 0;
     let smoothVel = 0;
+    let hadTransform = false;
 
     const tick = () => {
       if (!document.hidden) {
         const rawVel = scrollMetricsRef.current?.velocity ?? 0;
-        smoothVel += (rawVel - smoothVel) * 0.14;
-        if (Math.abs(smoothVel) < 0.001) smoothVel = 0;
+        if (Math.abs(rawVel) > 0.001 || Math.abs(smoothVel) > 0.001) {
+          smoothVel += (rawVel - smoothVel) * 0.14;
+          if (Math.abs(smoothVel) < 0.001) smoothVel = 0;
 
-        const shift = Math.max(-9, Math.min(9, smoothVel * 5.2));
-        for (let i = 0; i < cards.length; i++) {
-          const dir = i % 2 === 0 ? -1 : 1;
-          cards[i].style.transform =
-            smoothVel === 0 ? '' : `translate3d(0, ${(shift * dir).toFixed(2)}px, 0)`;
+          if (smoothVel === 0) {
+            if (hadTransform) {
+              for (let i = 0; i < cards.length; i++) cards[i].style.transform = '';
+              hadTransform = false;
+            }
+          } else {
+            const shift = Math.max(-9, Math.min(9, smoothVel * 5.2));
+            for (let i = 0; i < cards.length; i++) {
+              const dir = i % 2 === 0 ? -1 : 1;
+              cards[i].style.transform = `translate3d(0, ${(shift * dir).toFixed(2)}px, 0)`;
+            }
+            hadTransform = true;
+          }
         }
       }
       rafId = window.requestAnimationFrame(tick);

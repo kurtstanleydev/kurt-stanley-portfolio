@@ -196,71 +196,93 @@ export function createMatrixSculpture(
     const rippleFront = rippleAge * 2.6;
     const rippleDecay = hasRipple ? Math.exp(-rippleAge * 1.45) * rippleAmp : 0;
 
+    const useHero = wHero > 0.0001;
+    const useWork = wWork > 0.0001;
+    const usePractice = wPractice > 0.0001;
+    const useContact = wContact > 0.0001;
+
     for (let i = 0; i < BLOCK_COUNT; i++) {
       const b = meta[i];
+      let px = 0;
+      let py = 0;
+      let pz = 0;
 
       // 1. HERO: Tight 3x3x3 machined obsidian monolith (middle Y slice subtly counter-breathes)
-      const heroStep = 0.715;
-      const hx0 = b.ix * heroStep;
-      const hy0 = b.iy * heroStep;
-      const hz0 = b.iz * heroStep;
-      const sliceRot = b.iy === 0 ? heroSliceAngle : -heroSliceAngle * 0.35;
-      const cH = Math.cos(sliceRot);
-      const sH = Math.sin(sliceRot);
-      pHero.set(hx0 * cH - hz0 * sH, hy0, hx0 * sH + hz0 * cH);
-      eScratch.set(0, sliceRot, 0);
-      qHero.setFromEuler(eScratch);
+      if (useHero) {
+        const heroStep = 0.715;
+        const hx0 = b.ix * heroStep;
+        const hy0 = b.iy * heroStep;
+        const hz0 = b.iz * heroStep;
+        const sliceRot = b.iy === 0 ? heroSliceAngle : -heroSliceAngle * 0.35;
+        const cH = Math.cos(sliceRot);
+        const sH = Math.sin(sliceRot);
+        pHero.set(hx0 * cH - hz0 * sH, hy0, hx0 * sH + hz0 * cH);
+        eScratch.set(0, sliceRot, 0);
+        qHero.setFromEuler(eScratch);
+        px += pHero.x * wHero;
+        py += pHero.y * wHero;
+        pz += pHero.z * wHero;
+      }
 
       // 2. WORK: Exploded modular blueprint — tiered layers rotated into architectural blueprint
-      const workSpreadXZ = 1.04 + hoverExpand;
-      const workSpreadY = 1.12 + hoverExpand * 0.55;
-      const layerAngle = b.iy * 0.58 + Math.sin(elapsed * 0.35 + b.iy) * 0.08 + velTwist * 0.18;
-      const cW = Math.cos(layerAngle);
-      const sW = Math.sin(layerAngle);
-      const wx0 = b.ix * workSpreadXZ;
-      const wz0 = b.iz * workSpreadXZ;
-      const floatY = Math.sin(elapsed * 0.85 + b.phase) * 0.055;
-      pWork.set(wx0 * cW - wz0 * sW, b.iy * workSpreadY + floatY, wx0 * sW + wz0 * cW);
-      eScratch.set(
-        b.iz * 0.14 * Math.sin(elapsed * 0.4 + b.phase),
-        layerAngle + (b.isCenter ? elapsed * 0.35 : 0),
-        b.ix * 0.12
-      );
-      qWork.setFromEuler(eScratch);
+      if (useWork) {
+        const workSpreadXZ = 1.04 + hoverExpand;
+        const workSpreadY = 1.12 + hoverExpand * 0.55;
+        const layerAngle = b.iy * 0.58 + Math.sin(elapsed * 0.35 + b.iy) * 0.08 + velTwist * 0.18;
+        const cW = Math.cos(layerAngle);
+        const sW = Math.sin(layerAngle);
+        const wx0 = b.ix * workSpreadXZ;
+        const wz0 = b.iz * workSpreadXZ;
+        const floatY = Math.sin(elapsed * 0.85 + b.phase) * 0.055;
+        pWork.set(wx0 * cW - wz0 * sW, b.iy * workSpreadY + floatY, wx0 * sW + wz0 * cW);
+        eScratch.set(
+          b.iz * 0.14 * Math.sin(elapsed * 0.4 + b.phase),
+          layerAngle + (b.isCenter ? elapsed * 0.35 : 0),
+          b.ix * 0.12
+        );
+        qWork.setFromEuler(eScratch);
+        px += pWork.x * wWork;
+        py += pWork.y * wWork;
+        pz += pWork.z * wWork;
+      }
 
       // 3. PRACTICE: Sweeping 3-ring interconnected orbital constellation around central core
-      if (b.isCenter) {
-        pPractice.set(0, Math.sin(elapsed * 0.9) * 0.06, 0);
-        eScratch.set(elapsed * 0.45, elapsed * 0.62, 0.25);
-        qPractice.setFromEuler(eScratch);
-      } else {
-        const orbitDir = b.ringIndex === 1 ? -1 : 1;
-        const angle = b.ringAngle + elapsed * (0.24 + b.ringIndex * 0.06) * orbitDir;
-        ringVec.set(
-          Math.cos(angle) * b.ringRadius,
-          Math.sin(angle * 2 + b.phase) * 0.08,
-          Math.sin(angle) * b.ringRadius
-        );
-        ringEuler.set(b.ringTiltX, 0, b.ringTiltZ);
-        ringVec.applyEuler(ringEuler);
-        pPractice.copy(ringVec);
+      if (usePractice) {
+        if (b.isCenter) {
+          pPractice.set(0, Math.sin(elapsed * 0.9) * 0.06, 0);
+          eScratch.set(elapsed * 0.45, elapsed * 0.62, 0.25);
+          qPractice.setFromEuler(eScratch);
+        } else {
+          const orbitDir = b.ringIndex === 1 ? -1 : 1;
+          const angle = b.ringAngle + elapsed * (0.24 + b.ringIndex * 0.06) * orbitDir;
+          ringVec.set(
+            Math.cos(angle) * b.ringRadius,
+            Math.sin(angle * 2 + b.phase) * 0.08,
+            Math.sin(angle) * b.ringRadius
+          );
+          ringEuler.set(b.ringTiltX, 0, b.ringTiltZ);
+          ringVec.applyEuler(ringEuler);
+          pPractice.copy(ringVec);
 
-        eScratch.set(b.ringTiltX + 0.35, -angle, b.ringTiltZ + elapsed * 0.2 * orbitDir);
-        qPractice.setFromEuler(eScratch);
+          eScratch.set(b.ringTiltX + 0.35, -angle, b.ringTiltZ + elapsed * 0.2 * orbitDir);
+          qPractice.setFromEuler(eScratch);
+        }
+        px += pPractice.x * wPractice;
+        py += pPractice.y * wPractice;
+        pz += pPractice.z * wPractice;
       }
 
       // 4. CONTACT: Reassembled heroic 3x3x3 monolith with crisp glowing seams on all 3 axes
-      const contactStep = 0.735 + contactBreathe;
-      pContact.set(b.ix * contactStep, b.iy * contactStep, b.iz * contactStep);
-      eScratch.set(0, 0, 0);
-      qContact.setFromEuler(eScratch);
+      if (useContact) {
+        const contactStep = 0.735 + contactBreathe;
+        pContact.set(b.ix * contactStep, b.iy * contactStep, b.iz * contactStep);
+        qContact.identity();
+        px += pContact.x * wContact;
+        py += pContact.y * wContact;
+        pz += pContact.z * wContact;
+      }
 
-      // Weighted blend across all 4 chapters
-      pFinal.set(
-        pHero.x * wHero + pWork.x * wWork + pPractice.x * wPractice + pContact.x * wContact,
-        pHero.y * wHero + pWork.y * wWork + pPractice.y * wPractice + pContact.y * wContact,
-        pHero.z * wHero + pWork.z * wWork + pPractice.z * wPractice + pContact.z * wContact
-      );
+      pFinal.set(px, py, pz);
 
       // Subtle scroll-velocity axial shear so fast scrolling feels tactile
       if (Math.abs(velTwist) > 0.002) {
@@ -273,11 +295,22 @@ export function createMatrixSculpture(
         pFinal.z = rz;
       }
 
-      // Smooth quaternion chain: Hero -> Work -> Practice -> Contact
-      qFinal.copy(qHero);
-      if (tToWork > 0.0001) qFinal.slerp(qWork, tToWork);
-      if (tToPractice > 0.0001) qFinal.slerp(qPractice, tToPractice);
-      if (tToContact > 0.0001) qFinal.slerp(qContact, tToContact);
+      // Smooth quaternion chain (exact equivalence, skipping zero-weight stages)
+      if (useHero) {
+        qFinal.copy(qHero);
+        if (useWork) qFinal.slerp(qWork, tToWork);
+        if (usePractice) qFinal.slerp(qPractice, tToPractice);
+        if (useContact) qFinal.slerp(qContact, tToContact);
+      } else if (useWork) {
+        qFinal.copy(qWork);
+        if (usePractice) qFinal.slerp(qPractice, tToPractice);
+        if (useContact) qFinal.slerp(qContact, tToContact);
+      } else if (usePractice) {
+        qFinal.copy(qPractice);
+        if (useContact) qFinal.slerp(qContact, tToContact);
+      } else {
+        qFinal.copy(qContact);
+      }
 
       // Scale morph: full blocks in Monolith/Contact, sleeker nodes in Orbital Practice
       let blockScale =

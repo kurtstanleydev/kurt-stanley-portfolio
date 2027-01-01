@@ -38,16 +38,26 @@ export function LabEditorialHero({
     lastY: 0,
   });
 
-  // Velocity-modulated continuous typographic marquee (desktop + mobile)
+  // Velocity-modulated continuous typographic marquee (desktop only; auto-pauses off-screen)
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const track = marqueeTrackRef.current;
+    if (!track) return;
 
     let rafId = 0;
     let offset = 0;
     let direction = -1;
     let lastTime = performance.now();
+    let halfWidth = track.scrollWidth * 0.5;
+    let isVisible = halfWidth > 0;
+
+    const measure = () => {
+      halfWidth = track.scrollWidth * 0.5;
+    };
 
     const tick = (now: number) => {
+      rafId = 0;
+      if (!isVisible || halfWidth <= 0) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -59,23 +69,61 @@ export function LabEditorialHero({
         const speed = 38 + Math.min(Math.abs(vel) * 240, 340);
         offset += direction * speed * dt;
 
-        const track = marqueeTrackRef.current;
         const skew = Math.max(-7, Math.min(7, vel * 3.8));
-        if (track && track.offsetParent !== null) {
-          const halfWidth = track.scrollWidth * 0.5;
-          if (halfWidth > 0) {
-            let localOffset = offset % halfWidth;
-            if (localOffset > 0) localOffset -= halfWidth;
-            track.style.transform = `translate3d(${localOffset.toFixed(1)}px, 0, 0) skewX(${skew.toFixed(2)}deg)`;
-          }
-        }
+        let localOffset = offset % halfWidth;
+        if (localOffset > 0) localOffset -= halfWidth;
+        track.style.transform = `translate3d(${localOffset.toFixed(1)}px, 0, 0) skewX(${skew.toFixed(2)}deg)`;
       }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    const start = () => {
+      if (rafId !== 0 || !isVisible || halfWidth <= 0) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const stop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            measure();
+            if (isVisible && halfWidth > 0) start();
+            else stop();
+          })
+        : null;
+    ro?.observe(track);
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = Boolean(entries[0]?.isIntersecting);
+              if (isVisible) {
+                measure();
+                start();
+              } else {
+                stop();
+              }
+            },
+            { threshold: 0 }
+          )
+        : null;
+    io?.observe(track);
+
+    if (isVisible) start();
+    return () => {
+      stop();
+      ro?.disconnect();
+      io?.disconnect();
+    };
   }, [scrollMetricsRef]);
 
   const handleStageTouchDown = (e: React.PointerEvent<HTMLDivElement>) => {

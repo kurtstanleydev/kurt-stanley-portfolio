@@ -127,6 +127,10 @@ export function LabExhibitionCanvas({
     let lastX = 0;
     let lastY = 0;
 
+    // Cached canvas rect (eliminates forced layout read on every pointermove)
+    let canvasRect = renderer.domElement.getBoundingClientRect();
+    let needsStaticRender = false;
+
     const onPointerDown = (e: PointerEvent) => {
       if (pausedRef.current || e.button !== 0) return;
       dragging = true;
@@ -143,9 +147,8 @@ export function LabExhibitionCanvas({
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      const ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-      const ndcY = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+      const ndcX = ((e.clientX - canvasRect.left) / Math.max(1, canvasRect.width)) * 2 - 1;
+      const ndcY = -((e.clientY - canvasRect.top) / Math.max(1, canvasRect.height)) * 2 + 1;
       api.setPointerNdc(ndcX, ndcY);
 
       if (!dragging || pausedRef.current) return;
@@ -167,9 +170,8 @@ export function LabExhibitionCanvas({
 
       if (pausedRef.current) return;
       if (movedDist < 9 && Math.hypot(e.clientX - startX, e.clientY - startY) < 9) {
-        const rect = renderer.domElement.getBoundingClientRect();
-        const ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-        const ndcY = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+        const ndcX = ((e.clientX - canvasRect.left) / Math.max(1, canvasRect.width)) * 2 - 1;
+        const ndcY = -((e.clientY - canvasRect.top) / Math.max(1, canvasRect.height)) * 2 + 1;
         const hit = api.pickAtNdc(ndcX, ndcY);
         if (hit) {
           audio.playOpen();
@@ -231,7 +233,13 @@ export function LabExhibitionCanvas({
       if (!host) return;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
       api.resize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
+      canvasRect = renderer.domElement.getBoundingClientRect();
+      if (pausedRef.current) needsStaticRender = true;
     };
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(host);
 
     const onVisibility = () => {
       audio.setTemporarilyMuted(document.hidden);
@@ -267,27 +275,30 @@ export function LabExhibitionCanvas({
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
+      if (pausedRef.current) {
+        if (needsStaticRender && !document.hidden && contextGuard.checkAlive()) {
+          needsStaticRender = false;
+          api.renderStatic();
+        }
+        rafId = window.requestAnimationFrame(animate);
+        return;
+      }
+
       if (!document.hidden && contextGuard.checkAlive()) {
         elapsed += dt;
 
-        if (pausedRef.current) {
-          walkFrame.forward = 0;
-          walkFrame.strafe = 0;
-          walkFrame.sprint = false;
-        } else {
-          const kbFwd =
-            (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp') ? 1 : 0) -
-            (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0);
-          const kbStrafe =
-            (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight') ? 1 : 0) -
-            (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft') ? 1 : 0);
-          const mob = mobileWalkRef.current;
+        const kbFwd =
+          (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp') ? 1 : 0) -
+          (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0);
+        const kbStrafe =
+          (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight') ? 1 : 0) -
+          (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft') ? 1 : 0);
+        const mob = mobileWalkRef.current;
 
-          walkFrame.forward = kbFwd !== 0 ? kbFwd : mob ? mob.forward : 0;
-          walkFrame.strafe = kbStrafe !== 0 ? kbStrafe : mob ? mob.strafe : 0;
-          walkFrame.sprint =
-            pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight');
-        }
+        walkFrame.forward = kbFwd !== 0 ? kbFwd : mob ? mob.forward : 0;
+        walkFrame.strafe = kbStrafe !== 0 ? kbStrafe : mob ? mob.strafe : 0;
+        walkFrame.sprint =
+          pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight');
 
         const { focusedIndex, hoveredIndex, moveSpeed, footstepTriggered } = api.tick(
           dt,
@@ -331,6 +342,7 @@ export function LabExhibitionCanvas({
       clearRetry();
       sceneApiRef.current = null;
       window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);

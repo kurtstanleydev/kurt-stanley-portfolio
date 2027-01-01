@@ -136,12 +136,24 @@ export function createV3FluidSim(
   });
   scene.add(new THREE.Mesh(geo, mat));
 
+  // Sleep ping-pong offscreen passes once wakes fully dissipate (~2.3s at 60fps: 0.946^140 < 0.0005)
+  let activeFrames = 0;
+
   return {
     get texture() {
       return rtA.texture;
     },
     supported: true,
     update(renderer, pointerUvX, pointerUvY, deltaX, deltaY, aspect) {
+      const hasInput = Math.abs(deltaX) > 0.00035 || Math.abs(deltaY) > 0.00035 || uniforms.uPulse.value > 0.005;
+      if (hasInput) {
+        activeFrames = 140;
+      } else if (activeFrames <= 0) {
+        return;
+      } else {
+        activeFrames -= 1;
+      }
+
       uniforms.uPrev.value = rtA.texture;
       uniforms.uPointer.value.set(pointerUvX, pointerUvY);
       uniforms.uDelta.value.set(deltaX, deltaY);
@@ -162,6 +174,7 @@ export function createV3FluidSim(
     pulse(uvX, uvY) {
       uniforms.uPulsePos.value.set(uvX, uvY);
       uniforms.uPulse.value = 1.0;
+      activeFrames = 140;
     },
     dispose() {
       geo.dispose();

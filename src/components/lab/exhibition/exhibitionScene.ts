@@ -21,6 +21,7 @@ export interface ExhibitionSceneApi {
   setPointerNdc: (x: number, y: number) => void;
   pickAtNdc: (x: number, y: number) => { projectIndex: number } | null;
   resize: (width: number, height: number) => void;
+  renderStatic: () => void;
   tick: (
     dt: number,
     elapsed: number,
@@ -79,6 +80,7 @@ export function createExhibitionScene(
     rotundaRadius,
     totalSlots,
     plateCenterY,
+    renderer.capabilities.getMaxAnisotropy(),
     () => disposed
   );
   const { slots, hitMeshes } = plates;
@@ -115,7 +117,8 @@ export function createExhibitionScene(
   let targetPitch = pitch;
   let arrivalAge = 0;
 
-  let autoTargetPos: THREE.Vector3 | null = null;
+  const autoTargetPosVec = new THREE.Vector3();
+  let hasAutoTarget = false;
   let autoTargetYaw: number | null = null;
   let scrollOrbitVel = 0;
   let orbitAngle = -0.92;
@@ -125,6 +128,11 @@ export function createExhibitionScene(
   let lastStrideHalf = 0;
   let hoveredSlot = -1;
   let currentFocusedProject = 0;
+  let raycastDirty = true;
+  let lastRayCamX = NaN;
+  let lastRayCamZ = NaN;
+  let lastRayYaw = NaN;
+  let lastRayPitch = NaN;
 
   const pointerTarget = new THREE.Vector2(0, 0);
   const pointerSmooth = new THREE.Vector2(0, 0);
@@ -134,7 +142,7 @@ export function createExhibitionScene(
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   const cancelAutopilot = () => {
-    autoTargetPos = null;
+    hasAutoTarget = false;
     autoTargetYaw = null;
   };
 
@@ -145,7 +153,8 @@ export function createExhibitionScene(
     const standAngle = slot.theta - 0.14;
     const tx = Math.sin(standAngle) * standR;
     const tz = -Math.cos(standAngle) * standR;
-    autoTargetPos = new THREE.Vector3(tx, 1.48, tz);
+    autoTargetPosVec.set(tx, 1.48, tz);
+    hasAutoTarget = true;
     autoTargetYaw = Math.atan2(-(slot.worldX - tx), -(slot.worldZ - tz));
     orbitAngle = standAngle;
   };
@@ -196,7 +205,10 @@ export function createExhibitionScene(
       setAutopilotToSlot(findNearestSlotForProject(nextProj));
     },
     setPointerNdc: (x, y) => {
-      pointerTarget.set(x, y);
+      if (Math.abs(x - pointerTarget.x) > 0.0005 || Math.abs(y - pointerTarget.y) > 0.0005) {
+        pointerTarget.set(x, y);
+        raycastDirty = true;
+      }
     },
     pickAtNdc: (x, y) => {
       rayNdc.set(x, y);
@@ -206,6 +218,9 @@ export function createExhibitionScene(
       return { projectIndex: hits[0].object.userData.projectIndex as number };
     },
     resize,
+    renderStatic: () => {
+      renderer.render(scene, camera);
+    },
     tick: (dt, elapsed, walkInput) => {
       arrivalAge += dt;
       const hasManualWalk =
@@ -243,9 +258,9 @@ export function createExhibitionScene(
         const lz = -Math.cos(lookAheadAngle) * rotundaRadius;
         const desiredOrbitYaw = Math.atan2(-(lx - playerPos.x), -(lz - playerPos.z));
         targetYaw += wrapAngleDiff(desiredOrbitYaw, targetYaw) * Math.min(1, dt * 4.5);
-      } else if (autoTargetPos && autoTargetYaw !== null) {
-        const dx = autoTargetPos.x - playerPos.x;
-        const dz = autoTargetPos.z - playerPos.z;
+      } else if (hasAutoTarget && autoTargetYaw !== null) {
+        const dx = autoTargetPosVec.x - playerPos.x;
+        const dz = autoTargetPosVec.z - playerPos.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 0.12) {
           const pull = Math.min(7.5, dist * 3.2);
@@ -312,11 +327,24 @@ export function createExhibitionScene(
       visitorFillLight.position.set(camera.position.x, 3.2, camera.position.z);
 
       if (!isCoarse && !isDragging) {
-        raycaster.setFromCamera(pointerTarget, camera);
-        const hits = raycaster.intersectObjects(hitMeshes, false);
-        hoveredSlot = hits.length > 0 ? (hits[0].object.userData.slotIndex as number) : -1;
+        const camMoved =
+          Math.abs(camera.position.x - lastRayCamX) > 0.004 ||
+          Math.abs(camera.position.z - lastRayCamZ) > 0.004 ||
+          Math.abs(euler.y - lastRayYaw) > 0.002 ||
+          Math.abs(euler.x - lastRayPitch) > 0.002;
+        if (raycastDirty || camMoved) {
+          raycastDirty = false;
+          lastRayCamX = camera.position.x;
+          lastRayCamZ = camera.position.z;
+          lastRayYaw = euler.y;
+          lastRayPitch = euler.x;
+          raycaster.setFromCamera(pointerTarget, camera);
+          const hits = raycaster.intersectObjects(hitMeshes, false);
+          hoveredSlot = hits.length > 0 ? (hits[0].object.userData.slotIndex as number) : -1;
+        }
       } else {
         hoveredSlot = -1;
+        raycastDirty = true;
       }
 
       camera.getWorldDirection(lookDir);
@@ -346,10 +374,15 @@ export function createExhibitionScene(
         s.uniforms.uVelocity.value = moveSpeed * 0.2;
         s.uniforms.uCameraPos.value.copy(camera.position);
 
-        s.mirrorUniforms.uFocus.value = focus;
-        s.mirrorUniforms.uHover.value = nextHover;
-        s.mirrorUniforms.uVelocity.value = moveSpeed * 0.2;
-        s.mirrorUniforms.uCameraPos.value.copy(camera.position);
+        // Cull reflections for exhibits well behind the visitor's view frustum
+        const mirrorVisible = align > -0.35 && dist < 39.5;
+        s.mirrorMesh.visible = mirrorVisible;
+        if (mirrorVisible) {
+          s.mirrorUniforms.uFocus.value = focus;
+          s.mirrorUniforms.uHover.value = nextHover;
+          s.mirrorUniforms.uVelocity.value = moveSpeed * 0.2;
+          s.mirrorUniforms.uCameraPos.value.copy(camera.position);
+        }
       }
 
       currentFocusedProject = slots[bestSlotIdx].projectIndex;

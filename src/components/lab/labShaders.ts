@@ -195,6 +195,9 @@ export const MEDIA_FRAGMENT = /* glsl */ `
   }
 
   vec3 sampleWithSplit(sampler2D tex, vec2 uv, vec2 shift) {
+    if (dot(shift, shift) < 0.00000004) {
+      return texture2D(tex, clamp(uv, 0.002, 0.998)).rgb;
+    }
     float r = texture2D(tex, clamp(uv + shift, 0.002, 0.998)).r;
     float g = texture2D(tex, clamp(uv, 0.002, 0.998)).g;
     float b = texture2D(tex, clamp(uv - shift, 0.002, 0.998)).b;
@@ -204,11 +207,12 @@ export const MEDIA_FRAGMENT = /* glsl */ `
   void main() {
     vec2 shift = uVelocity * 0.0065;
     vec2 uvCur = coverUv(vUv, uCurrentAspect, uPlaneAspect);
-    vec2 uvPrev = coverUv(vUv, uPrevAspect, uPlaneAspect);
-
-    vec3 colPrev = sampleWithSplit(uTexPrev, uvPrev, shift);
-    vec3 colCur = sampleWithSplit(uTexCurrent, uvCur, shift);
-    vec3 col = mix(colPrev, colCur, smoothstep(0.0, 1.0, uMix));
+    vec3 col = sampleWithSplit(uTexCurrent, uvCur, shift);
+    if (uMix < 0.999) {
+      vec2 uvPrev = coverUv(vUv, uPrevAspect, uPlaneAspect);
+      vec3 colPrev = sampleWithSplit(uTexPrev, uvPrev, shift);
+      col = mix(colPrev, col, smoothstep(0.0, 1.0, uMix));
+    }
 
     // Crisp 1px architectural frame border & subtle edge vignette
     float edgeX = min(vUv.x, 1.0 - vUv.x);

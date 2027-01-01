@@ -116,46 +116,10 @@ export function createV3PhysicsCluster(
   const geoRing = new THREE.TorusGeometry(0.52, 0.072, isCoarse ? 14 : 20, isCoarse ? 32 : 48);
   const geometries = [geoSphere, geoCapsule, geoTorus, geoRing];
 
-  const matObsidian = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#0B0D12'),
-    metalness: 0.9,
-    roughness: 0.08,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.5,
-  });
-
-  const matCobalt = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#1A4BFF'),
-    emissive: new THREE.Color('#1A4BFF'),
-    emissiveIntensity: 0.02,
-    metalness: 0.22,
-    roughness: 0.1,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.35,
-  });
-
-  const matVermilion = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#FF4D1C'),
-    emissive: new THREE.Color('#FF4D1C'),
-    emissiveIntensity: 0.03,
-    metalness: 0.14,
-    roughness: 0.13,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.3,
-  });
-
-  const matChrome = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#EFECE6'),
-    metalness: 0.95,
-    roughness: 0.05,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.65,
-  });
-
+  const matObsidian = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#0B0D12'), metalness: 0.9, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.5 });
+  const matCobalt = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#1A4BFF'), emissive: new THREE.Color('#1A4BFF'), emissiveIntensity: 0.02, metalness: 0.22, roughness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.35 });
+  const matVermilion = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#FF4D1C'), emissive: new THREE.Color('#FF4D1C'), emissiveIntensity: 0.03, metalness: 0.14, roughness: 0.13, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.3 });
+  const matChrome = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#EFECE6'), metalness: 0.95, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.65 });
   const materials = [matObsidian, matCobalt, matVermilion, matChrome];
 
   const count = isCoarse ? 10 : 18;
@@ -212,6 +176,7 @@ export function createV3PhysicsCluster(
   const wavePos = new THREE.Vector3();
   const workPos = new THREE.Vector3();
   const footerPos = new THREE.Vector3();
+  let bodiesVisible = true;
 
   const update: V3PhysicsCluster['update'] = ({
     dt,
@@ -228,15 +193,14 @@ export function createV3PhysicsCluster(
     pointerActive,
     isMobile,
   }) => {
-    // Clean lighting calibration: crisp light gallery -> true pitch obsidian -> royal cobalt footer
-    keyLight.intensity = THREE.MathUtils.lerp(2.4, 1.35, darkness) + cobalt * 0.75;
-    cobaltFill.intensity = THREE.MathUtils.lerp(3.6, 7.6, darkness) + cobalt * 5.0;
-    vermilionRim.intensity = THREE.MathUtils.lerp(3.8, 8.2, darkness) + cobalt * 3.5;
+    // Normalized act weights (always sum cleanly)
+    const wMani = Math.max(0, Math.min(1, darkness * (1 - cobalt)));
+    const wFoot = Math.max(0, Math.min(1, cobalt));
+    const wWork = Math.max(0, Math.min(1, workWeight * (1 - wMani) * (1 - wFoot)));
+    const wHero = Math.max(0, 1 - wMani - wWork - wFoot);
 
-    matCobalt.emissiveIntensity = THREE.MathUtils.lerp(0.02, 0.34, darkness) + cobalt * 0.14;
-    matVermilion.emissiveIntensity = THREE.MathUtils.lerp(0.03, 0.40, darkness) + cobalt * 0.22;
-    matObsidian.envMapIntensity = THREE.MathUtils.lerp(1.55, 1.05, darkness) + cobalt * 0.55;
-    matChrome.envMapIntensity = THREE.MathUtils.lerp(1.65, 0.78, darkness) + cobalt * 0.7;
+    const workHide = smoothstep(0.32, 0.78, wWork);
+    const scaleMul = Math.max(0, (1 - workHide) * (isMobile ? (1 - wFoot * 0.2) : 1));
 
     // Halo rings strictly in Obsidian Philosophy act
     const haloAlpha = Math.max(0, darkness - cobalt);
@@ -248,11 +212,24 @@ export function createV3PhysicsCluster(
       haloMats[1].opacity = haloAlpha * 0.24;
     }
 
-    // Normalized act weights (always sum cleanly)
-    const wMani = Math.max(0, Math.min(1, darkness * (1 - cobalt)));
-    const wFoot = Math.max(0, Math.min(1, cobalt));
-    const wWork = Math.max(0, Math.min(1, workWeight * (1 - wMani) * (1 - wFoot)));
-    const wHero = Math.max(0, 1 - wMani - wWork - wFoot);
+    // Fast path while deep inside Featured Archive (all 18 meshes hidden): skip N^2 collisions & trig
+    if (scaleMul <= 0.03) {
+      if (bodiesVisible) {
+        for (let i = 0; i < bodies.length; i++) bodies[i].mesh.visible = false;
+        bodiesVisible = false;
+      }
+      return 0;
+    }
+
+    // Clean lighting calibration: crisp light gallery -> true pitch obsidian -> royal cobalt footer
+    keyLight.intensity = THREE.MathUtils.lerp(2.4, 1.35, darkness) + cobalt * 0.75;
+    cobaltFill.intensity = THREE.MathUtils.lerp(3.6, 7.6, darkness) + cobalt * 5.0;
+    vermilionRim.intensity = THREE.MathUtils.lerp(3.8, 8.2, darkness) + cobalt * 3.5;
+
+    matCobalt.emissiveIntensity = THREE.MathUtils.lerp(0.02, 0.34, darkness) + cobalt * 0.14;
+    matVermilion.emissiveIntensity = THREE.MathUtils.lerp(0.03, 0.40, darkness) + cobalt * 0.22;
+    matObsidian.envMapIntensity = THREE.MathUtils.lerp(1.55, 1.05, darkness) + cobalt * 0.55;
+    matChrome.envMapIntensity = THREE.MathUtils.lerp(1.65, 0.78, darkness) + cobalt * 0.7;
 
     if (pointerActive) {
       rayDir.set(pointerNdc.x, pointerNdc.y, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -273,95 +250,121 @@ export function createV3PhysicsCluster(
     const boundX = isMobile ? 1.85 : 4.2;
     const boundYMin = isMobile ? -0.35 : -2.35;
     const boundYMax = isMobile ? 2.15 : 2.35;
-    const workHide = smoothstep(0.32, 0.78, wWork);
-    const scaleMul = Math.max(0, (1 - workHide) * (isMobile ? (1 - wFoot * 0.2) : 1));
+
+    const useHero = wHero > 0.001;
+    const useMani = wMani > 0.001;
+    const useWork = wWork > 0.001;
+    const useFoot = wFoot > 0.001;
+    const mToTunnel = useMani ? smoothstep(0.24, 0.40, manifestoProgress) : 0;
+    const mToWave = useMani ? smoothstep(0.60, 0.76, manifestoProgress) : 0;
+    const mW1 = 1 - mToTunnel;
+    const mW2 = mToTunnel * (1 - mToWave);
+    const mW3 = mToWave;
 
     let maxBump = 0;
 
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
       const orbitT = elapsed * (0.25 + (i % 3) * 0.05) + b.ringAngle;
+      let tx = 0;
+      let ty = 0;
+      let tz = 0;
 
-      // Act I (Hero): Magnetic cluster, Zero-G free drift, or Pointer Vortex
-      if (isVortex) {
-        const vx = pointerActive ? THREE.MathUtils.clamp(cursorWorld.x, -2.6, 2.6) : 0;
-        const vy = pointerActive ? THREE.MathUtils.clamp(cursorWorld.y, -1.4, 1.4) : (isMobile ? 0.65 : 0);
-        const vR = (isMobile ? 1.02 : 1.72) + (i % 3) * 0.24;
-        const vA = b.ringAngle + elapsed * (1.35 + (i % 2) * 0.45);
-        heroPos.set(vx + Math.cos(vA) * vR, vy + Math.sin(vA) * (vR * 0.68), Math.sin(vA * 2) * 0.65 - 0.7);
-      } else {
-        const heroR = isMobile ? 0.94 : 1.56;
-        heroPos.set(
-          Math.cos(orbitT * 0.7 + b.seed) * heroR * (0.58 + 0.42 * Math.sin(b.seed)),
-          (isMobile ? 0.74 : 0.02) + Math.sin(orbitT * 0.55 + b.seed * 1.4) * heroR * 0.52,
-          Math.sin(orbitT * 0.6 + b.seed) * 0.65 - (isMobile ? 0.85 : 0.65)
-        );
+      if (useHero) {
+        if (isVortex) {
+          const vx = pointerActive ? THREE.MathUtils.clamp(cursorWorld.x, -2.6, 2.6) : 0;
+          const vy = pointerActive ? THREE.MathUtils.clamp(cursorWorld.y, -1.4, 1.4) : (isMobile ? 0.65 : 0);
+          const vR = (isMobile ? 1.02 : 1.72) + (i % 3) * 0.24;
+          const vA = b.ringAngle + elapsed * (1.35 + (i % 2) * 0.45);
+          heroPos.set(vx + Math.cos(vA) * vR, vy + Math.sin(vA) * (vR * 0.68), Math.sin(vA * 2) * 0.65 - 0.7);
+        } else {
+          const heroR = isMobile ? 0.94 : 1.56;
+          heroPos.set(
+            Math.cos(orbitT * 0.7 + b.seed) * heroR * (0.58 + 0.42 * Math.sin(b.seed)),
+            (isMobile ? 0.74 : 0.02) + Math.sin(orbitT * 0.55 + b.seed * 1.4) * heroR * 0.52,
+            Math.sin(orbitT * 0.6 + b.seed) * 0.65 - (isMobile ? 0.85 : 0.65)
+          );
+        }
+        tx += heroPos.x * wHero;
+        ty += heroPos.y * wHero;
+        tz += heroPos.z * wHero;
       }
 
-      // Act II (Obsidian Philosophy): 3 Distinct Scroll-Scrubbed 3D Choreographies
-      // Beat 01 (0..0.34): Counter-gliding twin architectural pillars along left/right flanks
-      const colSlot = ((i / bodies.length) * 2 - 1);
-      const pillarFlow = ((((colSlot + elapsed * 0.16 * b.sideSign) % 2) + 2) % 2) - 1;
-      pillarPos.set(
-        b.sideSign * (isMobile ? 2.55 : 4.25) + Math.sin(elapsed * 0.7 + b.seed) * 0.28,
-        pillarFlow * (isMobile ? 2.85 : 2.95),
-        Math.cos(pillarFlow * Math.PI + b.seed) * 0.8 - (isMobile ? 2.0 : 1.35)
-      );
+      if (useMani) {
+        let mx = 0;
+        let my = 0;
+        let mz = 0;
+        if (mW1 > 0.001) {
+          const colSlot = (i / bodies.length) * 2 - 1;
+          const pillarFlow = ((((colSlot + elapsed * 0.16 * b.sideSign) % 2) + 2) % 2) - 1;
+          pillarPos.set(
+            b.sideSign * (isMobile ? 2.55 : 4.25) + Math.sin(elapsed * 0.7 + b.seed) * 0.28,
+            pillarFlow * (isMobile ? 2.85 : 2.95),
+            Math.cos(pillarFlow * Math.PI + b.seed) * 0.8 - (isMobile ? 2.0 : 1.35)
+          );
+          mx += pillarPos.x * mW1;
+          my += pillarPos.y * mW1;
+          mz += pillarPos.z * mW1;
+        }
+        if (mW2 > 0.001) {
+          const tunnelCycle = ((i / bodies.length) + elapsed * 0.22 + manifestoProgress * 1.4) % 1;
+          const tunnelZ = (isMobile ? -6.8 : -6.2) + tunnelCycle * (isMobile ? 7.0 : 9.6);
+          const tunnelAngle = b.ringAngle + tunnelCycle * Math.PI * 1.65;
+          const tunnelR = (isMobile ? 2.75 : 3.25) * (0.86 + tunnelCycle * 0.34);
+          tunnelPos.set(
+            Math.cos(tunnelAngle) * tunnelR,
+            Math.sin(tunnelAngle) * (tunnelR * (isMobile ? 0.82 : 0.64)),
+            tunnelZ
+          );
+          mx += tunnelPos.x * mW2;
+          my += tunnelPos.y * mW2;
+          mz += tunnelPos.z * mW2;
+        }
+        if (mW3 > 0.001) {
+          const laneIdx = Math.floor(i / 2) / Math.max(1, Math.floor(bodies.length / 2) - 1);
+          const waveX = (laneIdx * 2 - 1) * (isMobile ? 2.65 : 4.85);
+          const wavePhase = laneIdx * Math.PI * 2.2 - elapsed * 1.65 * b.ringLayer;
+          wavePos.set(
+            waveX,
+            b.ringLayer * (isMobile ? 2.45 : 1.85) + Math.sin(wavePhase) * 0.42,
+            Math.cos(wavePhase) * 0.8 - (isMobile ? 1.95 : 1.45)
+          );
+          mx += wavePos.x * mW3;
+          my += wavePos.y * mW3;
+          mz += wavePos.z * mW3;
+        }
+        maniPos.set(mx, my, mz);
+        tx += maniPos.x * wMani;
+        ty += maniPos.y * wMani;
+        tz += maniPos.z * wMani;
+      }
 
-      // Beat 02 (0.34..0.67): Deep 3D Z-Axis Perspective Tunnel Flight with clear optical center corridor
-      const tunnelCycle = ((i / bodies.length) + elapsed * 0.22 + manifestoProgress * 1.4) % 1;
-      const tunnelZ = (isMobile ? -6.8 : -6.2) + tunnelCycle * (isMobile ? 7.0 : 9.6);
-      const tunnelAngle = b.ringAngle + tunnelCycle * Math.PI * 1.65;
-      const tunnelR = (isMobile ? 2.75 : 3.25) * (0.86 + tunnelCycle * 0.34);
-      tunnelPos.set(
-        Math.cos(tunnelAngle) * tunnelR,
-        Math.sin(tunnelAngle) * (tunnelR * (isMobile ? 0.82 : 0.64)),
-        tunnelZ
-      );
+      if (useWork) {
+        const edgeX = isMobile ? b.sideSign * 5.2 : b.sideSign * 8.2;
+        workPos.set(
+          edgeX + Math.sin(elapsed * 0.4 + b.seed) * 0.25,
+          Math.cos(orbitT * 0.5 + b.seed) * 2.2,
+          -4.6
+        );
+        tx += workPos.x * wWork;
+        ty += workPos.y * wWork;
+        tz += workPos.z * wWork;
+      }
 
-      // Beat 03 (0.67..1.00): Synchronized Dual Horizon Sine-Wave Ribbons (top & bottom sweep)
-      const laneIdx = Math.floor(i / 2) / Math.max(1, Math.floor(bodies.length / 2) - 1);
-      const waveX = (laneIdx * 2 - 1) * (isMobile ? 2.65 : 4.85);
-      const wavePhase = laneIdx * Math.PI * 2.2 - elapsed * 1.65 * b.ringLayer;
-      wavePos.set(
-        waveX,
-        b.ringLayer * (isMobile ? 2.45 : 1.85) + Math.sin(wavePhase) * 0.42,
-        Math.cos(wavePhase) * 0.8 - (isMobile ? 1.95 : 1.45)
-      );
+      if (useFoot) {
+        const fAngle = b.ringAngle + elapsed * 0.42;
+        const fR = isMobile ? 1.14 : 1.72;
+        footerPos.set(
+          (isMobile ? 0.04 : 2.38) + Math.cos(fAngle) * fR,
+          (isMobile ? -0.02 : 0.82) + Math.sin(fAngle) * (fR * (isMobile ? 0.36 : 0.52)),
+          Math.sin(fAngle * 2.0 + b.seed) * 0.42 - (isMobile ? 2.05 : 1.65)
+        );
+        tx += footerPos.x * wFoot;
+        ty += footerPos.y * wFoot;
+        tz += footerPos.z * wFoot;
+      }
 
-      const mToTunnel = smoothstep(0.24, 0.40, manifestoProgress);
-      const mToWave = smoothstep(0.60, 0.76, manifestoProgress);
-      const mW1 = 1 - mToTunnel;
-      const mW2 = mToTunnel * (1 - mToWave);
-      const mW3 = mToWave;
-      maniPos.set(
-        pillarPos.x * mW1 + tunnelPos.x * mW2 + wavePos.x * mW3,
-        pillarPos.y * mW1 + tunnelPos.y * mW2 + wavePos.y * mW3,
-        pillarPos.z * mW1 + tunnelPos.z * mW2 + wavePos.z * mW3
-      );
-
-      // Act III (Alabaster WebGL Gallery): Recede cleanly & scale to 0 so project plates stay 100% unobstructed
-      const edgeX = isMobile ? b.sideSign * 5.2 : b.sideSign * 8.2;
-      workPos.set(
-        edgeX + Math.sin(elapsed * 0.4 + b.seed) * 0.25,
-        Math.cos(orbitT * 0.5 + b.seed) * 2.2,
-        -4.6
-      );
-
-      // Act IV (Electric Cobalt Footer): Centered cleanly in open mid-stage window on mobile/tablet
-      const fAngle = b.ringAngle + elapsed * 0.42;
-      const fR = isMobile ? 1.14 : 1.72;
-      footerPos.set(
-        (isMobile ? 0.04 : 2.38) + Math.cos(fAngle) * fR,
-        (isMobile ? -0.02 : 0.82) + Math.sin(fAngle) * (fR * (isMobile ? 0.36 : 0.52)),
-        Math.sin(fAngle * 2.0 + b.seed) * 0.42 - (isMobile ? 2.05 : 1.65)
-      );
-
-      b.target.set(
-        heroPos.x * wHero + maniPos.x * wMani + workPos.x * wWork + footerPos.x * wFoot,
-        heroPos.y * wHero + maniPos.y * wMani + workPos.y * wWork + footerPos.y * wFoot,
-        heroPos.z * wHero + maniPos.z * wMani + workPos.z * wWork + footerPos.z * wFoot
-      );
+      b.target.set(tx, ty, tz);
 
       b.vel.x += (b.target.x - b.pos.x) * springK * clampedDt;
       b.vel.y += ((b.target.y - b.pos.y) * springK + scrollKickY * (0.35 + (i % 3) * 0.18)) * clampedDt;
@@ -429,12 +432,13 @@ export function createV3PhysicsCluster(
       }
     }
 
+    bodiesVisible = true;
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
       b.mesh.position.copy(b.pos);
       const liveScale = b.baseScale * scaleMul;
-      b.mesh.visible = scaleMul > 0.03;
-      if (b.mesh.visible) b.mesh.scale.setScalar(liveScale);
+      b.mesh.visible = true;
+      b.mesh.scale.setScalar(liveScale);
       b.mesh.rotation.x += (b.rotVel.x + b.vel.y * 0.25) * clampedDt;
       b.mesh.rotation.y += (b.rotVel.y + b.vel.x * 0.25) * clampedDt;
       b.mesh.rotation.z += b.rotVel.z * clampedDt;

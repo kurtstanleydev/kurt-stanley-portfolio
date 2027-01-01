@@ -85,6 +85,10 @@ void main() {
   vec3 col;
 
   if (uIsReflection > 0.5) {
+    // Early-out beyond distance fade horizon (saves 6 texture taps + 3 noise evaluations per far pixel)
+    float camDist = length(uCameraPos - vWorldPos);
+    if (camDist > 38.2) discard;
+
     // Anisotropic vertically-streaked reflection distorted by wet basalt micro-roughness
     float stoneWave = noise2(vWorldPos.xz * 1.35) - 0.5;
     float microRipple = noise2(vWorldPos.xz * 4.8) - 0.5;
@@ -105,7 +109,6 @@ void main() {
 
     float floorFade = pow(1.0 - vUv.y, 1.3);
     float wetPatch = 0.66 + 0.34 * noise2(vWorldPos.xz * 0.65 + 2.3);
-    float camDist = length(uCameraPos - vWorldPos);
     float distFade = smoothstep(38.0, 10.0, camDist);
     float alpha = uOpacity * floorFade * wetPatch * distFade * (0.58 + uFocus * 0.22);
     gl_FragColor = vec4(col, alpha);
@@ -115,10 +118,14 @@ void main() {
   // Primary museum glass exhibit plate
   if (insideArt) {
     float chroma = min(abs(uVelocity) * 0.0022, 0.006);
-    float r = texture2D(uTexture, clamp(sampleUv + vec2(chroma, 0.0), 0.002, 0.998)).r;
-    float g = texture2D(uTexture, sampleUv).g;
-    float b = texture2D(uTexture, clamp(sampleUv - vec2(chroma, 0.0), 0.002, 0.998)).b;
-    col = vec3(r, g, b);
+    if (chroma > 0.0002) {
+      float r = texture2D(uTexture, clamp(sampleUv + vec2(chroma, 0.0), 0.002, 0.998)).r;
+      float g = texture2D(uTexture, sampleUv).g;
+      float b = texture2D(uTexture, clamp(sampleUv - vec2(chroma, 0.0), 0.002, 0.998)).b;
+      col = vec3(r, g, b);
+    } else {
+      col = texture2D(uTexture, sampleUv).rgb;
+    }
 
     // Overhead museum track spotlight falloff across top-to-bottom of artwork
     float spotFalloff = 0.88 + 0.18 * smoothstep(0.15, 0.95, vUv.y) * (1.0 - abs(vUv.x - 0.5) * 0.42);
@@ -247,8 +254,14 @@ varying vec3 vViewDir;
 
 void main() {
   vUv = uv;
-  vec4 wp = modelMatrix * vec4(position, 1.0);
-  vNormal = normalize(mat3(modelMatrix) * normal);
+  vec4 localPos = vec4(position, 1.0);
+  vec3 localNorm = normal;
+  #ifdef USE_INSTANCING
+    localPos = instanceMatrix * localPos;
+    localNorm = mat3(instanceMatrix) * localNorm;
+  #endif
+  vec4 wp = modelMatrix * localPos;
+  vNormal = normalize(mat3(modelMatrix) * localNorm);
   vViewDir = normalize(cameraPosition - wp.xyz);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }

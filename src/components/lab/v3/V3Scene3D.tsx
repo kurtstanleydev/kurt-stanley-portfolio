@@ -34,6 +34,7 @@ export interface V3SceneInteraction {
 
 export interface V3Scene3DProps {
   active: boolean;
+  paused?: boolean;
   physicsMode: V3PhysicsMode;
   galleryItems: V3GalleryItem[];
   scrollStateRef: RefObject<V3ScrollState>;
@@ -48,6 +49,7 @@ const ZERO_VEC2 = new THREE.Vector2(0, 0);
 
 export function V3Scene3D({
   active,
+  paused = false,
   physicsMode,
   galleryItems,
   scrollStateRef,
@@ -55,6 +57,8 @@ export function V3Scene3D({
   onCollisionBump,
 }: V3Scene3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const itemsRef = useRef(galleryItems);
   itemsRef.current = galleryItems;
   const modeRef = useRef(physicsMode);
@@ -183,17 +187,24 @@ export function V3Scene3D({
       pointerActive = false;
     };
 
+    let cachedW = initW;
+    let cachedH = initH;
+    let needsStaticRender = false;
+
     const onResize = () => {
       if (!host || contextGuard.isLost()) return;
       const w = host.clientWidth || window.innerWidth;
       const h = host.clientHeight || window.innerHeight;
       if (w < 2 || h < 2) return;
+      cachedW = w;
+      cachedH = h;
       const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h);
       postFX?.resize(w, h, dpr);
+      if (pausedRef.current) needsStaticRender = true;
     };
 
     const resizeObserver =
@@ -220,6 +231,16 @@ export function V3Scene3D({
       if (disposed) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
+
+      if (pausedRef.current) {
+        if (needsStaticRender && !document.hidden && contextGuard.checkAlive()) {
+          needsStaticRender = false;
+          if (postFX) postFX.composer.render();
+          else renderer.render(scene, camera);
+        }
+        rafId = window.requestAnimationFrame(animate);
+        return;
+      }
 
       if (!document.hidden && contextGuard.checkAlive()) {
         elapsed += prefersReduced ? dt * 0.25 : dt;
@@ -325,8 +346,8 @@ export function V3Scene3D({
           elapsed,
           scrollVel: smoothVel,
           camera,
-          viewportW: host.clientWidth || window.innerWidth,
-          viewportH: host.clientHeight || window.innerHeight,
+          viewportW: cachedW,
+          viewportH: cachedH,
           pointerClientX,
           pointerClientY,
           pointerActive,

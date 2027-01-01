@@ -49,6 +49,7 @@ export function useLabInertiaScroll(
   const isAnimatingToTargetRef = useRef(false);
   const useWheelInertiaRef = useRef(false);
   const prefersReducedRef = useRef(false);
+  const wakeLoopRef = useRef<(() => void) | null>(null);
 
   const clampTarget = useCallback((el: HTMLDivElement, y: number) => {
     const max = Math.max(1, el.scrollHeight - el.clientHeight);
@@ -73,10 +74,13 @@ export function useLabInertiaScroll(
       metricsRef.current.progress = 0;
       metricsRef.current.velocity = 0;
       isAnimatingToTargetRef.current = false;
+      onProgressRef.current?.(0, 0, 0);
     } else if (useWheelInertiaRef.current) {
       isAnimatingToTargetRef.current = true;
+      wakeLoopRef.current?.();
     } else {
       el.scrollTo({ top: 0, behavior: prefersReducedRef.current ? 'auto' : 'smooth' });
+      wakeLoopRef.current?.();
     }
   }, [containerRef, resetOverscroll]);
 
@@ -92,8 +96,10 @@ export function useLabInertiaScroll(
       metricsRef.current.targetY = destY;
       if (useWheelInertiaRef.current) {
         isAnimatingToTargetRef.current = true;
+        wakeLoopRef.current?.();
       } else {
         el.scrollTo({ top: destY, behavior: prefersReducedRef.current ? 'auto' : 'smooth' });
+        wakeLoopRef.current?.();
       }
     },
     [clampTarget, containerRef]
@@ -114,11 +120,17 @@ export function useLabInertiaScroll(
     prefersReducedRef.current = prefersReduced;
     useWheelInertiaRef.current = useWheelInertia;
 
+    let cachedMaxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+    const refreshMaxScroll = () => {
+      cachedMaxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+      metricsRef.current.maxScroll = cachedMaxScroll;
+    };
+
     const m = metricsRef.current;
     m.scrollY = el.scrollTop;
     m.targetY = el.scrollTop;
-    m.maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-    m.progress = m.scrollY / m.maxScroll;
+    m.maxScroll = cachedMaxScroll;
+    m.progress = m.scrollY / cachedMaxScroll;
     m.velocity = 0;
     m.overscroll = 0;
     overscrollTargetRef.current = 0;
@@ -129,9 +141,34 @@ export function useLabInertiaScroll(
     let isPointerDraggingScrollbar = false;
     let touchPullActive = false;
     let touchStartY = 0;
+    let lastTime = performance.now();
+    let lastReportedProgress = -1;
+    let lastReportedVelocity = -1;
+    let lastReportedOverscroll = -1;
 
     const OVERSCROLL_WHEEL_SPAN = 640;
     const OVERSCROLL_TOUCH_SPAN = 200;
+
+    const emitProgress = (force = false) => {
+      if (
+        force ||
+        Math.abs(m.progress - lastReportedProgress) > 0.00005 ||
+        Math.abs(m.velocity - lastReportedVelocity) > 0.0004 ||
+        Math.abs(m.overscroll - lastReportedOverscroll) > 0.0002
+      ) {
+        lastReportedProgress = m.progress;
+        lastReportedVelocity = m.velocity;
+        lastReportedOverscroll = m.overscroll;
+        onProgressRef.current?.(m.progress, m.velocity, m.overscroll);
+      }
+    };
+
+    const wakeLoop = () => {
+      if (rafId !== 0) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    };
+    wakeLoopRef.current = wakeLoop;
 
     const onWheel = (e: WheelEvent) => {
       // Allow nested scrollable overlays (like Case Study modal) to scroll natively
@@ -142,8 +179,8 @@ export function useLabInertiaScroll(
       if (e.deltaMode === 1) delta *= 36;
       else if (e.deltaMode === 2) delta *= el.clientHeight * 0.85;
 
-      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-      m.maxScroll = maxScroll;
+      refreshMaxScroll();
+      const maxScroll = cachedMaxScroll;
       const curScroll = useWheelInertia ? m.scrollY : el.scrollTop;
       const atBottom =
         curScroll >= maxScroll - 18 && (!useWheelInertia || m.targetY >= maxScroll - 3);
@@ -155,6 +192,7 @@ export function useLabInertiaScroll(
           overscrollTargetRef.current + delta / OVERSCROLL_WHEEL_SPAN
         );
         lastOverscrollInputAtRef.current = performance.now();
+        wakeLoop();
         return;
       }
 
@@ -165,6 +203,7 @@ export function useLabInertiaScroll(
           overscrollTargetRef.current + (delta * 1.45) / OVERSCROLL_WHEEL_SPAN
         );
         lastOverscrollInputAtRef.current = performance.now();
+        wakeLoop();
         if (overscrollTargetRef.current > 0.01) return;
       }
 
@@ -172,14 +211,15 @@ export function useLabInertiaScroll(
       e.preventDefault();
       m.targetY = clampTarget(el, m.targetY + delta * 1.05);
       isAnimatingToTargetRef.current = true;
+      wakeLoop();
     };
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest('[data-lab-native-scroll="true"]')) return;
-      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-      if (el.scrollTop >= maxScroll - 6) {
+      refreshMaxScroll();
+      if (el.scrollTop >= cachedMaxScroll - 6) {
         touchPullActive = true;
         touchStartY = e.touches[0].clientY;
       } else {
@@ -189,30 +229,35 @@ export function useLabInertiaScroll(
 
     const onTouchMove = (e: TouchEvent) => {
       if (!touchPullActive || e.touches.length !== 1 || overscrollTriggeredRef.current) return;
-      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-      if (el.scrollTop < maxScroll - 8) {
+      if (el.scrollTop < cachedMaxScroll - 8) {
         touchPullActive = false;
         overscrollTargetRef.current = 0;
+        wakeLoop();
         return;
       }
       const pullUp = touchStartY - e.touches[0].clientY;
       if (pullUp > 10) {
         overscrollTargetRef.current = Math.min(1, (pullUp - 10) / OVERSCROLL_TOUCH_SPAN);
         lastOverscrollInputAtRef.current = performance.now();
+        wakeLoop();
       } else {
         overscrollTargetRef.current = 0;
+        wakeLoop();
       }
     };
 
     const onTouchEnd = () => {
       touchPullActive = false;
+      if (overscrollTargetRef.current > 0 || m.overscroll > 0) wakeLoop();
     };
 
     const onScroll = () => {
       if (!useWheelInertia || isPointerDraggingScrollbar || !isAnimatingToTargetRef.current) {
+        refreshMaxScroll();
         const cur = el.scrollTop;
         m.scrollY = cur;
         m.targetY = cur;
+        wakeLoop();
       }
     };
 
@@ -246,19 +291,29 @@ export function useLabInertiaScroll(
                 : 0;
       if (step !== 0) {
         e.preventDefault();
+        refreshMaxScroll();
         m.targetY = clampTarget(el, m.targetY + step);
         isAnimatingToTargetRef.current = true;
+        wakeLoop();
       }
     };
 
-    let lastTime = performance.now();
+    const onResize = () => {
+      refreshMaxScroll();
+      wakeLoop();
+    };
 
-    const tick = (now: number) => {
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(el);
+
+    function tick(now: number) {
+      rafId = 0;
+      if (!el) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-      m.maxScroll = maxScroll;
+      const maxScroll = cachedMaxScroll;
       if (m.targetY > maxScroll) m.targetY = maxScroll;
 
       if (useWheelInertia && isAnimatingToTargetRef.current && !isPointerDraggingScrollbar) {
@@ -309,14 +364,25 @@ export function useLabInertiaScroll(
       ) {
         overscrollTriggeredRef.current = true;
         m.overscroll = 1;
-        onProgressRef.current?.(m.progress, m.velocity, 1);
+        emitProgress(true);
         onOverscrollCompleteRef.current?.();
-      } else {
-        onProgressRef.current?.(m.progress, m.velocity, m.overscroll);
+        return;
       }
 
-      rafId = window.requestAnimationFrame(tick);
-    };
+      emitProgress();
+
+      const needsAnotherFrame =
+        isAnimatingToTargetRef.current ||
+        m.velocity !== 0 ||
+        m.overscroll > 0 ||
+        overscrollTargetRef.current > 0 ||
+        touchPullActive ||
+        isPointerDraggingScrollbar;
+
+      if (needsAnotherFrame) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    }
 
     el.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('scroll', onScroll, { passive: true });
@@ -327,10 +393,13 @@ export function useLabInertiaScroll(
     el.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('keydown', onKeyDown);
-    rafId = window.requestAnimationFrame(tick);
+    window.addEventListener('resize', onResize, { passive: true });
+    emitProgress(true);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      wakeLoopRef.current = null;
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('scroll', onScroll);
       el.removeEventListener('touchstart', onTouchStart);
@@ -340,6 +409,7 @@ export function useLabInertiaScroll(
       el.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
     };
   }, [clampTarget, containerRef, enabled]);
 
