@@ -1,10 +1,30 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import type { LabScrollMetrics } from './useLabInertiaScroll';
-import { createLabFluidSim } from './labFluidSim';
-import { createLabPostFX } from './labPostFX';
-import { createLabPhysicsCluster } from './labPhysicsCluster';
-import { createLabWebGLGallery, type WebGLGalleryItem } from './labWebGLGallery';
+import {
+  MEDIA_FRAGMENT,
+  MEDIA_VERTEX,
+  SCULPTURE_FRAGMENT,
+  SCULPTURE_VERTEX,
+} from './labShaders';
+import {
+  createArchitecturalHalo,
+  createDustField,
+  createPlaceholderTexture,
+  createPoseScratch,
+  DESKTOP_KEYS,
+  lerp,
+  MOBILE_KEYS,
+  sampleKeysInto,
+  scheduleIdlePreload,
+} from './labSceneHelpers';
+import { createMatrixSculpture } from './labMatrixSculpture';
+
+export interface LabHoverMediaState {
+  imageUrl: string | null;
+  moodHex: string;
+  active: boolean;
+}
 
 export interface LabSceneInteraction {
   rippleNonce: number;
@@ -16,141 +36,239 @@ export interface LabSceneInteraction {
 
 export interface LabScene3DProps {
   active: boolean;
-  galleryItems: WebGLGalleryItem[];
+  preloadUrls: string[];
   scrollMetricsRef: RefObject<LabScrollMetrics>;
+  hoverMediaRef: RefObject<LabHoverMediaState>;
   interactionRef: RefObject<LabSceneInteraction>;
-  onCollisionBump?: () => void;
 }
 
-const LIGHT_BG = new THREE.Color('#ECEAE4');
-const DARK_BG = new THREE.Color('#07070A');
-
-/**
- * Lusion-grade persistent WebGL world for Studio Lab:
- * - Real-time GPU ping-pong cursor fluid simulation
- * - 16 glossy PBR soft-collision physics bodies with PMREM studio HDRI
- * - Pixel-locked DOM-synced WebGL project canvases with liquid hover ripple & scroll wave
- * - EffectComposer (Selective UnrealBloom + Fluid Refraction + Chromatic Aberration + Film Grain)
- * - Dynamic Alabaster Light <-> Obsidian Darkroom cinema background & lighting transitions
- */
 export function LabScene3D({
   active,
-  galleryItems,
+  preloadUrls,
   scrollMetricsRef,
+  hoverMediaRef,
   interactionRef,
-  onCollisionBump,
 }: LabScene3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const itemsRef = useRef(galleryItems);
-  itemsRef.current = galleryItems;
-  const onBumpRef = useRef(onCollisionBump);
-  onBumpRef.current = onCollisionBump;
+  const preloadUrlsRef = useRef<string[]>(preloadUrls);
+  preloadUrlsRef.current = preloadUrls;
 
   useEffect(() => {
     const host = hostRef.current;
     if (!active || !host) return;
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isCoarse = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const isCoarsePointer = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isCoarse,
-        alpha: false,
+        antialias: !isCoarsePointer,
+        alpha: true,
         powerPreference: 'high-performance',
       });
     } catch {
       return;
     }
 
-    const dprCap = isCoarse ? 1.35 : 1.75;
-    const initW = host.clientWidth || window.innerWidth;
-    const initH = host.clientHeight || window.innerHeight;
+    const dprCap = isCoarsePointer ? 1.35 : 2;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
-    renderer.setSize(initW, initH);
+    renderer.setSize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const bgColor = LIGHT_BG.clone();
-    scene.background = bgColor;
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      (host.clientWidth || window.innerWidth) / Math.max(1, host.clientHeight || window.innerHeight),
+      0.1,
+      40
+    );
+    camera.position.set(0, 0.15, 5.4);
 
-    const camera = new THREE.PerspectiveCamera(40, initW / Math.max(1, initH), 0.1, 40);
-    camera.position.set(0, 0, isCoarse ? 8.2 : 6.6);
+    // 1. 4-Chapter Morphing Kinetic Obsidian Matrix (27 chamfered titanium cubes + molten core)
+    const moodColor = new THREE.Color('#FF4D1C');
+    const targetMoodColor = new THREE.Color('#FF4D1C');
 
-    const physics = createLabPhysicsCluster(renderer, isCoarse);
-    scene.environment = physics.envTexture;
-    scene.add(physics.group);
-
-    const gallery = createLabWebGLGallery(itemsRef.current, isCoarse);
-    scene.add(gallery.group);
-
-    const fluid = createLabFluidSim(isCoarse);
-    const postFX = createLabPostFX(renderer, scene, camera, initW, initH, isCoarse);
-    postFX.setFluidTexture(fluid.texture);
-
-    const onContextLost = (e: Event) => e.preventDefault();
-    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
-
-    // Pointer tracking (client coords + NDC + velocity for fluid & physics collider)
-    const pointerNdc = new THREE.Vector2(0, 0);
-    const pointerSmooth = new THREE.Vector2(0, 0);
-    const pointerUv = new THREE.Vector2(0.5, 0.5);
-    const prevPointerUv = new THREE.Vector2(0.5, 0.5);
-    const pointerVel = new THREE.Vector2(0, 0);
-    let pointerClientX = -9999;
-    let pointerClientY = -9999;
-    let pointerActive = false;
-    let lastMoveAt = 0;
-
-    const onPointerMove = (e: PointerEvent) => {
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      pointerClientX = e.clientX;
-      pointerClientY = e.clientY;
-      pointerActive = true;
-      lastMoveAt = performance.now();
-      pointerNdc.set((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
-      pointerUv.set(e.clientX / w, 1 - e.clientY / h);
+    const sculptureUniforms = {
+      uTime: { value: 0 },
+      uScrollProgress: { value: 0 },
+      uScrollVel: { value: 0 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uHoverActive: { value: 0 },
+      uMoodColor: { value: moodColor },
+      uRippleOrigin: { value: new THREE.Vector3(0, 0, 1) },
+      uRippleAge: { value: 10 },
+      uRippleAmp: { value: 0 },
     };
 
-    const onPointerLeave = () => {
-      pointerActive = false;
+    const sculptureMat = new THREE.ShaderMaterial({
+      vertexShader: SCULPTURE_VERTEX,
+      fragmentShader: SCULPTURE_FRAGMENT,
+      uniforms: sculptureUniforms,
+    });
+    const matrixSculpture = createMatrixSculpture(sculptureMat);
+    const sculptureGroup = matrixSculpture.group;
+    scene.add(sculptureGroup);
+
+    const halo = createArchitecturalHalo();
+    scene.add(halo.group);
+
+    const dust = createDustField(isCoarsePointer, renderer.getPixelRatio());
+    scene.add(dust.points);
+
+    // 3. Cursor-Tracked 3D Velocity-Warped Project Hover Plane (Desktop only — skipped on mobile to save VRAM/compile)
+    const planeWidth = 1.58;
+    const planeHeight = 0.99;
+    let fallbackTex: THREE.DataTexture | null = null;
+    let mediaGeo: THREE.PlaneGeometry | null = null;
+    let mediaMat: THREE.ShaderMaterial | null = null;
+    let mediaMesh: THREE.Mesh | null = null;
+    let mediaUniforms: {
+      uTexCurrent: { value: THREE.Texture };
+      uTexPrev: { value: THREE.Texture };
+      uMix: { value: number };
+      uOpacity: { value: number };
+      uVelocity: { value: THREE.Vector2 };
+      uTime: { value: number };
+      uPlaneAspect: { value: number };
+      uCurrentAspect: { value: number };
+      uPrevAspect: { value: number };
+    } | null = null;
+    let textureLoader: THREE.TextureLoader | null = null;
+    const textureCache = new Map<string, { tex: THREE.Texture; aspect: number }>();
+    const pendingUrls = new Set<string>();
+    let activeMediaUrl: string | null = null;
+    let disposed = false;
+
+    if (!isCoarsePointer) {
+      fallbackTex = createPlaceholderTexture();
+      mediaGeo = new THREE.PlaneGeometry(planeWidth, planeHeight, 28, 18);
+      mediaUniforms = {
+        uTexCurrent: { value: fallbackTex as THREE.Texture },
+        uTexPrev: { value: fallbackTex as THREE.Texture },
+        uMix: { value: 1 },
+        uOpacity: { value: 0 },
+        uVelocity: { value: new THREE.Vector2(0, 0) },
+        uTime: { value: 0 },
+        uPlaneAspect: { value: planeWidth / planeHeight },
+        uCurrentAspect: { value: 16 / 10 },
+        uPrevAspect: { value: 16 / 10 },
+      };
+      mediaMat = new THREE.ShaderMaterial({
+        vertexShader: MEDIA_VERTEX,
+        fragmentShader: MEDIA_FRAGMENT,
+        uniforms: mediaUniforms,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      mediaMesh = new THREE.Mesh(mediaGeo, mediaMat);
+      mediaMesh.renderOrder = 10;
+      mediaMesh.visible = false;
+      scene.add(mediaMesh);
+      textureLoader = new THREE.TextureLoader();
+    }
+
+    const activateTexture = (tex: THREE.Texture, aspect: number) => {
+      if (!mediaUniforms) return;
+      mediaUniforms.uTexPrev.value = mediaUniforms.uTexCurrent.value;
+      mediaUniforms.uPrevAspect.value = mediaUniforms.uCurrentAspect.value;
+      mediaUniforms.uTexCurrent.value = tex;
+      mediaUniforms.uCurrentAspect.value = aspect;
+      mediaUniforms.uMix.value = 0;
+    };
+
+    const loadMediaTexture = (url: string, applyIfActive = true) => {
+      if (!textureLoader) return;
+      const cached = textureCache.get(url);
+      if (cached) {
+        if (applyIfActive) activateTexture(cached.tex, cached.aspect);
+        return;
+      }
+      if (pendingUrls.has(url)) return;
+      pendingUrls.add(url);
+
+      textureLoader.load(
+        url,
+        (tex) => {
+          pendingUrls.delete(url);
+          if (disposed) {
+            tex.dispose();
+            return;
+          }
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.generateMipmaps = false;
+          const img = tex.image as { width?: number; height?: number } | undefined;
+          const aspect =
+            img && img.width && img.height ? img.width / img.height : 16 / 10;
+          textureCache.set(url, { tex, aspect });
+          if (applyIfActive && activeMediaUrl === url) {
+            activateTexture(tex, aspect);
+          }
+        },
+        undefined,
+        () => {
+          pendingUrls.delete(url);
+        }
+      );
+    };
+
+    const cancelPreload = !isCoarsePointer
+      ? scheduleIdlePreload(preloadUrlsRef.current, (url) => loadMediaTexture(url, false))
+      : () => {};
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+
+    const poseScratch = createPoseScratch();
+
+    const pointerTarget = new THREE.Vector2(0, 0);
+    const pointerSmooth = new THREE.Vector2(0, 0);
+    const mediaPos = new THREE.Vector2(0, 0);
+    const mediaVel = new THREE.Vector2(0, 0);
+    const lookTarget = new THREE.Vector3(0, 0, 0);
+    const camForward = new THREE.Vector3();
+    const camRight = new THREE.Vector3();
+    const camUp = new THREE.Vector3();
+
+    let lastRippleNonce = interactionRef.current?.rippleNonce ?? 0;
+    let spinOffsetY = 0;
+    let spinOffsetX = 0;
+    let spinVelY = 0;
+    let spinVelX = 0;
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (isCoarsePointer) return;
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      pointerTarget.set((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
     };
 
     const onResize = () => {
       if (!host) return;
       const w = Math.max(1, host.clientWidth || window.innerWidth);
       const h = Math.max(1, host.clientHeight || window.innerHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(dpr);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
       renderer.setSize(w, h);
-      postFX.resize(w, h, dpr);
+      dust.uniforms.uPixelRatio.value = renderer.getPixelRatio();
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerleave', onPointerLeave, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
-
-    let lastRippleNonce = interactionRef.current?.rippleNonce ?? 0;
-    let lastBumpSoundAt = 0;
-    let smoothDarkness = 0;
-    let smoothScrollVel = 0;
-    const blastRay = new THREE.Vector3();
-    const blastOrigin = new THREE.Vector3();
 
     let rafId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
-    let disposed = false;
 
     const animate = (now: number) => {
       if (disposed) return;
@@ -158,111 +276,165 @@ export function LabScene3D({
       lastTime = now;
 
       if (!document.hidden) {
-        elapsed += prefersReduced ? dt * 0.25 : dt;
+        elapsed += prefersReduced ? dt * 0.2 : dt;
 
-        const m = scrollMetricsRef.current;
-        const progress = m ? m.progress : 0;
-        const scrollVel = m ? m.velocity : 0;
-        const overscroll = m ? m.overscroll : 0;
-        const targetDarkness = m ? m.darkness : 0;
+        const scroll = scrollMetricsRef.current;
+        const progress = scroll ? scroll.progress : 0;
+        const scrollVel = scroll ? scroll.velocity : 0;
+        const overscroll = scroll ? scroll.overscroll : 0;
 
-        smoothDarkness += (targetDarkness - smoothDarkness) * Math.min(1, dt * 8.5);
-        smoothScrollVel += (scrollVel - smoothScrollVel) * Math.min(1, dt * 8.0);
-
-        // Smooth Alabaster <-> Obsidian background & exposure shift
-        bgColor.copy(LIGHT_BG).lerp(DARK_BG, smoothDarkness);
-        renderer.toneMappingExposure = THREE.MathUtils.lerp(1.06, 1.18, smoothDarkness);
-
-        // Subtle camera breathing + parallax + overscroll warp zoom
-        const isMobileView = camera.aspect < 0.92;
-        pointerSmooth.lerp(pointerActive ? pointerNdc : pointerSmooth.set(0, 0), Math.min(1, dt * 6));
-        const baseZ = isMobileView ? 8.3 : 6.6;
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerSmooth.x * 0.24, Math.min(1, dt * 4.5));
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, pointerSmooth.y * 0.16, Math.min(1, dt * 4.5));
-        camera.position.z = THREE.MathUtils.lerp(camera.position.z, baseZ - overscroll * 2.5, Math.min(1, dt * 5.0));
-        camera.lookAt(0, 0, 0);
-
-        // Pointer velocity for fluid simulation & physics collider
-        const recentlyMoved = pointerActive && now - lastMoveAt < 180;
-        const dxUv = recentlyMoved ? pointerUv.x - prevPointerUv.x : 0;
-        const dyUv = recentlyMoved ? pointerUv.y - prevPointerUv.y : 0;
-        prevPointerUv.copy(pointerUv);
-        pointerVel.set(dxUv / Math.max(0.008, dt), dyUv / Math.max(0.008, dt));
-        pointerVel.clampLength(0, 4.0);
-
-        // Click / tap shockwave -> blasts glossy physics bodies + pulses fluid wake
         const inter = interactionRef.current;
-        if (inter && inter.rippleNonce !== lastRippleNonce) {
-          lastRippleNonce = inter.rippleNonce;
-          const uvX = (inter.rippleNdcX + 1) * 0.5;
-          const uvY = (inter.rippleNdcY + 1) * 0.5;
-          fluid.pulse(uvX, uvY);
-          blastRay
-            .set(inter.rippleNdcX, inter.rippleNdcY, 0.5)
-            .unproject(camera)
-            .sub(camera.position)
-            .normalize();
-          const tPlane = (0 - camera.position.z) / Math.min(-0.001, blastRay.z);
-          blastOrigin.copy(camera.position).addScaledVector(blastRay, THREE.MathUtils.clamp(tPlane, 2, 14));
-          physics.blast(blastOrigin);
+        if (inter) {
+          if (inter.rippleNonce !== lastRippleNonce) {
+            lastRippleNonce = inter.rippleNonce;
+            sculptureUniforms.uRippleOrigin.value
+              .set(inter.rippleNdcX, inter.rippleNdcY, 0.72)
+              .normalize();
+            sculptureUniforms.uRippleAge.value = 0;
+            sculptureUniforms.uRippleAmp.value = prefersReduced ? 0.3 : 1.0;
+          }
+          if (inter.spinImpulseX !== 0 || inter.spinImpulseY !== 0) {
+            spinVelY += inter.spinImpulseX;
+            spinVelX += inter.spinImpulseY;
+            inter.spinImpulseX = 0;
+            inter.spinImpulseY = 0;
+          }
         }
 
-        // Update GPU fluid wake FBO
-        if (!prefersReduced) {
-          fluid.update(
-            renderer,
-            pointerUv.x,
-            pointerUv.y,
-            dxUv * 1.4,
-            dyUv * 1.4 + THREE.MathUtils.clamp(smoothScrollVel * 0.004, -0.02, 0.02),
-            camera.aspect
-          );
+        if (sculptureUniforms.uRippleAge.value < 2.8) {
+          sculptureUniforms.uRippleAge.value += dt;
         }
 
-        // Update 16 glossy PBR physics bodies
-        const bump = physics.update({
-          dt,
+        const spinDamp = Math.exp(-3.4 * dt);
+        spinVelY *= spinDamp;
+        spinVelX *= spinDamp;
+        spinOffsetY += spinVelY * dt;
+        spinOffsetX = THREE.MathUtils.clamp(spinOffsetX + spinVelX * dt, -1.2, 1.2);
+        spinOffsetX *= Math.exp(-0.55 * dt);
+
+        const hover = hoverMediaRef.current;
+        const isHoveringMedia = Boolean(!isCoarsePointer && hover?.active && hover.imageUrl);
+
+        if (hover?.moodHex) targetMoodColor.set(hover.moodHex);
+        moodColor.lerp(targetMoodColor, Math.min(1, dt * 4.5));
+        pointerSmooth.lerp(pointerTarget, Math.min(1, dt * 6.5));
+
+        const pose = sampleKeysInto(
+          camera.aspect < 0.92 ? MOBILE_KEYS : DESKTOP_KEYS,
+          progress,
+          poseScratch
+        );
+        camera.position.x = lerp(camera.position.x, pose.camX + pointerSmooth.x * 0.36, Math.min(1, dt * 5.2));
+        camera.position.y = lerp(camera.position.y, pose.camY + pointerSmooth.y * 0.24, Math.min(1, dt * 5.2));
+        camera.position.z = lerp(camera.position.z, pose.camZ - overscroll * 3.1, Math.min(1, dt * 5.2));
+        lookTarget.set(pose.lookX, pose.lookY, pose.lookZ);
+        camera.lookAt(lookTarget);
+
+        sculptureGroup.position.x = lerp(sculptureGroup.position.x, pose.meshX, Math.min(1, dt * 4.5));
+        sculptureGroup.position.y = lerp(sculptureGroup.position.y, pose.meshY, Math.min(1, dt * 4.5));
+        sculptureGroup.position.z = lerp(sculptureGroup.position.z, pose.meshZ, Math.min(1, dt * 4.5));
+        const s = lerp(sculptureGroup.scale.x, pose.scale * (1 + overscroll * 0.34), Math.min(1, dt * 4.5));
+        sculptureGroup.scale.setScalar(s);
+
+        // Crisp 3-face isometric pitch (~24-32 deg) + continuous orbit + drag momentum + overscroll charge
+        sculptureGroup.rotation.y =
+          0.74 + elapsed * 0.18 + progress * Math.PI * 1.35 + overscroll * Math.PI * 1.6 + pointerSmooth.x * 0.30 + spinOffsetY;
+        sculptureGroup.rotation.x =
+          0.44 + Math.sin(elapsed * 0.15) * 0.10 + Math.sin(progress * Math.PI) * 0.18 - pointerSmooth.y * 0.22 + spinOffsetX;
+        sculptureGroup.rotation.z = Math.cos(elapsed * 0.11) * 0.06;
+
+        sculptureUniforms.uTime.value = elapsed;
+        sculptureUniforms.uScrollProgress.value = progress;
+        sculptureUniforms.uScrollVel.value = lerp(sculptureUniforms.uScrollVel.value, scrollVel * 0.85, Math.min(1, dt * 7));
+        sculptureUniforms.uPointer.value.copy(pointerSmooth);
+        sculptureUniforms.uHoverActive.value = lerp(
+          sculptureUniforms.uHoverActive.value,
+          isHoveringMedia ? 1 : 0,
+          Math.min(1, dt * 6.5)
+        );
+
+        matrixSculpture.update({
           elapsed,
           progress,
-          darkness: smoothDarkness,
-          scrollVel: smoothScrollVel,
-          overscroll,
-          camera,
-          pointerNdc,
-          pointerVel,
-          pointerActive: recentlyMoved,
-          isMobile: isMobileView,
+          scrollVel: sculptureUniforms.uScrollVel.value,
+          hoverActive: sculptureUniforms.uHoverActive.value,
+          rippleAge: sculptureUniforms.uRippleAge.value,
+          rippleAmp: sculptureUniforms.uRippleAmp.value,
+          rippleOrigin: sculptureUniforms.uRippleOrigin.value,
+          moodColor,
         });
-        if (bump > 0.42 && now - lastBumpSoundAt > 190) {
-          lastBumpSoundAt = now;
-          onBumpRef.current?.();
+
+        const haloIn = THREE.MathUtils.smoothstep(progress, 0.46, 0.60);
+        const haloOut = 1 - THREE.MathUtils.smoothstep(progress, 0.78, 0.92);
+        const haloAlpha = haloIn * haloOut * (1 - sculptureUniforms.uHoverActive.value * 0.7);
+        halo.group.visible = haloAlpha > 0.008;
+        if (halo.group.visible) {
+          halo.group.position.copy(sculptureGroup.position);
+          halo.group.scale.setScalar(s * (0.94 + haloAlpha * 0.08));
+          halo.group.rotation.y = -elapsed * 0.14 - spinOffsetY * 0.35;
+          halo.group.rotation.x = elapsed * 0.08;
+          halo.materials[0].opacity = haloAlpha * 0.24;
+          halo.materials[1].opacity = haloAlpha * 0.34;
+          halo.materials[2].opacity = haloAlpha * 0.13;
         }
 
-        // Sync pixel-locked WebGL liquid-shader project canvases
-        const vw = host.clientWidth || window.innerWidth;
-        const vh = host.clientHeight || window.innerHeight;
-        gallery.sync({
-          dt,
-          elapsed,
-          scrollVel: smoothScrollVel,
-          camera,
-          viewportW: vw,
-          viewportH: vh,
-          pointerClientX,
-          pointerClientY,
-          pointerActive,
-          active: !prefersReduced,
-        });
+        dust.uniforms.uTime.value = elapsed;
+        dust.points.rotation.y = elapsed * 0.018 + progress * 0.35;
 
-        // PostFX render (UnrealBloom + Fluid Refraction + Chromatic Aberration + Film Grain)
-        postFX.update({
-          time: elapsed,
-          darkness: smoothDarkness,
-          scrollVel: smoothScrollVel,
-          fluidStrength: prefersReduced ? 0 : isCoarse ? 0.65 : 1.0,
-          overscroll,
-        });
-        postFX.composer.render();
+        if (!isCoarsePointer && mediaUniforms && mediaMesh) {
+          if (isHoveringMedia && hover?.imageUrl && hover.imageUrl !== activeMediaUrl) {
+            activeMediaUrl = hover.imageUrl;
+            loadMediaTexture(hover.imageUrl, true);
+          }
+
+          mediaUniforms.uOpacity.value = lerp(
+            mediaUniforms.uOpacity.value,
+            isHoveringMedia ? 1 : 0,
+            Math.min(1, dt * (isHoveringMedia ? 9.5 : 11.5))
+          );
+          mediaUniforms.uMix.value = Math.min(1, mediaUniforms.uMix.value + dt * 5.2);
+          mediaUniforms.uTime.value = elapsed;
+
+          if (mediaUniforms.uOpacity.value > 0.01) {
+            mediaMesh.visible = true;
+            const distFromCam = 3.2;
+            const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * distFromCam;
+            const halfW = halfH * camera.aspect;
+            const targetLocalX = THREE.MathUtils.clamp(pointerTarget.x * halfW * 0.78 + 0.52, -halfW * 0.62, halfW * 0.62);
+            const targetLocalY = THREE.MathUtils.clamp(pointerTarget.y * halfH * 0.76, -halfH * 0.56, halfH * 0.56);
+
+            const prevX = mediaPos.x;
+            const prevY = mediaPos.y;
+            const follow = Math.min(1, dt * 8.5);
+            mediaPos.x = lerp(mediaPos.x, targetLocalX, follow);
+            mediaPos.y = lerp(mediaPos.y, targetLocalY, follow);
+
+            const vx = (mediaPos.x - prevX) / Math.max(0.008, dt);
+            const vy = (mediaPos.y - prevY) / Math.max(0.008, dt);
+            mediaVel.x = lerp(mediaVel.x, THREE.MathUtils.clamp(vx * 0.14, -1.2, 1.2), Math.min(1, dt * 10));
+            mediaVel.y = lerp(mediaVel.y, THREE.MathUtils.clamp(vy * 0.14, -1.2, 1.2), Math.min(1, dt * 10));
+            mediaUniforms.uVelocity.value.copy(mediaVel);
+
+            camForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+            camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+            camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+
+            mediaMesh.position
+              .copy(camera.position)
+              .addScaledVector(camForward, distFromCam)
+              .addScaledVector(camRight, mediaPos.x)
+              .addScaledVector(camUp, mediaPos.y);
+
+            mediaMesh.quaternion.copy(camera.quaternion);
+            mediaMesh.rotateY(mediaVel.x * 0.18);
+            mediaMesh.rotateX(-mediaVel.y * 0.15);
+            mediaMesh.rotateZ(-mediaVel.x * 0.06);
+          } else {
+            mediaMesh.visible = false;
+          }
+        }
+
+        renderer.render(scene, camera);
       }
 
       rafId = window.requestAnimationFrame(animate);
@@ -272,21 +444,32 @@ export function LabScene3D({
 
     return () => {
       disposed = true;
+      cancelPreload();
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('resize', onResize);
+
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
-      fluid.dispose();
-      postFX.dispose();
-      gallery.dispose();
-      physics.dispose();
+      matrixSculpture.geometries.forEach((g) => g.dispose());
+      matrixSculpture.coreMaterial.dispose();
+      sculptureMat.dispose();
+      halo.geometries.forEach((g) => g.dispose());
+      halo.materials.forEach((m) => m.dispose());
+      dust.geometry.dispose();
+      dust.material.dispose();
+      mediaGeo?.dispose();
+      mediaMat?.dispose();
+      fallbackTex?.dispose();
+      for (const entry of textureCache.values()) {
+        entry.tex.dispose();
+      }
+      textureCache.clear();
       renderer.dispose();
       if (renderer.domElement.parentNode === host) {
         host.removeChild(renderer.domElement);
       }
     };
-  }, [active, interactionRef, scrollMetricsRef]);
+  }, [active, hoverMediaRef, interactionRef, scrollMetricsRef]);
 
   return (
     <div

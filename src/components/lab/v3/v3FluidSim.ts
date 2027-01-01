@@ -24,40 +24,37 @@ const FLUID_FRAG = /* glsl */ `
   void main() {
     vec4 prev = texture2D(uPrev, vUv);
 
-    // Self-advect slightly along stored velocity for organic silky fluid trails
-    vec2 advectUv = clamp(vUv - prev.xy * uTexel * 2.6, vec2(0.002), vec2(0.998));
+    // Self-advect along velocity field for velvety Navier-Stokes-like wakes
+    vec2 advectUv = clamp(vUv - prev.xy * uTexel * 2.8, vec2(0.002), vec2(0.998));
     vec4 advected = texture2D(uPrev, advectUv);
 
-    // Soft 4-tap diffusion keeps wakes velvety without harsh pixelation
+    // 4-tap silky diffusion
     vec4 n = texture2D(uPrev, advectUv + vec2(0.0, uTexel.y));
     vec4 s = texture2D(uPrev, advectUv - vec2(0.0, uTexel.y));
     vec4 e = texture2D(uPrev, advectUv + vec2(uTexel.x, 0.0));
     vec4 w = texture2D(uPrev, advectUv - vec2(uTexel.x, 0.0));
-    vec4 fluid = mix(advected, (n + s + e + w) * 0.25, 0.14);
+    vec4 fluid = mix(advected, (n + s + e + w) * 0.25, 0.16);
 
-    // Exponential decay
     fluid.xy *= uDissipation;
-    fluid.z *= (uDissipation - 0.008);
+    fluid.z *= (uDissipation - 0.006);
 
-    // Pointer velocity splat (aspect-corrected Gaussian kernel)
     vec2 diff = vUv - uPointer;
     diff.x *= uAspect;
     float speed = length(uDelta);
-    float radius = 0.0022 + min(speed * 0.06, 0.0055);
+    float radius = 0.0024 + min(speed * 0.065, 0.006);
     float splat = exp(-dot(diff, diff) / radius);
 
-    fluid.xy += uDelta * splat * 18.0;
-    fluid.z = min(1.5, fluid.z + speed * splat * 16.0);
+    fluid.xy += uDelta * splat * 19.0;
+    fluid.z = min(1.6, fluid.z + speed * splat * 17.5);
 
-    // Radial click shockwave splat
     if (uPulse > 0.001) {
       vec2 pd = vUv - uPulsePos;
       pd.x *= uAspect;
       float pDist = length(pd);
-      float ring = exp(-pow(pDist - 0.06, 2.0) / 0.0038) * uPulse;
+      float ring = exp(-pow(pDist - 0.065, 2.0) / 0.0042) * uPulse;
       vec2 dir = pDist > 0.0001 ? pd / pDist : vec2(0.0, 1.0);
-      fluid.xy += dir * ring * 0.55;
-      fluid.z = min(1.5, fluid.z + ring * 0.9);
+      fluid.xy += dir * ring * 0.65;
+      fluid.z = min(1.6, fluid.z + ring * 1.05);
     }
 
     fluid.xy = clamp(fluid.xy, vec2(-1.6), vec2(1.6));
@@ -65,7 +62,7 @@ const FLUID_FRAG = /* glsl */ `
   }
 `;
 
-export interface LabFluidSim {
+export interface V3FluidSim {
   readonly texture: THREE.Texture;
   update: (
     renderer: THREE.WebGLRenderer,
@@ -79,13 +76,8 @@ export interface LabFluidSim {
   dispose: () => void;
 }
 
-/**
- * Lightweight ping-pong GPU fluid wake simulator (zero external libs).
- * Encodes smooth 2D velocity in RG and energy density in B for screen-space
- * refraction, chromatic aberration, and iridescent cursor trails.
- */
-export function createLabFluidSim(isCoarse: boolean): LabFluidSim {
-  const size = isCoarse ? 96 : 144;
+export function createV3FluidSim(isCoarse: boolean): V3FluidSim {
+  const size = isCoarse ? 96 : 160;
   const rtOpts: THREE.RenderTargetOptions = {
     type: THREE.HalfFloatType,
     minFilter: THREE.LinearFilter,
@@ -108,7 +100,7 @@ export function createLabFluidSim(isCoarse: boolean): LabFluidSim {
     uDelta: { value: new THREE.Vector2(0, 0) },
     uTexel: { value: new THREE.Vector2(1 / size, 1 / size) },
     uAspect: { value: 16 / 9 },
-    uDissipation: { value: 0.942 },
+    uDissipation: { value: 0.946 },
     uPulse: { value: 0 },
     uPulsePos: { value: new THREE.Vector2(0.5, 0.5) },
   };
@@ -121,8 +113,7 @@ export function createLabFluidSim(isCoarse: boolean): LabFluidSim {
     depthTest: false,
     depthWrite: false,
   });
-  const quad = new THREE.Mesh(geo, mat);
-  scene.add(quad);
+  scene.add(new THREE.Mesh(geo, mat));
 
   return {
     get texture() {

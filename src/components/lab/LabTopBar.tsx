@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Volume2, VolumeX } from 'lucide-react';
 import { LabMagnetic } from './LabMagnetic';
 
 export type LabChapter = 'hero' | 'work' | 'practice' | 'contact';
@@ -16,13 +16,15 @@ export interface LabTopBarProps {
   onScrollTop: () => void;
   onJumpSection: (id: string) => void;
   onToggleSound: () => void;
+  onEnterV3: () => void;
+  onPrefetchV3?: () => void;
   onClose: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   onTickSound: () => void;
 }
 
 const NAV_ITEMS: ReadonlyArray<{ id: string; chapter: LabChapter; label: string }> = [
-  { id: 'lab-manifesto', chapter: 'practice', label: 'Philosophy' },
   { id: 'lab-work', chapter: 'work', label: 'Work' },
+  { id: 'lab-practice', chapter: 'practice', label: 'Practice' },
   { id: 'lab-contact', chapter: 'contact', label: 'Contact' },
 ];
 
@@ -38,6 +40,8 @@ export function LabTopBar({
   onScrollTop,
   onJumpSection,
   onToggleSound,
+  onEnterV3,
+  onPrefetchV3,
   onClose,
   onTickSound,
 }: LabTopBarProps) {
@@ -54,10 +58,10 @@ export function LabTopBar({
               }}
               className="group inline-flex min-h-[40px] items-center gap-2 text-left transition-transform duration-150 active:scale-[0.97] sm:gap-2.5"
             >
-              <span className="inline-flex h-6 items-center rounded-sm bg-[var(--lab-ink)] px-1.5 font-mono text-[10px] font-semibold tracking-[-0.02em] text-[var(--lab-bg)] transition-colors duration-300">
+              <span className="inline-flex h-6 items-center rounded-sm bg-[#F4F2ED] px-1.5 font-mono text-[10px] font-semibold tracking-[-0.02em] text-[#070709]">
                 {initials}
               </span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--lab-ink)] opacity-85 transition-opacity group-hover:opacity-100 sm:tracking-[0.18em]">
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#F4F2ED]/85 transition-colors group-hover:text-white sm:tracking-[0.18em]">
                 Studio Lab
               </span>
             </button>
@@ -77,8 +81,8 @@ export function LabTopBar({
                     }}
                     className={`inline-flex items-center gap-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] transition-[color,transform] duration-150 active:scale-[0.96] ${
                       isActive
-                        ? 'text-[var(--lab-ink)]'
-                        : 'text-[var(--lab-muted)] hover:text-[var(--lab-ink)]'
+                        ? 'text-[#F4F2ED]'
+                        : 'text-[#8F8B83] hover:text-[#F4F2ED]'
                     }`}
                   >
                     <span
@@ -92,16 +96,38 @@ export function LabTopBar({
                 </LabMagnetic>
               );
             })}
-            <span className="h-3 w-px bg-[var(--lab-border)]" aria-hidden="true" />
+            <span className="h-3 w-px bg-white/15" aria-hidden="true" />
             <span
               ref={progressLabelRef}
-              className="w-8 text-right font-mono text-[11px] text-[var(--lab-muted)] tabular-nums"
+              className="w-8 text-right font-mono text-[11px] text-[#78756E] tabular-nums"
             >
               00%
             </span>
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <LabMagnetic strength={0.22}>
+              <button
+                type="button"
+                onMouseEnter={onPrefetchV3}
+                onFocus={onPrefetchV3}
+                onClick={() => {
+                  onTickSound();
+                  onEnterV3();
+                }}
+                className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-[#2A5BFF]/45 bg-[#2A5BFF]/12 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#F4F2ED] transition-[background-color,border-color,transform] duration-150 hover:border-[#2A5BFF] hover:bg-[#2A5BFF] hover:text-white active:scale-[0.95] sm:px-3"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF] transition-colors group-hover:bg-white" aria-hidden="true" />
+                <span>v3</span>
+                <ArrowUpRight
+                  className="h-3 w-3 opacity-75 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                  aria-hidden="true"
+                />
+              </button>
+            </LabMagnetic>
+
+            <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
+
             <LabMagnetic strength={0.2}>
               <button
                 type="button"
@@ -111,8 +137,8 @@ export function LabTopBar({
                 title={soundEnabled ? 'Sound on' : 'Sound off'}
                 className={`relative inline-flex h-9 w-9 items-center justify-center rounded-md transition-[color,background-color,transform] duration-150 active:scale-[0.94] ${
                   soundEnabled
-                    ? 'text-[var(--lab-ink)] hover:bg-[var(--lab-hover)]'
-                    : 'text-[var(--lab-muted)] hover:bg-[var(--lab-hover)] hover:text-[var(--lab-ink)]'
+                    ? 'text-[#F4F2ED] hover:bg-white/[0.06]'
+                    : 'text-[#78756E] hover:bg-white/[0.06] hover:text-[#F4F2ED]'
                 }`}
               >
                 {soundEnabled ? (
@@ -129,14 +155,14 @@ export function LabTopBar({
               </button>
             </LabMagnetic>
 
-            <span className="h-3.5 w-px bg-[var(--lab-border)]" aria-hidden="true" />
+            <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
 
             <LabMagnetic strength={0.22}>
               <button
                 ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
-                className="group inline-flex h-9 items-center gap-1.5 rounded-md px-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--lab-ink)] opacity-80 transition-[opacity,background-color,transform] duration-150 hover:bg-[var(--lab-hover)] hover:opacity-100 active:scale-[0.96]"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-md px-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#C8C4BC] transition-[color,background-color,transform] duration-150 hover:bg-white/[0.06] hover:text-[#F4F2ED] active:scale-[0.96]"
               >
                 <ArrowLeft
                   className="h-3.5 w-3.5 text-[#FF4D1C] transition-transform duration-200 group-hover:-translate-x-0.5"
@@ -148,7 +174,7 @@ export function LabTopBar({
           </div>
         </div>
 
-        <div className="h-px w-full bg-[var(--lab-border)]">
+        <div className="h-px w-full bg-white/[0.08]">
           <span
             ref={progressBarRef}
             className="block h-full w-full origin-left bg-[#FF4D1C] will-change-transform"
@@ -163,7 +189,7 @@ export function LabTopBar({
           aria-label="Mobile Lab chapters"
           className="lab-mobile-dock md:hidden"
         >
-          <div className="flex h-11 items-center gap-0.5 rounded-full border border-[var(--lab-border)] bg-[var(--lab-chrome-bg)] px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-2xl transition-colors duration-300">
+          <div className="flex h-11 items-center gap-0.5 rounded-full border border-white/[0.13] bg-[#09090C]/82 px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-2xl">
             {NAV_ITEMS.map((item) => {
               const isActive = activeChapter === item.chapter;
               return (
@@ -177,8 +203,8 @@ export function LabTopBar({
                   }}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.13em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
                     isActive
-                      ? 'bg-[var(--lab-ink)] font-semibold text-[var(--lab-bg)]'
-                      : 'text-[var(--lab-muted)]'
+                      ? 'bg-[#F4F2ED] font-semibold text-[#070709]'
+                      : 'text-[#A09C94]'
                   }`}
                 >
                   {isActive && (
@@ -188,10 +214,10 @@ export function LabTopBar({
                 </button>
               );
             })}
-            <span className="mx-1 h-3 w-px bg-[var(--lab-border)]" aria-hidden="true" />
+            <span className="mx-1 h-3 w-px bg-white/[0.12]" aria-hidden="true" />
             <span
               ref={mobileProgressLabelRef}
-              className="w-7 pr-1 text-center font-mono text-[10px] text-[var(--lab-muted)] tabular-nums"
+              className="w-7 pr-1 text-center font-mono text-[10px] text-[#7E7B74] tabular-nums"
             >
               00%
             </span>

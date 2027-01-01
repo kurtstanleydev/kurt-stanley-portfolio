@@ -11,6 +11,7 @@ export interface LabClosingStageProps {
   mobileOverscrollBarRef: RefObject<HTMLSpanElement | null>;
   mobileOverscrollLabelRef: RefObject<HTMLSpanElement | null>;
   onEnterWorld: () => void;
+  onEnterV3?: () => void;
   onExitLab: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   onCopyChime?: () => void;
   onTickSound?: () => void;
@@ -23,6 +24,7 @@ export function LabClosingStage({
   mobileOverscrollBarRef,
   mobileOverscrollLabelRef,
   onEnterWorld,
+  onEnterV3,
   onExitLab,
   onCopyChime,
   onTickSound,
@@ -64,7 +66,7 @@ export function LabClosingStage({
       <div className="flex min-h-[88svh] flex-col justify-between px-5 pt-16 pb-24 md:hidden">
         <div>
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882]">
-            <span className="text-[#FF4D1C]">04</span> — Contact
+            <span className="text-[#FF4D1C]">03</span> — Contact
           </p>
 
           <h2
@@ -145,6 +147,21 @@ export function LabClosingStage({
               <ArrowLeft className="h-3 w-3 text-[#FF4D1C]" aria-hidden="true" />
               <span>Minimal Site</span>
             </button>
+
+            {onEnterV3 && (
+              <button
+                type="button"
+                onClick={() => {
+                  onTickSound?.();
+                  onEnterV3();
+                }}
+                className="inline-flex min-h-[34px] items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[#C8C4BC] transition-colors active:text-white"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF]" aria-hidden="true" />
+                <span>Edition v3</span>
+                <ArrowUpRight className="h-3 w-3 text-[#2A5BFF]" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           {/* Mobile Lusion Overscroll Gateway into 3D Spatial Exhibition */}
@@ -165,7 +182,7 @@ export function LabClosingStage({
             </div>
             <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em]">
               <span className="inline-flex items-center gap-1.5 text-[#C8C4BC]">
-                <span className="text-[#FF4D1C]">05</span>
+                <span className="text-[#FF4D1C]">04</span>
                 <span>Pull Up or Tap — 3D Exhibition</span>
               </span>
               <span
@@ -183,7 +200,7 @@ export function LabClosingStage({
       <div className="hidden min-h-[min(100svh,900px)] flex-col justify-between px-10 pt-[84px] pb-5 md:flex lg:px-14 lg:pb-7">
         <div className="mx-auto w-full max-w-[1440px]">
           <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
-            <span className="text-[#FF4D1C]">04</span> — Contact
+            <span className="text-[#FF4D1C]">05</span> — Contact
           </p>
 
           <h2
@@ -264,6 +281,26 @@ export function LabClosingStage({
                   <span>Minimal Site</span>
                 </button>
               </LabMagnetic>
+
+              {onEnterV3 && (
+                <LabMagnetic strength={0.2}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onTickSound?.();
+                      onEnterV3();
+                    }}
+                    className="group inline-flex min-h-[40px] items-center gap-1.5 px-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#C8C4BC] transition-colors hover:text-[#F4F2ED]"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF]" aria-hidden="true" />
+                    <span>Edition v3</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 text-[#2A5BFF] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </LabMagnetic>
+              )}
             </div>
           </div>
 

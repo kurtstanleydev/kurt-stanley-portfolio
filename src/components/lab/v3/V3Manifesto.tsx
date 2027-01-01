@@ -1,39 +1,37 @@
 import { useEffect, useRef } from 'react';
-import type { LabScrollMetrics } from './useLabInertiaScroll';
+import type { V3ScrollState } from './V3Scene3D';
 
-export interface LabManifestoActProps {
-  scrollMetricsRef: React.RefObject<LabScrollMetrics>;
+export interface V3ManifestoProps {
+  scrollStateRef: React.RefObject<V3ScrollState>;
 }
 
-const STATEMENTS = [
+const BEATS = [
   {
     index: '01',
-    kicker: 'Architecture',
+    kicker: 'Systems Rigor',
     headline: 'Engineered from the database out.',
-    sub: 'Multi-tenant Laravel & Next.js ERPs, PostgreSQL RLS invariants, and atomic production workflows.',
+    sub: 'Multi-tenant Laravel & Next.js platforms, PostgreSQL RLS invariants, and atomic real-time state.',
+    watermark: 'ARCHITECTURE',
   },
   {
     index: '02',
-    kicker: 'Interactive 3D',
+    kicker: 'Tactile WebGL',
     headline: 'Interfaces that feel physically alive.',
-    sub: 'Real-time WebGL shaders, fluid physics, and millisecond-tuned motion calibrated for 60 FPS.',
+    sub: 'GPU fluid simulations, clearcoat PBR physics, and liquid-shader canvases calibrated for 60 FPS.',
+    watermark: 'INTERACTION',
   },
   {
     index: '03',
-    kicker: 'Systems Craft',
-    headline: 'Native speed. Zero compromises.',
-    sub: 'Rust & Tauri v2 desktop runtimes, multi-agent Electron canvases, and resilient developer tooling.',
+    kicker: 'Native Speed',
+    headline: 'Crafted without compromises.',
+    sub: 'Rust & Tauri v2 browsers, multi-agent Electron workstations, and zero-bloat web software.',
+    watermark: 'PERFORMANCE',
   },
 ] as const;
 
-/**
- * Act II — Pinned Scroll-Scrubbed Darkroom Manifesto (Lusion signature set piece).
- * As you scroll through this 235svh chamber, the entire stage plunges from Alabaster
- * into deep Obsidian, the glossy physics bodies expand into an illuminated halo, and
- * three monumental statements crossfade smoothly in 1:1 lockstep with inertia scroll.
- */
-export function LabManifestoAct({ scrollMetricsRef }: LabManifestoActProps) {
+export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const watermarkRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
 
@@ -51,16 +49,17 @@ export function LabManifestoAct({ scrollMetricsRef }: LabManifestoActProps) {
     let rafId = 0;
     const tick = () => {
       if (!document.hidden) {
-        const p = Math.max(0, Math.min(1, scrollMetricsRef.current?.manifestoProgress ?? 0));
+        const p = Math.max(0, Math.min(1, scrollStateRef.current?.manifestoProgress ?? 0));
 
         if (progressBarRef.current) {
           progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
         }
+        if (watermarkRef.current) {
+          watermarkRef.current.style.transform = `translate3d(${((0.5 - p) * 28).toFixed(2)}%, 0, 0)`;
+        }
 
-        const count = STATEMENTS.length;
-        const scaled = p * count;
-        const activeIdx = Math.min(count - 1, Math.floor(scaled));
-
+        const count = BEATS.length;
+        const activeIdx = Math.min(count - 1, Math.floor(p * count));
         if (counterRef.current) {
           counterRef.current.textContent = `${String(activeIdx + 1).padStart(2, '0')} / 0${count}`;
         }
@@ -69,7 +68,6 @@ export function LabManifestoAct({ scrollMetricsRef }: LabManifestoActProps) {
           const el = slideRefs.current[i];
           if (!el) continue;
 
-          // Center of this statement in [0..1]
           const start = i / count;
           const end = (i + 1) / count;
           const local = (p - start) / (end - start);
@@ -80,18 +78,16 @@ export function LabManifestoAct({ scrollMetricsRef }: LabManifestoActProps) {
 
           if (i === 0 && local < 0.84) {
             opacity = 1;
-            yPx = 0;
           } else if (i === count - 1 && local > 0.14) {
             opacity = 1;
-            yPx = 0;
           } else if (local >= -0.02 && local <= 1.02) {
-            const fadeIn = Math.min(1, Math.max(0, (local - 0.02) / 0.14));
-            const fadeOut = Math.min(1, Math.max(0, (0.98 - local) / 0.14));
+            const fadeIn = Math.min(1, Math.max(0, (local - 0.02) / 0.13));
+            const fadeOut = Math.min(1, Math.max(0, (0.98 - local) / 0.13));
             opacity = Math.min(fadeIn, fadeOut);
-            if (local < 0.16) {
+            if (local < 0.15) {
               yPx = (1 - fadeIn) * 28;
               blurPx = (1 - fadeIn) * 3.5;
-            } else if (local > 0.84) {
+            } else if (local > 0.85) {
               yPx = -(1 - fadeOut) * 28;
               blurPx = (1 - fadeOut) * 3.5;
             }
@@ -111,28 +107,35 @@ export function LabManifestoAct({ scrollMetricsRef }: LabManifestoActProps) {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [scrollMetricsRef]);
+  }, [scrollStateRef]);
 
   return (
     <section
-      id="lab-manifesto"
-      data-lab-chapter="practice"
+      id="v3-philosophy"
+      data-v3-chapter="philosophy"
       className="relative h-[235svh]"
     >
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-between px-5 pt-24 pb-24 sm:px-10 sm:pt-28 sm:pb-12 lg:px-14">
-        {/* Top chapter telemetry */}
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--lab-muted)] sm:text-[11px]">
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden px-5 pt-24 pb-24 sm:px-10 sm:pt-28 sm:pb-12 lg:px-14">
+        {/* Subtle Scroll-Scrubbed Architectural Watermark */}
+        <div
+          ref={watermarkRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-bold tracking-[-0.06em] text-[clamp(5rem,18vw,17rem)] text-white/[0.025] select-none will-change-transform"
+        >
+          BEYOND LIMITS · BEYOND LIMITS
+        </div>
+
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--v3-muted)] sm:text-[11px]">
           <span>
-            <span className="text-[#FF4D1C]">02</span> — Philosophy
+            <span className="text-[#FF4D1C]">01</span> — Philosophy
           </span>
-          <span ref={counterRef} className="tabular-nums text-[var(--lab-ink)]">
+          <span ref={counterRef} className="tabular-nums text-[var(--v3-ink)]">
             01 / 03
           </span>
         </div>
 
-        {/* Center pinned scrubbed typography */}
         <div className="relative mx-auto flex w-full max-w-[1040px] flex-1 items-center justify-center">
-          {STATEMENTS.map((item, idx) => (
+          {BEATS.map((item, idx) => (
             <div
               key={item.index}
               ref={(el) => {
@@ -144,22 +147,21 @@ export function LabManifestoAct({ scrollMetricsRef }: LabManifestoActProps) {
               <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.24em] text-[#FF4D1C] sm:text-[11px]">
                 {item.index} / {item.kicker}
               </p>
-              <h2 className="max-w-[14ch] text-[clamp(2.25rem,6.8vw,6.1rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-[var(--lab-ink)]">
+              <h2 className="max-w-[14ch] text-[clamp(2.25rem,6.8vw,6.1rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-[var(--v3-ink)]">
                 {item.headline}
               </h2>
-              <p className="mt-6 max-w-[44ch] text-sm leading-relaxed text-[var(--lab-muted)] sm:text-base">
+              <p className="mt-6 max-w-[44ch] text-sm leading-relaxed text-[var(--v3-muted)] sm:text-base">
                 {item.sub}
               </p>
             </div>
           ))}
         </div>
 
-        {/* Bottom act progress bar */}
         <div className="mx-auto w-full max-w-[1440px]">
-          <div className="h-px w-full overflow-hidden bg-[var(--lab-border)]">
+          <div className="h-px w-full overflow-hidden bg-[var(--v3-border)]">
             <span
               ref={progressBarRef}
-              className="block h-full w-full origin-left bg-[#FF4D1C] will-change-transform"
+              className="block h-full w-full origin-left bg-[#2A5BFF] will-change-transform"
               style={{ transform: 'scaleX(0)' }}
             />
           </div>

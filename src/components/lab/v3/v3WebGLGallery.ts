@@ -13,16 +13,19 @@ const PLATE_VERT = /* glsl */ `
     vUv = uv;
     vec3 pos = position;
 
-    // Refined Lusion scroll-velocity parabolic bow (settles razor-flat at rest)
+    // Gentle scroll-velocity parabolic bow (settles 100% razor-flat on rest)
     float arch = sin(uv.x * 3.14159265);
-    float velWarp = clamp(uScrollVel, -1.1, 1.1);
-    pos.y += arch * velWarp * 0.032;
-    pos.z += arch * abs(velWarp) * 0.055;
+    float velWarp = clamp(uScrollVel, -0.95, 0.95);
+    pos.y += arch * velWarp * 0.026;
+    pos.z += arch * abs(velWarp) * 0.045;
 
-    // Cursor liquid-ripple wave across the hovered plate
+    // Tactile cursor-reactive 3D plane tilt + concentric liquid wave ripple on hover
+    vec2 centeredHover = (uHoverUv - 0.5) * 2.0;
+    vec2 localPt = uv - 0.5;
+    float tiltZ = (localPt.x * centeredHover.x + localPt.y * centeredHover.y) * 0.055 * uHover;
     float dist = distance(uv, uHoverUv);
-    float ripple = sin(dist * 16.0 - uTime * 5.2) * exp(-dist * 4.2) * uHover;
-    pos.z += ripple * 0.055 + uHover * 0.04;
+    float ripple = sin(dist * 17.0 - uTime * 5.4) * exp(-dist * 4.4) * uHover;
+    pos.z += ripple * 0.052 + tiltZ + uHover * 0.035;
 
     vWave = ripple;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -38,7 +41,6 @@ const PLATE_FRAG = /* glsl */ `
   uniform float uScrollVel;
   uniform float uPlaneAspect;
   uniform float uImgAspect;
-  uniform float uOpacity;
 
   varying vec2 vUv;
   varying float vWave;
@@ -56,43 +58,41 @@ const PLATE_FRAG = /* glsl */ `
   }
 
   void main() {
-    // Gentle hover zoom-in (1.0 -> 1.055) + liquid wave UV refraction
-    float zoom = mix(1.0, 0.945, uHover);
+    float zoom = mix(1.0, 0.942, uHover);
     vec2 zoomedUv = (vUv - 0.5) * zoom + 0.5;
-    vec2 rippleOffset = normalize(vUv - uHoverUv + vec2(0.0001)) * vWave * 0.014;
+    vec2 rippleOffset = normalize(vUv - uHoverUv + vec2(0.0001)) * vWave * 0.012;
     vec2 uv = coverUv(zoomedUv + rippleOffset, uImgAspect, uPlaneAspect);
 
-    // Subtle RGB edge dispersion strictly on active scroll motion or cursor ripple (0 at rest)
-    float ca = min(abs(uScrollVel) * 0.0016 + abs(vWave) * 0.0055, 0.0075);
+    // Zero RGB split when resting; crisp optical split strictly during motion or cursor hover ripple
+    float ca = min(abs(uScrollVel) * 0.0014 + abs(vWave) * 0.0052, 0.0068);
     float r = texture2D(uTex, clamp(uv + vec2(ca, 0.0), vec2(0.002), vec2(0.998))).r;
     float g = texture2D(uTex, clamp(uv, vec2(0.002), vec2(0.998))).g;
     float b = texture2D(uTex, clamp(uv - vec2(ca, 0.0), vec2(0.002), vec2(0.998))).b;
     vec3 col = vec3(r, g, b);
 
-    // Glass highlight sweep centered near hovered cursor
-    float spec = exp(-pow(distance(vUv, uHoverUv) * 2.4, 2.0)) * uHover * 0.14;
-    col += vec3(1.0, 0.98, 0.95) * spec;
+    // Studio glass sheen centered on hovered cursor
+    float spec = exp(-pow(distance(vUv, uHoverUv) * 2.5, 2.0)) * uHover * 0.12;
+    col += vec3(1.0, 0.98, 0.96) * spec;
 
-    // Crisp 1px architectural hairline frame + smooth rounded corners
+    // Crisp architectural rounded mask & subtle 1px inset hairline
     vec2 q = abs(vUv - 0.5) - vec2(0.478);
     float cornerDist = length(max(q, 0.0));
     float alphaMask = 1.0 - smoothstep(0.019, 0.023, cornerDist);
 
     float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
-    float border = 1.0 - smoothstep(0.002, 0.0055, edge);
-    col = mix(col, vec3(0.08, 0.08, 0.10), border * 0.25);
+    float border = 1.0 - smoothstep(0.002, 0.0052, edge);
+    col = mix(col, vec3(0.08, 0.08, 0.10), border * 0.22);
 
-    gl_FragColor = vec4(col, alphaMask * uReady * uOpacity);
+    gl_FragColor = vec4(col, alphaMask * uReady);
   }
 `;
 
-export interface WebGLGalleryItem {
+export interface V3GalleryItem {
   id: string;
   imageUrl: string;
 }
 
 interface PlateEntry {
-  id: string;
   mesh: THREE.Mesh;
   material: THREE.ShaderMaterial;
   uniforms: {
@@ -104,7 +104,6 @@ interface PlateEntry {
     uPlaneAspect: { value: number };
     uImgAspect: { value: number };
     uTime: { value: number };
-    uOpacity: { value: number };
   };
   tex: THREE.Texture | null;
   ready: boolean;
@@ -112,7 +111,7 @@ interface PlateEntry {
   hoverUvTarget: THREE.Vector2;
 }
 
-export interface LabWebGLGallery {
+export interface V3WebGLGallery {
   group: THREE.Group;
   sync: (params: {
     dt: number;
@@ -129,20 +128,11 @@ export interface LabWebGLGallery {
   dispose: () => void;
 }
 
-/**
- * DOM-synced WebGL Project Gallery:
- * Locks high-subdivision Three.js shader meshes 1:1 onto `[data-webgl-plate]` layout slots
- * every frame so project showcases bend with scroll velocity and ripple like liquid glass on hover.
- */
-export function createLabWebGLGallery(
-  items: WebGLGalleryItem[],
-  isCoarse: boolean
-): LabWebGLGallery {
+export function createV3WebGLGallery(items: V3GalleryItem[], isCoarse: boolean): V3WebGLGallery {
   const group = new THREE.Group();
-  const sharedGeo = new THREE.PlaneGeometry(1, 1, isCoarse ? 14 : 24, isCoarse ? 10 : 18);
+  const sharedGeo = new THREE.PlaneGeometry(1, 1, isCoarse ? 14 : 26, isCoarse ? 10 : 20);
 
-  const placeholderData = new Uint8Array([22, 22, 26, 255]);
-  const placeholderTex = new THREE.DataTexture(placeholderData, 1, 1);
+  const placeholderTex = new THREE.DataTexture(new Uint8Array([20, 20, 24, 255]), 1, 1);
   placeholderTex.colorSpace = THREE.SRGBColorSpace;
   placeholderTex.needsUpdate = true;
 
@@ -161,7 +151,6 @@ export function createLabWebGLGallery(
       uPlaneAspect: { value: 16 / 10 },
       uImgAspect: { value: 16 / 10 },
       uTime: { value: 0 },
-      uOpacity: { value: 1 },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -179,7 +168,6 @@ export function createLabWebGLGallery(
     group.add(mesh);
 
     const entry: PlateEntry = {
-      id: item.id,
       mesh,
       material,
       uniforms,
@@ -212,7 +200,7 @@ export function createLabWebGLGallery(
   let cachedSlots: HTMLElement[] = [];
   let lastDomScanAt = 0;
 
-  const sync: LabWebGLGallery['sync'] = ({
+  const sync: V3WebGLGallery['sync'] = ({
     dt,
     elapsed,
     scrollVel,
@@ -232,19 +220,17 @@ export function createLabWebGLGallery(
     const now = performance.now();
     if (cachedSlots.length === 0 || now - lastDomScanAt > 600) {
       lastDomScanAt = now;
-      cachedSlots = Array.from(document.querySelectorAll<HTMLElement>('[data-webgl-plate]'));
+      cachedSlots = Array.from(document.querySelectorAll<HTMLElement>('[data-v3-plate]'));
     }
 
-    // Compute world-space viewport extents at plane depth z = 0
     const planeZ = 0;
     const dist = Math.max(0.5, camera.position.z - planeZ);
     const visH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * dist;
     const visW = visH * camera.aspect;
-
     const seen = new Set<string>();
 
     for (const el of cachedSlots) {
-      const id = el.dataset.webglPlate;
+      const id = el.dataset.v3Plate;
       if (!id) continue;
       const entry = entries.get(id);
       if (!entry) continue;
@@ -262,9 +248,7 @@ export function createLabWebGLGallery(
         continue;
       }
 
-      if (el.dataset.webglReady !== 'true') {
-        el.dataset.webglReady = 'true';
-      }
+      if (el.dataset.v3Ready !== 'true') el.dataset.v3Ready = 'true';
 
       entry.mesh.visible = true;
       const cx = rect.left + rect.width * 0.5;
@@ -296,7 +280,7 @@ export function createLabWebGLGallery(
       entry.uniforms.uReady.value = Math.min(1, entry.uniforms.uReady.value + dt * 5.0);
       entry.uniforms.uHover.value += (entry.hoverTarget - entry.uniforms.uHover.value) * ease;
       entry.uniforms.uHoverUv.value.lerp(entry.hoverUvTarget, Math.min(1, dt * 11));
-      const clampedVel = Math.abs(scrollVel) < 0.015 ? 0 : THREE.MathUtils.clamp(scrollVel, -1.2, 1.2);
+      const clampedVel = Math.abs(scrollVel) < 0.015 ? 0 : THREE.MathUtils.clamp(scrollVel, -1.0, 1.0);
       entry.uniforms.uScrollVel.value += (clampedVel - entry.uniforms.uScrollVel.value) * Math.min(1, dt * 11);
       if (Math.abs(entry.uniforms.uScrollVel.value) < 0.004) entry.uniforms.uScrollVel.value = 0;
       entry.uniforms.uPlaneAspect.value = rect.width / Math.max(1, rect.height);

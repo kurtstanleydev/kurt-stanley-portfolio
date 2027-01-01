@@ -7,10 +7,6 @@ export interface LabScrollMetrics {
   progress: number;
   velocity: number;
   overscroll: number;
-  /** 0 = crisp Alabaster gallery light, 1 = deep Obsidian cinema darkroom (computed from live DOM chapter bounds). */
-  darkness: number;
-  /** 0..1 scrubbed progress through the pinned Manifesto act. */
-  manifestoProgress: number;
 }
 
 export interface LabInertiaScrollApi {
@@ -29,7 +25,7 @@ export interface LabInertiaScrollApi {
 export function useLabInertiaScroll(
   containerRef: RefObject<HTMLDivElement | null>,
   enabled: boolean,
-  onProgressDom?: (progress: number, velocity: number, overscroll: number, metrics: LabScrollMetrics) => void,
+  onProgressDom?: (progress: number, velocity: number, overscroll: number) => void,
   onOverscrollComplete?: () => void
 ): LabInertiaScrollApi {
   const metricsRef = useRef<LabScrollMetrics>({
@@ -39,8 +35,6 @@ export function useLabInertiaScroll(
     progress: 0,
     velocity: 0,
     overscroll: 0,
-    darkness: 0,
-    manifestoProgress: 0,
   });
 
   const onProgressRef = useRef(onProgressDom);
@@ -315,10 +309,10 @@ export function useLabInertiaScroll(
       ) {
         overscrollTriggeredRef.current = true;
         m.overscroll = 1;
-        onProgressRef.current?.(m.progress, m.velocity, 1, m);
+        onProgressRef.current?.(m.progress, m.velocity, 1);
         onOverscrollCompleteRef.current?.();
       } else {
-        onProgressRef.current?.(m.progress, m.velocity, m.overscroll, m);
+        onProgressRef.current?.(m.progress, m.velocity, m.overscroll);
       }
 
       rafId = window.requestAnimationFrame(tick);
