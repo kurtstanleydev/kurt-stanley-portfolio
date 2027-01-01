@@ -3,34 +3,47 @@ import type { V3ScrollState } from './V3Scene3D';
 
 export interface V3ManifestoProps {
   scrollStateRef: React.RefObject<V3ScrollState>;
+  onJumpBeat?: (fraction: number) => void;
+  onTickSound?: () => void;
 }
 
 const BEATS = [
   {
     index: '01',
+    short: 'Systems',
     kicker: 'Systems Rigor',
     headline: 'Engineered from the database out.',
     sub: 'Multi-tenant Laravel & Next.js platforms, PostgreSQL RLS invariants, and atomic real-time state.',
-    watermark: 'ARCHITECTURE',
   },
   {
     index: '02',
+    short: 'WebGL',
     kicker: 'Tactile WebGL',
     headline: 'Interfaces that feel physically alive.',
     sub: 'GPU fluid simulations, clearcoat PBR physics, and liquid-shader canvases calibrated for 60 FPS.',
-    watermark: 'INTERACTION',
   },
   {
     index: '03',
+    short: 'Speed',
     kicker: 'Native Speed',
     headline: 'Crafted without compromises.',
     sub: 'Rust & Tauri v2 browsers, multi-agent Electron workstations, and zero-bloat web software.',
-    watermark: 'PERFORMANCE',
   },
 ] as const;
 
-export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
+/**
+ * Act II — Pinned Darkroom Philosophy with directional horizontal kinetic sweep,
+ * depth scaling, tracking compression, and 3 distinct 3D sculpture formations
+ * (Twin Pillars -> Z-Depth Tunnel Flight -> Dual Horizon Wave Ribbons).
+ */
+export function V3Manifesto({
+  scrollStateRef,
+  onJumpBeat,
+  onTickSound,
+}: V3ManifestoProps) {
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const headlineRefs = useRef<Array<HTMLHeadingElement | null>>([]);
+  const dotRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const watermarkRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
@@ -41,7 +54,7 @@ export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
       slideRefs.current.forEach((el, i) => {
         if (!el) return;
         el.style.opacity = i === 0 ? '1' : '0';
-        el.style.transform = 'translate3d(0, 0, 0)';
+        el.style.transform = 'none';
       });
       return;
     }
@@ -55,7 +68,7 @@ export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
           progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
         }
         if (watermarkRef.current) {
-          watermarkRef.current.style.transform = `translate3d(${((0.5 - p) * 28).toFixed(2)}%, 0, 0)`;
+          watermarkRef.current.style.transform = `translate3d(${((0.5 - p) * 34).toFixed(2)}%, 0, 0)`;
         }
 
         const count = BEATS.length;
@@ -65,7 +78,14 @@ export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
         }
 
         for (let i = 0; i < count; i++) {
+          const dot = dotRefs.current[i];
+          if (dot) {
+            dot.style.opacity = i === activeIdx ? '1' : '0.32';
+            dot.style.transform = i === activeIdx ? 'scale(1.15)' : 'scale(1)';
+          }
+
           const el = slideRefs.current[i];
+          const hl = headlineRefs.current[i];
           if (!el) continue;
 
           const start = i / count;
@@ -73,33 +93,54 @@ export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
           const local = (p - start) / (end - start);
 
           let opacity = 0;
-          let yPx = 0;
+          let xPx = 0;
+          let scale = 1;
           let blurPx = 0;
+          let trackOffset = 0;
 
-          if (i === 0 && local < 0.84) {
+          if (i === 0 && local < 0.82) {
             opacity = 1;
-          } else if (i === count - 1 && local > 0.14) {
+            const drift = Math.max(0, local) * 0.5;
+            xPx = -drift * 18;
+            scale = 1 + drift * 0.025;
+          } else if (i === count - 1 && local > 0.16) {
             opacity = 1;
+            const drift = (1 - Math.min(1, local)) * 0.5;
+            xPx = drift * 18;
+            scale = 1 - drift * 0.02;
           } else if (local >= -0.02 && local <= 1.02) {
-            const fadeIn = Math.min(1, Math.max(0, (local - 0.02) / 0.13));
-            const fadeOut = Math.min(1, Math.max(0, (0.98 - local) / 0.13));
+            const fadeIn = Math.min(1, Math.max(0, (local - 0.02) / 0.15));
+            const fadeOut = Math.min(1, Math.max(0, (0.98 - local) / 0.15));
             opacity = Math.min(fadeIn, fadeOut);
-            if (local < 0.15) {
-              yPx = (1 - fadeIn) * 28;
-              blurPx = (1 - fadeIn) * 3.5;
-            } else if (local > 0.85) {
-              yPx = -(1 - fadeOut) * 28;
-              blurPx = (1 - fadeOut) * 3.5;
+            if (local < 0.18) {
+              xPx = (1 - fadeIn) * 68;
+              scale = 0.93 + fadeIn * 0.07;
+              blurPx = (1 - fadeIn) * 4.5;
+              trackOffset = (1 - fadeIn) * 0.06;
+            } else if (local > 0.82) {
+              xPx = -(1 - fadeOut) * 68;
+              scale = 1 + (1 - fadeOut) * 0.07;
+              blurPx = (1 - fadeOut) * 4.5;
+              trackOffset = (1 - fadeOut) * 0.04;
+            } else {
+              // Subtle live horizontal momentum glide while reading
+              const mid = (local - 0.5) * 2;
+              xPx = -mid * 14;
+              scale = 1 + mid * 0.015;
             }
           } else {
             opacity = 0;
-            yPx = local < 0 ? 28 : -28;
+            xPx = local < 0 ? 68 : -68;
+            scale = local < 0 ? 0.93 : 1.07;
           }
 
           el.style.opacity = opacity.toFixed(3);
-          el.style.transform = `translate3d(0, ${yPx.toFixed(1)}px, 0)`;
+          el.style.transform = `translate3d(${xPx.toFixed(1)}px, 0, 0) scale(${scale.toFixed(4)})`;
           el.style.filter = blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : 'none';
           el.style.pointerEvents = opacity > 0.5 ? 'auto' : 'none';
+          if (hl) {
+            hl.style.letterSpacing = `${(-0.05 + trackOffset).toFixed(4)}em`;
+          }
         }
       }
       rafId = window.requestAnimationFrame(tick);
@@ -113,14 +154,13 @@ export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
     <section
       id="v3-philosophy"
       data-v3-chapter="philosophy"
-      className="relative h-[235svh]"
+      className="relative h-[245svh]"
     >
       <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden px-5 pt-24 pb-24 sm:px-10 sm:pt-28 sm:pb-12 lg:px-14">
-        {/* Subtle Scroll-Scrubbed Architectural Watermark */}
         <div
           ref={watermarkRef}
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-bold tracking-[-0.06em] text-[clamp(5rem,18vw,17rem)] text-white/[0.025] select-none will-change-transform"
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-bold tracking-[-0.06em] text-[clamp(5rem,18vw,17rem)] text-white/[0.024] select-none will-change-transform"
         >
           BEYOND LIMITS · BEYOND LIMITS
         </div>
@@ -147,7 +187,12 @@ export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
               <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.24em] text-[#FF4D1C] sm:text-[11px]">
                 {item.index} / {item.kicker}
               </p>
-              <h2 className="max-w-[14ch] text-[clamp(2.25rem,6.8vw,6.1rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-[var(--v3-ink)]">
+              <h2
+                ref={(el) => {
+                  headlineRefs.current[idx] = el;
+                }}
+                className="max-w-[14ch] text-[clamp(2.25rem,6.8vw,6.1rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-[var(--v3-ink)]"
+              >
                 {item.headline}
               </h2>
               <p className="mt-6 max-w-[44ch] text-sm leading-relaxed text-[var(--v3-muted)] sm:text-base">
@@ -157,7 +202,32 @@ export function V3Manifesto({ scrollStateRef }: V3ManifestoProps) {
           ))}
         </div>
 
+        {/* Bottom Scrub Bar + Clickable Beat Selector */}
         <div className="mx-auto w-full max-w-[1440px]">
+          <div className="mb-3 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.18em]">
+            {BEATS.map((beat, idx) => (
+              <button
+                key={beat.index}
+                type="button"
+                onClick={() => {
+                  onTickSound?.();
+                  onJumpBeat?.(idx === 0 ? 0.08 : idx === 1 ? 0.5 : 0.92);
+                }}
+                className="inline-flex items-center gap-2 text-[var(--v3-ink)] transition-opacity duration-150 hover:opacity-100 active:scale-[0.96]"
+              >
+                <span
+                  ref={(el) => {
+                    dotRefs.current[idx] = el;
+                  }}
+                  className="inline-flex items-center gap-1.5 transition-[opacity,transform] duration-200"
+                  style={{ opacity: idx === 0 ? 1 : 0.32 }}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF]" aria-hidden="true" />
+                  <span>{beat.index} {beat.short}</span>
+                </span>
+              </button>
+            ))}
+          </div>
           <div className="h-px w-full overflow-hidden bg-[var(--v3-border)]">
             <span
               ref={progressBarRef}

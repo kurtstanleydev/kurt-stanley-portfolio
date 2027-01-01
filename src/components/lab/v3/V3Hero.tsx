@@ -113,19 +113,13 @@ export function V3Hero({
 
       {/* Bottom Asymmetric Editorial Footer Bar */}
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-end gap-5 border-t border-[var(--v3-border)] pt-5 md:grid-cols-12 md:gap-8">
-        <div className="md:col-span-5">
-          <p className="max-w-[38ch] text-sm leading-[1.6] text-[var(--v3-muted)] sm:text-[15px]">
+        <div className="md:col-span-6">
+          <p className="max-w-[42ch] text-sm leading-[1.6] text-[var(--v3-muted)] sm:text-[15px]">
             {profile.intro}
           </p>
         </div>
 
-        <div className="hidden items-center justify-center md:col-span-3 md:flex">
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--v3-muted)]">
-            Swipe or click to disturb 3D
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 md:col-span-4 md:justify-end">
+        <div className="flex flex-wrap items-center gap-2.5 md:col-span-6 md:justify-end">
           <LabMagnetic strength={0.22}>
             <button
               type="button"

@@ -229,6 +229,7 @@ export function V3Scene3D({
           darkness: smoothDarkness,
           cobalt: smoothCobalt,
           workWeight: smoothWork,
+          manifestoProgress: s ? s.manifestoProgress : 0,
           scrollVel: smoothVel,
           mode: modeRef.current,
           camera,

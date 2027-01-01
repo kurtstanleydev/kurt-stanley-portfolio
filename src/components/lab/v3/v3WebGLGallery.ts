@@ -218,7 +218,11 @@ export function createV3WebGLGallery(items: V3GalleryItem[], isCoarse: boolean):
     }
 
     const now = performance.now();
-    if (cachedSlots.length === 0 || now - lastDomScanAt > 600) {
+    const staleDom =
+      cachedSlots.length === 0 ||
+      !cachedSlots.every((el) => el.isConnected) ||
+      now - lastDomScanAt > 240;
+    if (staleDom) {
       lastDomScanAt = now;
       cachedSlots = Array.from(document.querySelectorAll<HTMLElement>('[data-v3-plate]'));
     }

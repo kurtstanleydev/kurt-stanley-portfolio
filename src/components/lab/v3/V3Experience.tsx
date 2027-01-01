@@ -275,6 +275,15 @@ export function V3Experience({
     interactionRef.current.blastNonce += 1;
   }, [soundRef]);
 
+  const handleJumpManifestoBeat = useCallback((fraction: number) => {
+    const sc = scrollRef.current;
+    const philo = sc?.querySelector<HTMLElement>('#v3-philosophy');
+    if (!sc || !philo) return;
+    const span = Math.max(1, philo.offsetHeight - sc.clientHeight);
+    const dest = philo.offsetTop + Math.round(span * fraction);
+    sc.scrollTo({ top: dest, behavior: 'smooth' });
+  }, []);
+
   const handleInspectProject = useCallback(
     (project: ProjectItem) => {
       onOpenSound();
@@ -333,10 +342,15 @@ export function V3Experience({
           onTickSound={onTickSound}
         />
 
-        <V3Manifesto scrollStateRef={scrollStateRef} />
+        <V3Manifesto
+          scrollStateRef={scrollStateRef}
+          onJumpBeat={handleJumpManifestoBeat}
+          onTickSound={onTickSound}
+        />
 
         <V3WorkGallery
           projects={data.projects}
+          scrollStateRef={scrollStateRef}
           onInspectProject={handleInspectProject}
           onTickSound={onTickSound}
         />

@@ -25,6 +25,7 @@ export interface V3PhysicsCluster {
     darkness: number;
     cobalt: number;
     workWeight: number;
+    manifestoProgress: number;
     scrollVel: number;
     mode: V3PhysicsMode;
     camera: THREE.PerspectiveCamera;
@@ -35,6 +36,11 @@ export interface V3PhysicsCluster {
   }) => number;
   blast: (worldOrigin: THREE.Vector3, power?: number) => void;
   dispose: () => void;
+}
+
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - e0) / Math.max(0.0001, e1 - e0)));
+  return t * t * (3 - 2 * t);
 }
 
 /**
@@ -194,6 +200,9 @@ export function createV3PhysicsCluster(
   const delta = new THREE.Vector3();
   const heroPos = new THREE.Vector3();
   const maniPos = new THREE.Vector3();
+  const pillarPos = new THREE.Vector3();
+  const tunnelPos = new THREE.Vector3();
+  const wavePos = new THREE.Vector3();
   const workPos = new THREE.Vector3();
   const footerPos = new THREE.Vector3();
 
@@ -203,6 +212,7 @@ export function createV3PhysicsCluster(
     darkness,
     cobalt,
     workWeight,
+    manifestoProgress,
     scrollVel,
     mode,
     camera,
@@ -278,12 +288,46 @@ export function createV3PhysicsCluster(
         );
       }
 
-      // Act II (Obsidian Philosophy): Wide perimeter orbital halo keeping center text unobstructed
-      const ringR = isMobile ? 2.65 : 4.45;
+      // Act II (Obsidian Philosophy): 3 Distinct Scroll-Scrubbed 3D Choreographies
+      // Beat 01 (0..0.34): Counter-gliding twin architectural pillars along left/right flanks
+      const colSlot = ((i / bodies.length) * 2 - 1);
+      const pillarFlow = ((colSlot + elapsed * 0.16 * b.sideSign + 3) % 2) - 1;
+      pillarPos.set(
+        b.sideSign * (isMobile ? 2.15 : 4.25) + Math.sin(elapsed * 0.7 + b.seed) * 0.35,
+        pillarFlow * (isMobile ? 2.75 : 2.95),
+        Math.cos(pillarFlow * Math.PI + b.seed) * 0.9 - 1.35
+      );
+
+      // Beat 02 (0.34..0.67): Deep 3D Z-Axis Perspective Tunnel Flight rushing smoothly forward
+      const tunnelCycle = ((i / bodies.length) + elapsed * 0.22 + manifestoProgress * 1.4) % 1;
+      const tunnelZ = -6.2 + tunnelCycle * 9.6;
+      const tunnelAngle = b.ringAngle + tunnelCycle * Math.PI * 1.65;
+      const tunnelR = (isMobile ? 1.85 : 3.25) * (0.78 + tunnelCycle * 0.42);
+      tunnelPos.set(
+        Math.cos(tunnelAngle) * tunnelR,
+        Math.sin(tunnelAngle) * (tunnelR * 0.64),
+        tunnelZ
+      );
+
+      // Beat 03 (0.67..1.00): Synchronized Dual Horizon Sine-Wave Ribbons (top & bottom sweep)
+      const laneIdx = Math.floor(i / 2) / Math.max(1, Math.floor(bodies.length / 2) - 1);
+      const waveX = (laneIdx * 2 - 1) * (isMobile ? 2.4 : 4.85);
+      const wavePhase = laneIdx * Math.PI * 2.2 - elapsed * 1.65 * b.ringLayer;
+      wavePos.set(
+        waveX,
+        b.ringLayer * (isMobile ? 1.95 : 1.85) + Math.sin(wavePhase) * 0.48,
+        Math.cos(wavePhase) * 0.85 - 1.45
+      );
+
+      const mToTunnel = smoothstep(0.24, 0.40, manifestoProgress);
+      const mToWave = smoothstep(0.60, 0.76, manifestoProgress);
+      const mW1 = 1 - mToTunnel;
+      const mW2 = mToTunnel * (1 - mToWave);
+      const mW3 = mToWave;
       maniPos.set(
-        Math.cos(orbitT) * ringR,
-        Math.sin(orbitT) * (isMobile ? 2.2 : 2.45) + b.ringLayer * 0.24,
-        Math.cos(orbitT * 2.0 + b.seed) * 0.8 - 1.95
+        pillarPos.x * mW1 + tunnelPos.x * mW2 + wavePos.x * mW3,
+        pillarPos.y * mW1 + tunnelPos.y * mW2 + wavePos.y * mW3,
+        pillarPos.z * mW1 + tunnelPos.z * mW2 + wavePos.z * mW3
       );
 
       // Act III (Alabaster WebGL Gallery): Recede cleanly beyond margins so project canvases dominate
@@ -294,13 +338,13 @@ export function createV3PhysicsCluster(
         -4.4
       );
 
-      // Act IV (Electric Cobalt Footer): Sweeping sculptural top-right constellation balancing giant footer type
-      const fAngle = b.ringAngle + elapsed * 0.44;
-      const fR = isMobile ? 1.35 : 2.15;
+      // Act IV (Electric Cobalt Footer): Balanced upper-right sculptural pocket leaving lower links 100% clear
+      const fAngle = b.ringAngle + elapsed * 0.42;
+      const fR = isMobile ? 1.15 : 1.72;
       footerPos.set(
-        (isMobile ? 0.0 : 2.05) + Math.cos(fAngle) * fR,
-        (isMobile ? 0.85 : 0.42) + Math.sin(fAngle) * (fR * 0.52),
-        Math.sin(fAngle * 2.0 + b.seed) * 0.65 - 1.55
+        (isMobile ? 0.55 : 2.38) + Math.cos(fAngle) * fR,
+        (isMobile ? 1.25 : 0.82) + Math.sin(fAngle) * (fR * 0.48),
+        Math.sin(fAngle * 2.0 + b.seed) * 0.55 - 1.65
       );
 
       b.target.set(
