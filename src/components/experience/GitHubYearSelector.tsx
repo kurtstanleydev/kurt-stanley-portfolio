@@ -6,6 +6,7 @@ export interface GitHubYearSelectorProps {
   selectedYear: number | null;
   isLoading: boolean;
   onSelectYear: (year: number | null) => void;
+  onPrefetchYear?: (year: number | null) => void;
 }
 
 /**
@@ -20,6 +21,7 @@ export const GitHubYearSelector = memo(function GitHubYearSelector({
   selectedYear,
   isLoading,
   onSelectYear,
+  onPrefetchYear,
 }: GitHubYearSelectorProps) {
   const years = availableYears.length > 0 ? availableYears : [currentYear];
   const topYear = years[0] ?? currentYear;
@@ -33,6 +35,7 @@ export const GitHubYearSelector = memo(function GitHubYearSelector({
       {years.map((year) => {
         const isActive = activeYear === year;
         const isTopRollingYear = year === topYear;
+        const targetYear = isTopRollingYear ? null : year;
         return (
           <button
             key={year}
@@ -42,7 +45,10 @@ export const GitHubYearSelector = memo(function GitHubYearSelector({
               isTopRollingYear ? `${year} (last 12 months)` : `Contributions in ${year}`
             }
             disabled={isLoading && isActive}
-            onClick={() => onSelectYear(isTopRollingYear ? null : year)}
+            onMouseEnter={() => onPrefetchYear?.(targetYear)}
+            onFocus={() => onPrefetchYear?.(targetYear)}
+            onTouchStart={() => onPrefetchYear?.(targetYear)}
+            onClick={() => onSelectYear(targetYear)}
             className={`inline-flex min-h-[36px] shrink-0 touch-manipulation items-center justify-center rounded-md px-3 font-mono text-xs tabular-nums transition-colors md:min-h-[34px] md:w-full md:justify-start md:px-3.5 ${
               isActive
                 ? 'bg-zinc-950 font-medium text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950'

@@ -1,10 +1,10 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useReveal } from '../../hooks/useReveal';
 import {
   fetchGitHubActivity,
   getCachedGitHubActivity,
-  type ContributionDay,
+  prefetchGitHubActivity,
   type ContributionLevel,
   type GitHubActivityPayload,
 } from '../../utils/githubClient';
@@ -13,48 +13,19 @@ import {
   ContributionGrid,
   LEVEL_CLASSES,
   LEVEL_LABELS,
-  type PrecomputedDay,
-  type PrecomputedWeek,
 } from './ContributionGrid';
+import {
+  computeContributionCalendar,
+  mergeAvailableYears,
+} from './githubCalendarHelpers';
 import { GitHubYearSelector } from './GitHubYearSelector';
 
 export interface GitHubContributionsProps {
   githubUrl?: string;
 }
 
-const MONTH_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  timeZone: 'UTC',
-});
-
-const FULL_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
-
 const SKELETON_WEEKS = Array.from({ length: 53 });
 const SKELETON_DAYS = Array.from({ length: 7 });
-
-function mergeAvailableYears(prev: number[], next: number[]): number[] {
-  if (next.length === 0) return prev;
-  const merged = Array.from(new Set([...prev, ...next])).sort((a, b) => b - a);
-  if (merged.length === prev.length && merged.every((y, i) => y === prev[i])) return prev;
-  return merged;
-}
-
-function formatDayReadout(day: ContributionDay): string {
-  const formattedDate = FULL_DATE_FORMATTER.format(new Date(`${day.date}T00:00:00Z`));
-  if (day.count === 0) return `No contributions on ${formattedDate}`;
-  return `${day.count} ${day.count === 1 ? 'contribution' : 'contributions'} on ${formattedDate}`;
-}
 
 /** Lazily loaded monochrome GitHub contributions heatmap paired with Experience & Skills. */
 export const GitHubContributions = memo(function GitHubContributions({
@@ -157,85 +128,52 @@ export const GitHubContributions = memo(function GitHubContributions({
     };
   }, [shouldFetch, selectedYear]);
 
-  const calendar = useMemo(() => {
-    if (!activity) return null;
-    const rawMarkers: Array<{ colIndex: number; label: string }> = [];
-    const flatDays: PrecomputedDay[] = [];
-    const weeks: PrecomputedWeek[] = [];
-    let lastMonth = -1;
-    let peakDay: ContributionDay | null = null;
-
-    activity.weeks.forEach((week, colIndex) => {
-      const firstDay = week[0];
-      const firstWeekday = firstDay
-        ? new Date(`${firstDay.date}T00:00:00Z`).getUTCDay()
-        : 0;
-
-      if (firstDay) {
-        const firstDate = new Date(`${firstDay.date}T00:00:00Z`);
-        const month = firstDate.getUTCMonth();
-        if (month !== lastMonth) {
-          rawMarkers.push({
-            colIndex,
-            label: MONTH_FORMATTER.format(firstDate),
-          });
-          lastMonth = month;
-        }
-      }
-
-      const preDays: PrecomputedDay[] = week.map((day) => {
-        if (!peakDay || day.count > peakDay.count) {
-          peakDay = day;
-        }
-        const flatIdx = flatDays.length;
-        const preDay: PrecomputedDay = {
-          ...day,
-          flatIdx,
-          readout: formatDayReadout(day),
-        };
-        flatDays.push(preDay);
-        return preDay;
-      });
-
-      weeks.push({
-        padKeys: Array.from({ length: firstWeekday }, (_, i) => i),
-        days: preDays,
-      });
-    });
-
-    // Drop a leading 1-2 week stub if the next month starts right beside it (prevents dropping Dec).
-    const markers = rawMarkers.filter((marker, idx) => {
-      if (idx === 0 && rawMarkers[1] && rawMarkers[1].colIndex - marker.colIndex < 3) {
-        return false;
-      }
-      if (idx > 0 && marker.colIndex - rawMarkers[idx - 1].colIndex < 3) {
-        return false;
-      }
-      return true;
-    });
-
-    const totalDays = flatDays.length || 365;
-    const consistencyPct = Math.round((activity.activeDays / totalDays) * 100);
-    const weeklyAvg = Math.round(activity.totalContributions / Math.max(1, weeks.length));
-    const resolvedPeak = peakDay as ContributionDay | null;
-    const peakDateLabel = resolvedPeak
-      ? SHORT_DATE_FORMATTER.format(new Date(`${resolvedPeak.date}T00:00:00Z`))
-      : '';
-
-    const timeframeLabel =
-      activity.year === null ? 'in the last year' : `in ${activity.year}`;
-
-    return {
-      monthMarkers: markers,
-      flatDays,
-      weeks,
-      consistencyPct,
-      weeklyAvg,
-      peakCount: resolvedPeak?.count ?? 0,
-      peakDateLabel,
-      totalLabel: `${activity.totalContributions.toLocaleString()} GitHub contributions ${timeframeLabel} across ${activity.activeDays} active days`,
+  // Idle-prefetch recent prior years (e.g. 2026, 2025) so clicking them is instant (0ms)
+  useEffect(() => {
+    if (!shouldFetch || availableYears.length <= 1) return;
+    const recentPastYears = availableYears.slice(1, 4);
+    const timers: number[] = [];
+    let idleId: number | null = null;
+    const winIdle = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
-  }, [activity]);
+    const runPrefetch = () => {
+      recentPastYears.forEach((yr, idx) => {
+        timers.push(window.setTimeout(() => prefetchGitHubActivity(yr), idx * 140));
+      });
+    };
+    if (winIdle.requestIdleCallback) {
+      idleId = winIdle.requestIdleCallback(runPrefetch, { timeout: 900 });
+    } else {
+      timers.push(window.setTimeout(runPrefetch, 300));
+    }
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      if (idleId !== null && winIdle.cancelIdleCallback) winIdle.cancelIdleCallback(idleId);
+    };
+  }, [shouldFetch, availableYears]);
+
+  const handleSelectYear = useCallback((year: number | null) => {
+    const cached = getCachedGitHubActivity(year);
+    if (cached) {
+      if (selectedCellRef.current) {
+        delete selectedCellRef.current.dataset.selected;
+        selectedCellRef.current = null;
+      }
+      setSelectedIdx(null);
+      setHoveredIdx(null);
+      setActivity(cached);
+      setYearError(null);
+      setIsSwitchingYear(false);
+    }
+    setSelectedYear(year);
+  }, []);
+
+  const calendar = useMemo(
+    () => (activity ? computeContributionCalendar(activity) : null),
+    [activity]
+  );
 
   const handleHoverIdx = useMemo(
     () => (idx: number | null) => {
@@ -476,7 +414,8 @@ export const GitHubContributions = memo(function GitHubContributions({
             currentYear={currentUtcYear}
             selectedYear={selectedYear}
             isLoading={isSwitchingYear}
-            onSelectYear={setSelectedYear}
+            onSelectYear={handleSelectYear}
+            onPrefetchYear={prefetchGitHubActivity}
           />
         )}
       </div>

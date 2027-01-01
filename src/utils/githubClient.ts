@@ -22,6 +22,9 @@ export interface GitHubActivityPayload {
 
 const FAILURE_COOLDOWN_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 6_500;
+const STORAGE_PREFIX = 'gh_activity_v1_';
+const PAST_YEAR_STORAGE_TTL_MS = 24 * 60 * 60 * 1000;
+const ROLLING_STORAGE_TTL_MS = 10 * 60 * 1000;
 
 const cachedByKey = new Map<string, GitHubActivityPayload>();
 const inFlightByKey = new Map<string, Promise<GitHubActivityPayload>>();
@@ -29,6 +32,46 @@ const failureByKey = new Map<string, { at: number; error: Error }>();
 
 function toYearKey(year?: number | null): string {
   return typeof year === 'number' && Number.isSafeInteger(year) ? String(year) : 'last';
+}
+
+function readStoredPayload(
+  key: string,
+  requestedYear: number | null
+): GitHubActivityPayload | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(`${STORAGE_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { expiresAt?: number; payload?: unknown };
+    if (typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= Date.now()) {
+      window.sessionStorage.removeItem(`${STORAGE_PREFIX}${key}`);
+      return null;
+    }
+    const normalized = normalizePayload(parsed.payload, requestedYear);
+    if (normalized) cachedByKey.set(key, normalized);
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredPayload(
+  key: string,
+  year: number | null,
+  payload: GitHubActivityPayload
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const currentYear = new Date().getUTCFullYear();
+    const ttl =
+      year !== null && year < currentYear ? PAST_YEAR_STORAGE_TTL_MS : ROLLING_STORAGE_TTL_MS;
+    window.sessionStorage.setItem(
+      `${STORAGE_PREFIX}${key}`,
+      JSON.stringify({ expiresAt: Date.now() + ttl, payload })
+    );
+  } catch {
+    // Ignore storage quota or private browsing restrictions
+  }
 }
 
 function normalizePayload(
@@ -73,7 +116,16 @@ function normalizePayload(
 
 /** Returns the cached GitHub activity payload synchronously if already loaded this session. */
 export function getCachedGitHubActivity(year?: number | null): GitHubActivityPayload | null {
-  return cachedByKey.get(toYearKey(year)) ?? null;
+  const normalizedYear =
+    typeof year === 'number' && Number.isSafeInteger(year) ? year : null;
+  const key = toYearKey(normalizedYear);
+  return cachedByKey.get(key) ?? readStoredPayload(key, normalizedYear);
+}
+
+/** Silently warms a year in cache (on hover/focus or idle) without throwing. */
+export function prefetchGitHubActivity(year?: number | null): void {
+  if (getCachedGitHubActivity(year)) return;
+  void fetchGitHubActivity(year).catch(() => {});
 }
 
 /**
@@ -85,7 +137,7 @@ export function fetchGitHubActivity(year?: number | null): Promise<GitHubActivit
     typeof year === 'number' && Number.isSafeInteger(year) ? year : null;
   const key = toYearKey(normalizedYear);
 
-  const cached = cachedByKey.get(key);
+  const cached = cachedByKey.get(key) ?? readStoredPayload(key, normalizedYear);
   if (cached) {
     return Promise.resolve(cached);
   }
@@ -117,6 +169,7 @@ export function fetchGitHubActivity(year?: number | null): Promise<GitHubActivit
         throw new Error('Malformed GitHub activity response');
       }
       cachedByKey.set(key, payload);
+      writeStoredPayload(key, normalizedYear, payload);
       failureByKey.delete(key);
       return payload;
     } catch (err) {

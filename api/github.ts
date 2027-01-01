@@ -348,13 +348,16 @@ async function fetchViaCalendarHtml(
   currentYear: number
 ): Promise<GitHubActivityResponse | null> {
   const query = year === null ? '' : `?from=${year}-01-01&to=${year}-12-31`;
-  const response = await fetch(`https://github.com/users/${username}/contributions${query}`, {
-    headers: {
-      Accept: 'text/html',
-      'User-Agent': 'kurt-stanley-portfolio',
-    },
-    signal: AbortSignal.timeout(8_000),
-  });
+  const [response, startYear] = await Promise.all([
+    fetch(`https://github.com/users/${username}/contributions${query}`, {
+      headers: {
+        Accept: 'text/html',
+        'User-Agent': 'kurt-stanley-portfolio',
+      },
+      signal: AbortSignal.timeout(8_000),
+    }),
+    year === null ? fetchAccountStartYear(username, currentYear) : Promise.resolve(null),
+  ]);
 
   if (!response.ok) return null;
   const html = await response.text();
@@ -398,9 +401,9 @@ async function fetchViaCalendarHtml(
   const totalContributions = Number.isFinite(parsedTotal) ? parsedTotal : 0;
 
   const calendarYears = extractCalendarYears(html, sortedDays, currentYear);
-  const startYear = await fetchAccountStartYear(username, currentYear);
-  if (startYear !== null) {
-    for (let y = startYear; y <= currentYear; y += 1) {
+  const cachedStart = startYear ?? accountStartYearCache.get(username)?.startYear ?? null;
+  if (cachedStart !== null) {
+    for (let y = cachedStart; y <= currentYear; y += 1) {
       calendarYears.push(y);
     }
   }
