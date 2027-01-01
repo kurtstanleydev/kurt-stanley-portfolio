@@ -12,7 +12,7 @@ export interface LabScrollMetrics {
 export interface LabInertiaScrollApi {
   metricsRef: RefObject<LabScrollMetrics>;
   scrollToTop: (immediate?: boolean) => void;
-  scrollToElement: (id: string) => void;
+  scrollToElement: (id: string, topOffset?: number) => void;
   resetOverscroll: () => void;
 }
 
@@ -81,14 +81,14 @@ export function useLabInertiaScroll(
   }, [containerRef, resetOverscroll]);
 
   const scrollToElement = useCallback(
-    (id: string) => {
+    (id: string, topOffset = 72) => {
       const el = containerRef.current;
       if (!el) return;
       const target = el.querySelector<HTMLElement>(`#${id}`);
       if (!target) return;
       const elRect = el.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
-      const destY = clampTarget(el, el.scrollTop + (targetRect.top - elRect.top) - 72);
+      const destY = clampTarget(el, el.scrollTop + (targetRect.top - elRect.top) - topOffset);
       metricsRef.current.targetY = destY;
       if (useWheelInertiaRef.current) {
         isAnimatingToTargetRef.current = true;

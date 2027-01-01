@@ -44,8 +44,6 @@ export function V3Experience({
   const shellRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
-  const progressLabelRef = useRef<HTMLSpanElement>(null);
-  const mobileProgressLabelRef = useRef<HTMLSpanElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorTextRef = useRef<HTMLSpanElement>(null);
 
@@ -159,11 +157,8 @@ export function V3Experience({
   const handleProgressDom = useCallback(
     (progress: number, velocity: number) => {
       if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+        progressBarRef.current.style.transform = `scaleY(${progress.toFixed(4)})`;
       }
-      const pct = `${String(Math.round(progress * 100)).padStart(2, '0')}%`;
-      if (progressLabelRef.current) progressLabelRef.current.textContent = pct;
-      if (mobileProgressLabelRef.current) mobileProgressLabelRef.current.textContent = pct;
 
       const sc = scrollRef.current;
       if (sc) {
@@ -235,6 +230,14 @@ export function V3Experience({
     scrollRef,
     !inspectedProject,
     handleProgressDom
+  );
+
+  const handleJumpSection = useCallback(
+    (id: string) => {
+      const offset = id === 'v3-footer' || id === 'v3-philosophy' ? 0 : 48;
+      scrollToElement(id, offset);
+    },
+    [scrollToElement]
   );
 
   const fireBlastAt = useCallback(
@@ -314,17 +317,15 @@ export function V3Experience({
       />
 
       <V3TopBar
-        initials={data.profile.initials}
+        name={data.profile.name}
         activeChapter={activeChapter}
         soundEnabled={soundEnabled}
-        hideMobileDock={Boolean(inspectedProject)}
-        progressLabelRef={progressLabelRef}
-        mobileProgressLabelRef={mobileProgressLabelRef}
         progressBarRef={progressBarRef}
         onScrollTop={() => scrollToTop(false)}
-        onJumpSection={scrollToElement}
+        onJumpSection={handleJumpSection}
         onToggleSound={onToggleSound}
         onBackToLabV2={onBackToLabV2}
+        onEnterExhibition={onEnterExhibition}
         onExitMinimal={onExitMinimal}
         onTickSound={onTickSound}
       />
@@ -337,7 +338,7 @@ export function V3Experience({
           physicsMode={physicsMode}
           onChangePhysicsMode={setPhysicsMode}
           onScatterBurst={handleScatterBurst}
-          onJumpSection={scrollToElement}
+          onJumpSection={handleJumpSection}
           onInspectProject={handleInspectProject}
           onTickSound={onTickSound}
         />
@@ -356,7 +357,6 @@ export function V3Experience({
         />
 
         <V3Footer
-          profile={data.profile}
           contact={data.contact}
           onBackToLabV2={onBackToLabV2}
           onEnterExhibition={onEnterExhibition}
