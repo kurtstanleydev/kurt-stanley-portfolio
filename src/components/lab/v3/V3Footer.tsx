@@ -63,36 +63,41 @@ export function V3Footer({
       className="relative flex min-h-[100svh] flex-col justify-between px-4 pt-24 text-[#F7F6F2] sm:px-10 sm:pt-28 md:h-[100svh] lg:px-14"
       style={{ paddingBottom: 'calc(28px + env(safe-area-inset-bottom, 0px))' }}
     >
-      {/* Subtle Cobalt Legibility Cushion behind mobile/tablet copy over floating 3D objects */}
+      {/* Subtle Cobalt Legibility Cushion strictly along top & bottom text bands (keeps center 3D window razor-vivid) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 lg:hidden"
         style={{
           background:
-            'linear-gradient(180deg, rgba(19, 50, 230, 0.52) 0%, rgba(19, 50, 230, 0.22) 45%, rgba(19, 50, 230, 0.65) 100%)',
+            'linear-gradient(180deg, rgba(19, 50, 230, 0.56) 0%, transparent 32%, transparent 58%, rgba(19, 50, 230, 0.72) 100%)',
         }}
       />
 
-      {/* Top Asymmetric Stage: Headline left, open pocket right for floating 3D cobalt sculptures */}
+      {/* Zone 1 (Top): Asymmetric Headline Stage */}
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-6 md:grid-cols-12 md:items-end">
         <div className="md:col-span-8 lg:col-span-7">
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-white/80 sm:text-[11px]">
             03 — Start a Conversation
           </p>
-          <h2 className="text-[clamp(2.75rem,11.6vw,8rem)] leading-[0.88] font-bold tracking-[-0.058em] text-[#F7F6F2] uppercase sm:text-[clamp(3.2rem,min(8.2vw,11svh),8rem)]">
+          <h2 className="text-[clamp(2.85rem,12vw,8rem)] leading-[0.87] font-bold tracking-[-0.058em] text-[#F7F6F2] uppercase sm:text-[clamp(3.2rem,min(8.2vw,11svh),8rem)]">
             Let&apos;s work
             <br />
             together<span className="text-[#FF4D1C]">.</span>
           </h2>
-          <p className="mt-4 max-w-[42ch] text-sm leading-relaxed text-white/88 sm:text-[15px]">
+          <p className="mt-3.5 max-w-[42ch] text-sm leading-relaxed text-white/88 sm:mt-4 sm:text-[15px]">
             {contact.subtext}
           </p>
         </div>
         <div className="hidden md:col-span-4 md:block lg:col-span-5" aria-hidden="true" />
       </div>
 
+      {/* Zone 2 (Mobile & Portrait Tablet Center): Unobstructed Cobalt 3D Sculptural Showcase Window */}
+      <div className="min-h-[24svh] flex-1 lg:hidden" aria-hidden="true" />
+
+      {/* Zone 3 (Bottom on Mobile, Middle + Bottom on Desktop): Interactive Email Band + Crisp Links */}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 lg:contents">
       {/* Middle Signature Full-Width Interactive Email Band */}
-      <div className="mx-auto my-6 w-full max-w-[1440px] md:my-0">
+      <div className="mx-auto w-full max-w-[1440px]">
         <div className="flex flex-col justify-between gap-4 border-y border-white/25 py-5 sm:flex-row sm:items-center sm:py-7">
           <button
             type="button"
@@ -218,6 +223,7 @@ export function V3Footer({
             Minimal v1
           </button>
         </div>
+      </div>
       </div>
     </footer>
   );

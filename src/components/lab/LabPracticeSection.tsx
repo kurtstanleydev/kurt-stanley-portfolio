@@ -33,6 +33,7 @@ export function LabPracticeSection({
 }: LabPracticeSectionProps) {
   const [openService, setOpenService] = useState<string>(services[0]?.index ?? '01');
   const [mobileTab, setMobileTab] = useState<MobilePracticeTab>('capabilities');
+  const mobileTabIndex = MOBILE_TABS.findIndex((t) => t.id === mobileTab);
 
   return (
     <section
@@ -41,7 +42,7 @@ export function LabPracticeSection({
       className="relative px-5 pt-8 pb-28 sm:px-10 sm:pt-20 sm:pb-32 lg:px-14 lg:py-32"
     >
       <div className="mx-auto max-w-[1440px]">
-        {/* MOBILE & PORTRAIT TABLET SEGMENTED STAGE (zero 6-screen vertical fatigue) */}
+        {/* MOBILE & PORTRAIT TABLET SWISS EDITORIAL LEDGER (borderless over live 3D halo) */}
         <div className="relative mx-auto max-w-[680px] pt-7 sm:pt-10 lg:hidden">
           <span
             data-lab-hairline
@@ -53,17 +54,22 @@ export function LabPracticeSection({
             <span className="text-[#FF4D1C]">02</span> — Practice
           </p>
           <h2 data-lab-reveal className="lab-text-mask">
-            <span className="lab-scroll-reveal block text-[clamp(1.9rem,7.8vw,3.1rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-[#F4F2ED]">
+            <span className="lab-scroll-reveal block text-[clamp(2rem,8.2vw,3.15rem)] leading-[1.04] font-semibold tracking-[-0.045em] text-[#F4F2ED]">
               Systems rigor beneath tactile interfaces.
             </span>
           </h2>
 
-          {/* Segmented 3-Tab Switcher */}
+          {/* Connected Underline Tab Bar with Fluid Sliding Vermilion Rule */}
           <div
             role="tablist"
             aria-label="Practice dimensions"
-            className="mt-6 grid grid-cols-3 gap-1 rounded-full border border-white/[0.12] bg-[#0B0B0E]/82 p-1 backdrop-blur-md"
+            className="relative mt-6 grid grid-cols-3 border-b border-white/[0.12]"
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-1/3 bg-[#FF4D1C] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform"
+              style={{ transform: `translate3d(${Math.max(0, mobileTabIndex) * 100}%, 0, 0)` }}
+            />
             {MOBILE_TABS.map((tab) => {
               const active = mobileTab === tab.id;
               return (
@@ -76,10 +82,8 @@ export function LabPracticeSection({
                     if (mobileTab !== tab.id) onTickSound?.();
                     setMobileTab(tab.id);
                   }}
-                  className={`min-h-[38px] rounded-full px-1.5 font-mono text-[9.5px] uppercase tracking-[0.09em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] sm:text-[11px] sm:tracking-[0.14em] ${
-                    active
-                      ? 'bg-[#F4F2ED] font-semibold text-[#070709]'
-                      : 'text-[#9E9B94]'
+                  className={`min-h-[44px] px-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-[color,transform] duration-150 active:scale-[0.97] sm:text-[11px] sm:tracking-[0.16em] ${
+                    active ? 'font-semibold text-[#F4F2ED]' : 'text-[#8A8882]'
                   }`}
                 >
                   {tab.label}
@@ -88,8 +92,11 @@ export function LabPracticeSection({
             })}
           </div>
 
-          {/* Active Tab Surface */}
-          <div className="mt-5 rounded-2xl border border-white/[0.11] bg-[#0B0B0E]/84 p-4 backdrop-blur-md sm:p-6">
+          {/* Open Architectural Ledger Floating Over 3D Wireframe Halo */}
+          <div
+            key={mobileTab}
+            className="lab-tab-panel -mx-5 border-b border-white/[0.1] bg-[#070709]/56 px-5 py-2 backdrop-blur-md sm:mx-0 sm:mt-4 sm:rounded-xl sm:border sm:px-6 sm:py-3"
+          >
             {mobileTab === 'capabilities' && (
               <div className="divide-y divide-white/[0.09]">
                 {services.map((service) => {

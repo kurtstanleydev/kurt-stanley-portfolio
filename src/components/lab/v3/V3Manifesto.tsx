@@ -43,7 +43,10 @@ export function V3Manifesto({
 }: V3ManifestoProps) {
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const headlineRefs = useRef<Array<HTMLHeadingElement | null>>([]);
+  const wordRefs = useRef<Array<Array<HTMLSpanElement | null>>>([[], [], []]);
   const dotRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const pillIndicatorRef = useRef<HTMLSpanElement>(null);
+  const giantNumRef = useRef<HTMLDivElement>(null);
   const watermarkRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
@@ -76,12 +79,17 @@ export function V3Manifesto({
         if (counterRef.current) {
           counterRef.current.textContent = `${String(activeIdx + 1).padStart(2, '0')} / 0${count}`;
         }
+        if (giantNumRef.current) {
+          giantNumRef.current.textContent = BEATS[activeIdx].index;
+        }
+        if (pillIndicatorRef.current) {
+          pillIndicatorRef.current.style.transform = `translate3d(${activeIdx * 100}%, 0, 0)`;
+        }
 
         for (let i = 0; i < count; i++) {
           const dot = dotRefs.current[i];
           if (dot) {
-            dot.style.opacity = i === activeIdx ? '1' : '0.32';
-            dot.style.transform = i === activeIdx ? 'scale(1.15)' : 'scale(1)';
+            dot.style.opacity = i === activeIdx ? '1' : '0.45';
           }
 
           const el = slideRefs.current[i];
@@ -141,6 +149,19 @@ export function V3Manifesto({
           if (hl) {
             hl.style.letterSpacing = `${(-0.05 + trackOffset).toFixed(4)}em`;
           }
+
+          // Scroll-scrubbed word-by-word cinema luminance reveal
+          const words = wordRefs.current[i];
+          if (words && words.length > 0 && opacity > 0.05) {
+            const scrub = Math.max(0, Math.min(1, (local + 0.18) / 0.72));
+            for (let w = 0; w < words.length; w++) {
+              const span = words[w];
+              if (!span) continue;
+              const threshold = w / Math.max(1, words.length);
+              const lit = Math.max(0, Math.min(1, (scrub - threshold * 0.58) / 0.34));
+              span.style.opacity = (0.34 + lit * 0.66).toFixed(3);
+            }
+          }
         }
       }
       rafId = window.requestAnimationFrame(tick);
@@ -166,14 +187,23 @@ export function V3Manifesto({
           className="pointer-events-none absolute inset-0 -z-10"
           style={{
             background:
-              'radial-gradient(ellipse 76% 42% at 50% 50%, rgba(5, 5, 8, 0.72) 0%, rgba(5, 5, 8, 0.24) 58%, transparent 100%)',
+              'radial-gradient(ellipse 76% 42% at 50% 50%, rgba(5, 5, 8, 0.74) 0%, rgba(5, 5, 8, 0.24) 58%, transparent 100%)',
           }}
         />
+
+        {/* Giant Architectural Chapter Numeral Watermark */}
+        <div
+          ref={giantNumRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 font-mono text-[clamp(9rem,42vw,24rem)] leading-none font-bold tracking-[-0.08em] text-white/[0.028] tabular-nums select-none"
+        >
+          01
+        </div>
 
         <div
           ref={watermarkRef}
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-bold tracking-[-0.06em] text-[clamp(5rem,18vw,17rem)] text-white/[0.024] select-none will-change-transform"
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-bold tracking-[-0.06em] text-[clamp(5rem,18vw,17rem)] text-white/[0.02] select-none will-change-transform"
         >
           BEYOND LIMITS · BEYOND LIMITS
         </div>
@@ -204,9 +234,22 @@ export function V3Manifesto({
                 ref={(el) => {
                   headlineRefs.current[idx] = el;
                 }}
-                className="max-w-[13ch] text-[clamp(2.2rem,8.4vw,6.1rem)] leading-[0.95] font-semibold tracking-[-0.05em] text-[var(--v3-ink)] sm:max-w-[14ch]"
+                className="max-w-[13ch] text-[clamp(2.3rem,8.8vw,6.1rem)] leading-[0.94] font-semibold tracking-[-0.05em] text-[var(--v3-ink)] sm:max-w-[14ch]"
               >
-                {item.headline}
+                {item.headline.split(' ').map((word, wIdx, arr) => (
+                  <span key={`${item.index}-${wIdx}`}>
+                    <span
+                      ref={(el) => {
+                        if (!wordRefs.current[idx]) wordRefs.current[idx] = [];
+                        wordRefs.current[idx][wIdx] = el;
+                      }}
+                      className="inline-block transition-opacity duration-100"
+                    >
+                      {word}
+                    </span>
+                    {wIdx < arr.length - 1 ? ' ' : ''}
+                  </span>
+                ))}
               </h2>
               <p className="mt-5 max-w-[38ch] text-sm leading-relaxed text-[#C8C4BC] sm:mt-6 sm:max-w-[44ch] sm:text-base sm:text-[var(--v3-muted)]">
                 {item.sub}
@@ -215,31 +258,39 @@ export function V3Manifesto({
           ))}
         </div>
 
-        {/* Bottom Scrub Bar + Clickable Beat Selector */}
+        {/* Tactile Frosted Beat Scrubber Pill + Continuous Scrub Rail */}
         <div className="mx-auto w-full max-w-[1440px]">
-          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.14em] sm:mb-2 sm:gap-4 sm:text-[10px] sm:tracking-[0.18em]">
-            {BEATS.map((beat, idx) => (
-              <button
-                key={beat.index}
-                type="button"
-                onClick={() => {
-                  onTickSound?.();
-                  onJumpBeat?.(idx === 0 ? 0.08 : idx === 1 ? 0.5 : 0.92);
-                }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap text-[var(--v3-ink)] transition-opacity duration-150 hover:opacity-100 active:scale-[0.96] sm:gap-2"
-              >
-                <span
-                  ref={(el) => {
-                    dotRefs.current[idx] = el;
+          <div className="mx-auto mb-3 max-w-[460px] rounded-full border border-white/[0.12] bg-[#0B0B11]/82 p-1 backdrop-blur-xl sm:mx-0 sm:max-w-none sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+            <div className="relative grid grid-cols-3 items-center sm:flex sm:justify-between sm:gap-4">
+              <span
+                ref={pillIndicatorRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 bottom-0 left-0 w-1/3 rounded-full bg-white/[0.1] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform sm:hidden"
+                style={{ transform: 'translate3d(0%, 0, 0)' }}
+              />
+              {BEATS.map((beat, idx) => (
+                <button
+                  key={beat.index}
+                  type="button"
+                  onClick={() => {
+                    onTickSound?.();
+                    onJumpBeat?.(idx === 0 ? 0.08 : idx === 1 ? 0.5 : 0.92);
                   }}
-                  className="inline-flex items-center gap-1.5 transition-[opacity,transform] duration-200"
-                  style={{ opacity: idx === 0 ? 1 : 0.32 }}
+                  className="relative z-10 inline-flex min-h-[38px] items-center justify-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.12em] whitespace-nowrap text-[var(--v3-ink)] transition-opacity duration-150 hover:opacity-100 active:scale-[0.96] sm:min-h-[44px] sm:justify-start sm:gap-2 sm:text-[10px] sm:tracking-[0.18em]"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF]" aria-hidden="true" />
-                  <span>{beat.index} {beat.short}</span>
-                </span>
-              </button>
-            ))}
+                  <span
+                    ref={(el) => {
+                      dotRefs.current[idx] = el;
+                    }}
+                    className="inline-flex items-center gap-1.5 transition-opacity duration-200"
+                    style={{ opacity: idx === 0 ? 1 : 0.45 }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF]" aria-hidden="true" />
+                    <span>{beat.index} {beat.short}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
           <div className="h-px w-full overflow-hidden bg-[var(--v3-border)]">
             <span

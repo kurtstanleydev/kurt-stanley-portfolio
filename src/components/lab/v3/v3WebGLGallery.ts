@@ -39,6 +39,7 @@ const PLATE_FRAG = /* glsl */ `
   uniform float uHover;
   uniform vec2 uHoverUv;
   uniform float uScrollVel;
+  uniform float uParallax;
   uniform float uPlaneAspect;
   uniform float uImgAspect;
 
@@ -58,8 +59,9 @@ const PLATE_FRAG = /* glsl */ `
   }
 
   void main() {
-    float zoom = mix(1.0, 0.942, uHover);
+    float zoom = mix(0.955, 0.905, uHover);
     vec2 zoomedUv = (vUv - 0.5) * zoom + 0.5;
+    zoomedUv.y += clamp(uParallax, -1.0, 1.0) * 0.022;
     vec2 rippleOffset = normalize(vUv - uHoverUv + vec2(0.0001)) * vWave * 0.012;
     vec2 uv = coverUv(zoomedUv + rippleOffset, uImgAspect, uPlaneAspect);
 
@@ -101,6 +103,7 @@ interface PlateEntry {
     uHover: { value: number };
     uHoverUv: { value: THREE.Vector2 };
     uScrollVel: { value: number };
+    uParallax: { value: number };
     uPlaneAspect: { value: number };
     uImgAspect: { value: number };
     uTime: { value: number };
@@ -148,6 +151,7 @@ export function createV3WebGLGallery(items: V3GalleryItem[], isCoarse: boolean):
       uHover: { value: 0 },
       uHoverUv: { value: new THREE.Vector2(0.5, 0.5) },
       uScrollVel: { value: 0 },
+      uParallax: { value: 0 },
       uPlaneAspect: { value: 16 / 10 },
       uImgAspect: { value: 16 / 10 },
       uTime: { value: 0 },
@@ -284,9 +288,11 @@ export function createV3WebGLGallery(items: V3GalleryItem[], isCoarse: boolean):
       entry.uniforms.uReady.value = Math.min(1, entry.uniforms.uReady.value + dt * 5.0);
       entry.uniforms.uHover.value += (entry.hoverTarget - entry.uniforms.uHover.value) * ease;
       entry.uniforms.uHoverUv.value.lerp(entry.hoverUvTarget, Math.min(1, dt * 11));
-      const clampedVel = Math.abs(scrollVel) < 0.015 ? 0 : THREE.MathUtils.clamp(scrollVel, -1.0, 1.0);
+      const clampedVel = Math.abs(scrollVel) < 0.015 ? 0 : THREE.MathUtils.clamp(scrollVel * (isCoarse ? 1.35 : 1), -1.0, 1.0);
       entry.uniforms.uScrollVel.value += (clampedVel - entry.uniforms.uScrollVel.value) * Math.min(1, dt * 11);
       if (Math.abs(entry.uniforms.uScrollVel.value) < 0.004) entry.uniforms.uScrollVel.value = 0;
+      const targetParallax = THREE.MathUtils.clamp((cy / viewportH - 0.5) * 2, -1, 1);
+      entry.uniforms.uParallax.value += (targetParallax - entry.uniforms.uParallax.value) * Math.min(1, dt * 10);
       entry.uniforms.uPlaneAspect.value = rect.width / Math.max(1, rect.height);
       entry.uniforms.uTime.value = elapsed;
     }

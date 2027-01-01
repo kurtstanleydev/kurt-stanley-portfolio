@@ -45,6 +45,8 @@ export function LabTopBar({
   onClose,
   onTickSound,
 }: LabTopBarProps) {
+  const activeDockIndex = NAV_ITEMS.findIndex((item) => item.chapter === activeChapter);
+
   return (
     <>
       <header className="lab-topbar">
@@ -61,7 +63,10 @@ export function LabTopBar({
               <span className="inline-flex h-6 items-center rounded-sm bg-[#F4F2ED] px-1.5 font-mono text-[10px] font-semibold tracking-[-0.02em] text-[#070709]">
                 {initials}
               </span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#F4F2ED]/85 transition-colors group-hover:text-white sm:tracking-[0.18em]">
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#F4F2ED]/88 transition-colors group-hover:text-white lg:hidden">
+                Lab <span className="text-[#FF4D1C]">02</span>
+              </span>
+              <span className="hidden font-mono text-[11px] uppercase tracking-[0.18em] text-[#F4F2ED]/85 transition-colors group-hover:text-white lg:inline">
                 Studio Lab
               </span>
             </button>
@@ -105,7 +110,49 @@ export function LabTopBar({
             </span>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Mobile & Portrait Tablet Unified Glass Pill Chrome */}
+          <div className="flex items-center gap-1 rounded-full border border-white/[0.12] bg-[#0B0B0F]/82 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl lg:hidden">
+            <button
+              type="button"
+              onMouseEnter={onPrefetchV3}
+              onFocus={onPrefetchV3}
+              onClick={() => {
+                onTickSound();
+                onEnterV3();
+              }}
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-[#2A5BFF]/22 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#F4F2ED] transition-[background-color,transform] duration-150 active:scale-[0.94]"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF]" aria-hidden="true" />
+              <span>v3</span>
+              <ArrowUpRight className="h-2.5 w-2.5 opacity-80" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#F4F2ED] transition-[background-color,transform] duration-150 active:scale-[0.92] active:bg-white/10"
+            >
+              <span className={`lab-eq ${soundEnabled ? 'lab-eq--on' : ''}`} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#E6E3DC] transition-[background-color,transform] duration-150 active:scale-[0.94]"
+            >
+              <ArrowLeft className="h-3 w-3 text-[#FF4D1C]" aria-hidden="true" />
+              <span>Exit</span>
+            </button>
+          </div>
+
+          {/* Desktop Action Cluster (100% preserved) */}
+          <div className="hidden items-center gap-2 lg:flex">
             <LabMagnetic strength={0.22}>
               <button
                 type="button"
@@ -115,7 +162,7 @@ export function LabTopBar({
                   onTickSound();
                   onEnterV3();
                 }}
-                className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-[#2A5BFF]/45 bg-[#2A5BFF]/12 px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#F4F2ED] transition-[background-color,border-color,transform] duration-150 hover:border-[#2A5BFF] hover:bg-[#2A5BFF] hover:text-white active:scale-[0.95] sm:px-3"
+                className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-[#2A5BFF]/45 bg-[#2A5BFF]/12 px-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#F4F2ED] transition-[background-color,border-color,transform] duration-150 hover:border-[#2A5BFF] hover:bg-[#2A5BFF] hover:text-white active:scale-[0.95]"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#2A5BFF] transition-colors group-hover:bg-white" aria-hidden="true" />
                 <span>v3</span>
@@ -183,41 +230,49 @@ export function LabTopBar({
         </div>
       </header>
 
-      {/* Whisper-thin mobile thumb-zone floating chapter dock */}
+      {/* Dynamic-Island-inspired Mobile & Portrait Tablet Floating Chapter Dock with Sliding Capsule */}
       {!hideMobileDock && (
         <nav
           aria-label="Mobile Lab chapters"
           className="lab-mobile-dock lg:hidden"
         >
-          <div className="flex h-11 items-center gap-0.5 rounded-full border border-white/[0.13] bg-[#09090C]/82 px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-2xl">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeChapter === item.chapter;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={isActive ? 'location' : undefined}
-                  onClick={() => {
-                    onTickSound();
-                    onJumpSection(item.id);
-                  }}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.13em] transition-[color,background-color,transform] duration-150 active:scale-[0.96] ${
-                    isActive
-                      ? 'bg-[#F4F2ED] font-semibold text-[#070709]'
-                      : 'text-[#A09C94]'
-                  }`}
-                >
-                  {isActive && (
-                    <span className="h-1 w-1 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
-                  )}
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-            <span className="mx-1 h-3 w-px bg-white/[0.12]" aria-hidden="true" />
+          <div className="flex h-12 items-center gap-1 rounded-full border border-white/[0.15] bg-[#09090D]/86 p-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-2xl">
+            <div className="relative grid grid-cols-3 items-center">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 bottom-0 left-0 w-1/3 rounded-full bg-[#F4F2ED] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform"
+                style={{
+                  transform: `translate3d(${Math.max(0, activeDockIndex) * 100}%, 0, 0)`,
+                  opacity: activeDockIndex >= 0 ? 1 : 0,
+                }}
+              />
+              {NAV_ITEMS.map((item) => {
+                const isActive = activeChapter === item.chapter;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={() => {
+                      onTickSound();
+                      onJumpSection(item.id);
+                    }}
+                    className={`relative z-10 inline-flex h-9 w-[82px] items-center justify-center gap-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-[color,transform] duration-200 active:scale-[0.95] sm:w-[92px] ${
+                      isActive ? 'font-semibold text-[#070709]' : 'text-[#A8A49C]'
+                    }`}
+                  >
+                    {isActive && (
+                      <span className="h-1 w-1 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
+                    )}
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="mx-0.5 h-3.5 w-px bg-white/[0.14]" aria-hidden="true" />
             <span
               ref={mobileProgressLabelRef}
-              className="w-7 pr-1 text-center font-mono text-[10px] text-[#7E7B74] tabular-nums"
+              className="w-8 pr-1.5 text-center font-mono text-[10px] text-[#8E8B84] tabular-nums"
             >
               00%
             </span>

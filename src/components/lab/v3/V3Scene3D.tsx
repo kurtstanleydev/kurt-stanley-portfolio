@@ -24,6 +24,12 @@ export interface V3SceneInteraction {
   blastNdcX: number;
   blastNdcY: number;
   blastPower: number;
+  touchActive: boolean;
+  touchNdcX: number;
+  touchNdcY: number;
+  touchUvX: number;
+  touchUvY: number;
+  touchMovedAt: number;
 }
 
 export interface V3Scene3DProps {
@@ -143,6 +149,8 @@ export function V3Scene3D({
 
     const pointerNdc = new THREE.Vector2(0, 0);
     const pointerSmooth = new THREE.Vector2(0, 0);
+    const tiltTarget = new THREE.Vector2(0, 0);
+    const tiltSmooth = new THREE.Vector2(0, 0);
     const pointerUv = new THREE.Vector2(0.5, 0.5);
     const prevPointerUv = new THREE.Vector2(0.5, 0.5);
     const pointerVel = new THREE.Vector2(0, 0);
@@ -160,6 +168,15 @@ export function V3Scene3D({
       lastMoveAt = performance.now();
       pointerNdc.set((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
       pointerUv.set(e.clientX / w, 1 - e.clientY / h);
+    };
+
+    const onDeviceOrientation = (e: DeviceOrientationEvent) => {
+      if (prefersReduced || !isCoarse) return;
+      if (typeof e.gamma !== 'number' || typeof e.beta !== 'number') return;
+      tiltTarget.set(
+        THREE.MathUtils.clamp(e.gamma / 38, -1, 1),
+        THREE.MathUtils.clamp((e.beta - 42) / 38, -1, 1)
+      );
     };
 
     const onPointerLeave = () => {
@@ -186,6 +203,9 @@ export function V3Scene3D({
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerleave', onPointerLeave, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    if (isCoarse && !prefersReduced) {
+      window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+    }
 
     let lastBlastNonce = interactionRef.current?.blastNonce ?? 0;
     let lastBumpAt = 0;
@@ -224,10 +244,27 @@ export function V3Scene3D({
           THREE.MathUtils.lerp(1.05, 1.12, smoothDarkness) + smoothCobalt * 0.06;
 
         const isMobileView = camera.aspect < 0.92;
+        const inter = interactionRef.current;
+        if (inter?.touchActive && now - inter.touchMovedAt < 220) {
+          pointerActive = true;
+          lastMoveAt = inter.touchMovedAt;
+          pointerNdc.set(inter.touchNdcX, inter.touchNdcY);
+          pointerUv.set(inter.touchUvX, inter.touchUvY);
+        }
+
         pointerSmooth.lerp(pointerActive ? pointerNdc : ZERO_VEC2, Math.min(1, dt * 6));
+        tiltSmooth.lerp(tiltTarget, Math.min(1, dt * 4.5));
         const baseZ = camera.aspect < 0.62 ? 8.85 : isMobileView ? 8.15 : 6.7;
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerSmooth.x * 0.26, Math.min(1, dt * 4.5));
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, pointerSmooth.y * 0.16, Math.min(1, dt * 4.5));
+        camera.position.x = THREE.MathUtils.lerp(
+          camera.position.x,
+          pointerSmooth.x * 0.26 + tiltSmooth.x * 0.34,
+          Math.min(1, dt * 4.5)
+        );
+        camera.position.y = THREE.MathUtils.lerp(
+          camera.position.y,
+          pointerSmooth.y * 0.16 - tiltSmooth.y * 0.24,
+          Math.min(1, dt * 4.5)
+        );
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, baseZ, Math.min(1, dt * 5.0));
         camera.lookAt(0, 0, 0);
 
@@ -237,7 +274,6 @@ export function V3Scene3D({
         prevPointerUv.copy(pointerUv);
         pointerVel.set(dxUv / Math.max(0.008, dt), dyUv / Math.max(0.008, dt)).clampLength(0, 4.2);
 
-        const inter = interactionRef.current;
         if (inter && inter.blastNonce !== lastBlastNonce) {
           lastBlastNonce = inter.blastNonce;
           fluid?.pulse((inter.blastNdcX + 1) * 0.5, (inter.blastNdcY + 1) * 0.5);
@@ -330,6 +366,7 @@ export function V3Scene3D({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('deviceorientation', onDeviceOrientation);
       fluid?.dispose();
       postFX?.dispose();
       gallery.dispose();

@@ -64,17 +64,17 @@ export function LabClosingStage({
     <footer id="lab-contact" data-lab-chapter="contact" className="relative">
       {/* MOBILE & PORTRAIT TABLET MONUMENT CLOSING STAGE */}
       <div
-        className="mx-auto flex min-h-[90svh] max-w-[680px] flex-col justify-between px-5 pt-16 sm:px-10 sm:pt-20 lg:hidden"
-        style={{ paddingBottom: 'calc(92px + env(safe-area-inset-bottom, 0px))' }}
+        className="mx-auto flex min-h-[100svh] max-w-[680px] flex-col justify-between px-5 pt-[70px] sm:px-10 sm:pt-24 lg:hidden"
+        style={{ paddingBottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}
       >
         <div>
-          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882] sm:text-[11px]">
+          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882] sm:mb-3 sm:text-[11px]">
             <span className="text-[#FF4D1C]">03</span> — Contact
           </p>
 
           <h2
             data-lab-reveal
-            className="lab-text-mask max-w-[12ch] text-[clamp(2.55rem,11vw,4.7rem)] leading-[0.95] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
+            className="lab-text-mask max-w-[12ch] text-[clamp(2.25rem,10vw,4.6rem)] leading-[0.94] font-semibold tracking-[-0.05em] text-[#F4F2ED]"
           >
             <span className="lab-scroll-reveal block">
               Let&apos;s build something built to last
@@ -82,13 +82,13 @@ export function LabClosingStage({
             </span>
           </h2>
 
-          <p className="mt-4 max-w-[38ch] text-sm leading-relaxed text-[#D0CCC4] sm:text-base">
+          <p className="mt-3 max-w-[38ch] text-[13.5px] leading-relaxed text-[#D0CCC4] sm:mt-4 sm:text-base">
             {contact.subtext}
           </p>
         </div>
 
         {/* Centered Signature Vermilion Orb Flanked by Hairlines */}
-        <div className="my-10 flex items-center gap-4 sm:my-12">
+        <div className="my-5 flex items-center gap-4 sm:my-10">
           <span className="h-px flex-1 bg-white/[0.14]" aria-hidden="true" />
           <button
             type="button"
@@ -117,10 +117,10 @@ export function LabClosingStage({
         </div>
 
         {/* Clean Editorial Links — Zero Pill Box Clutter */}
-        <div className="space-y-5">
+        <div className="space-y-3.5 sm:space-y-5">
           <a
             href={`mailto:${contact.email}`}
-            className="flex items-center justify-between border-y border-white/[0.11] py-3.5 font-mono text-xs text-[#F4F2ED] active:opacity-75"
+            className="flex items-center justify-between border-y border-white/[0.11] py-3 font-mono text-xs text-[#F4F2ED] active:opacity-75 sm:py-3.5"
           >
             <span className="truncate">{contact.email}</span>
             <ArrowUpRight className="h-4 w-4 shrink-0 text-[#FF4D1C]" aria-hidden="true" />
@@ -141,7 +141,7 @@ export function LabClosingStage({
             ))}
           </div>
 
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={onExitLab}
@@ -166,33 +166,42 @@ export function LabClosingStage({
             )}
           </div>
 
-          {/* Mobile Lusion Overscroll Gateway into 3D Spatial Exhibition */}
+          {/* Tactile Architectural 3D Exhibition Portal Card */}
           <button
             type="button"
             onClick={() => {
               onTickSound?.();
               onEnterWorld();
             }}
-            className="group block w-full pt-3 text-left transition-transform duration-150 active:scale-[0.985]"
+            className="group relative block w-full overflow-hidden rounded-xl border border-white/[0.14] bg-[#0B0B0F]/76 px-3.5 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md transition-[border-color,transform] duration-150 active:scale-[0.985]"
           >
-            <div className="h-[2px] w-full overflow-hidden bg-white/[0.1]">
+            <div className="absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-white/[0.08]">
               <span
                 ref={mobileOverscrollBarRef}
                 className="block h-full w-full origin-left bg-[#FF4D1C]"
                 style={{ transform: 'scaleX(0)' }}
               />
             </div>
-            <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em]">
-              <span className="inline-flex items-center gap-1.5 text-[#C8C4BC]">
-                <span className="text-[#FF4D1C]">04</span>
-                <span>Pull Up or Tap — 3D Exhibition</span>
-              </span>
-              <span
-                ref={mobileOverscrollLabelRef}
-                className="text-[#8A8882] tabular-nums"
-              >
-                00%
-              </span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-[#8E8B84] sm:text-[9.5px]">
+                  <span className="text-[#FF4D1C]">04</span> — Walkable Spatial Gallery
+                </span>
+                <span className="mt-0.5 block truncate text-[13px] font-medium tracking-[-0.015em] text-[#F4F2ED] sm:text-sm">
+                  Pull up or tap — 3D Exhibition
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span
+                  ref={mobileOverscrollLabelRef}
+                  className="font-mono text-[10px] text-[#FF4D1C] tabular-nums"
+                >
+                  00%
+                </span>
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.14] bg-white/[0.05] text-[#F4F2ED]">
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#FF4D1C]" aria-hidden="true" />
+                </span>
+              </div>
             </div>
           </button>
         </div>

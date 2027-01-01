@@ -70,6 +70,12 @@ export function V3Experience({
     blastNdcX: 0,
     blastNdcY: 0,
     blastPower: 1,
+    touchActive: false,
+    touchNdcX: 0,
+    touchNdcY: 0,
+    touchUvX: 0.5,
+    touchUvY: 0.5,
+    touchMovedAt: 0,
   });
 
   const galleryItems = useMemo(
@@ -268,8 +274,30 @@ export function V3Experience({
   );
 
   const handleScatterBurst = useCallback(() => {
-    fireBlastAt(window.innerWidth * 0.5, window.innerHeight * 0.5, 1.45);
+    fireBlastAt(window.innerWidth * 0.5, window.innerHeight * 0.42, 1.45);
   }, [fireBlastAt]);
+
+  const handleTouchDrag3D = useCallback((clientX: number, clientY: number) => {
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    interactionRef.current.touchActive = true;
+    interactionRef.current.touchNdcX = (clientX / w) * 2 - 1;
+    interactionRef.current.touchNdcY = -(clientY / h) * 2 + 1;
+    interactionRef.current.touchUvX = clientX / w;
+    interactionRef.current.touchUvY = 1 - clientY / h;
+    interactionRef.current.touchMovedAt = performance.now();
+  }, []);
+
+  const handleTouchEnd3D = useCallback(() => {
+    interactionRef.current.touchActive = false;
+  }, []);
+
+  const handleTouchTap3D = useCallback(
+    (clientX: number, clientY: number) => {
+      fireBlastAt(clientX, clientY, 1.15);
+    },
+    [fireBlastAt]
+  );
 
   const handleSliceStart = useCallback(() => {
     setRevealed(true);
@@ -343,6 +371,9 @@ export function V3Experience({
           physicsMode={physicsMode}
           onChangePhysicsMode={setPhysicsMode}
           onScatterBurst={handleScatterBurst}
+          onTouchDrag3D={handleTouchDrag3D}
+          onTouchEnd3D={handleTouchEnd3D}
+          onTouchTap3D={handleTouchTap3D}
           onJumpSection={handleJumpSection}
           onInspectProject={handleInspectProject}
           onTickSound={onTickSound}

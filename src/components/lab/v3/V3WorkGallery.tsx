@@ -224,24 +224,25 @@ export function V3WorkGallery({
                   </div>
                 </div>
 
-                {/* Clean Architectural Caption + Stack Pills */}
+                {/* Clean Architectural Caption — Crisp Inline Telemetry on Mobile, Structured Tags on Desktop */}
                 <div className="mt-4 flex items-start justify-between gap-4 sm:mt-5">
                   <div className="min-w-0">
-                    <h3 className="text-2xl leading-tight font-semibold tracking-[-0.035em] text-[var(--v3-ink)] transition-colors duration-200 group-hover:text-[#1A4BFF] sm:text-3xl">
+                    <h3 className="text-[26px] leading-[1.08] font-semibold tracking-[-0.04em] text-[var(--v3-ink)] transition-colors duration-200 group-hover:text-[#1A4BFF] sm:text-3xl">
                       {shortTitle}
                     </h3>
                     {subtitle && (
-                      <p className="mt-1 line-clamp-1 text-xs text-[var(--v3-muted)] sm:text-sm">
+                      <p className="mt-1 line-clamp-1 text-[13px] text-[var(--v3-muted)] sm:text-sm">
                         {subtitle}
                       </p>
                     )}
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {project.stack.slice(0, isLead ? 5 : 3).map((tech, tIdx) => (
+                    <p className="mt-2.5 truncate font-mono text-[10.5px] tracking-[0.06em] text-[var(--v3-muted)] sm:hidden">
+                      {project.stack.slice(0, 3).join(' · ')}
+                    </p>
+                    <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
+                      {project.stack.slice(0, isLead ? 5 : 3).map((tech) => (
                         <span
                           key={tech}
-                          className={`rounded-sm border border-[var(--v3-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--v3-muted)] transition-colors duration-200 group-hover:border-[#1A4BFF]/35 group-hover:text-[var(--v3-ink)] ${
-                            tIdx >= 3 ? 'hidden sm:inline-block' : ''
-                          }`}
+                          className="rounded-sm border border-[var(--v3-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--v3-muted)] transition-colors duration-200 group-hover:border-[#1A4BFF]/35 group-hover:text-[var(--v3-ink)]"
                         >
                           {tech}
                         </span>
@@ -249,7 +250,7 @@ export function V3WorkGallery({
                     </div>
                   </div>
 
-                  <span className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--v3-border)] text-[var(--v3-ink)] transition-[background-color,border-color,color] duration-200 group-hover:border-[#1A4BFF] group-hover:bg-[#1A4BFF] group-hover:text-white">
+                  <span className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--v3-border)] text-[var(--v3-ink)] transition-[background-color,border-color,color,transform] duration-200 group-hover:border-[#1A4BFF] group-hover:bg-[#1A4BFF] group-hover:text-white group-active:scale-90 group-active:border-[#1A4BFF] group-active:bg-[#1A4BFF] group-active:text-white">
                     <ArrowUpRight
                       className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                       aria-hidden="true"

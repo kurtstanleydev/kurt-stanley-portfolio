@@ -28,7 +28,6 @@ export function LabEditorialHero({
   onTickSound,
 }: LabEditorialHeroProps) {
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
-  const mobileMarqueeRef = useRef<HTMLDivElement>(null);
   const stageTouchRef = useRef({
     active: false,
     moved: false,
@@ -60,10 +59,9 @@ export function LabEditorialHero({
         const speed = 38 + Math.min(Math.abs(vel) * 240, 340);
         offset += direction * speed * dt;
 
-        const tracks = [marqueeTrackRef.current, mobileMarqueeRef.current];
+        const track = marqueeTrackRef.current;
         const skew = Math.max(-7, Math.min(7, vel * 3.8));
-        for (const track of tracks) {
-          if (!track || track.offsetParent === null) continue;
+        if (track && track.offsetParent !== null) {
           const halfWidth = track.scrollWidth * 0.5;
           if (halfWidth > 0) {
             let localOffset = offset % halfWidth;
@@ -120,33 +118,33 @@ export function LabEditorialHero({
 
   return (
     <section id="lab-hero" data-lab-chapter="hero" className="relative">
-      {/* MOBILE & PORTRAIT TABLET HERO: Open 3D touch stage on top, editorial lockup anchored below */}
+      {/* MOBILE & PORTRAIT TABLET HERO: Open 3D touch stage on top, monumental lockup anchored cleanly above dock */}
       <div
         className="flex min-h-[100svh] flex-col justify-between px-5 pt-16 sm:px-10 sm:pt-20 md:px-12 lg:hidden"
-        style={{ paddingBottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}
+        style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom, 0px))' }}
       >
-        {/* Top quiet status strip */}
-        <div className="flex items-start justify-between gap-3 pt-3 font-mono text-[9.5px] leading-[1.45] uppercase tracking-[0.12em] text-[#9E9B94] sm:text-[11px] sm:tracking-[0.15em]">
-          <span className="inline-flex min-w-0 items-start gap-1.5 text-[#F4F2ED]">
-            <span className="mt-[4px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4D1C] sm:mt-[5px]" aria-hidden="true" />
-            <span>{profile.availabilityLabel}</span>
+        {/* Crisp single-line status strip — zero awkward wrapping at 360px */}
+        <div className="flex items-center justify-between gap-3 pt-3 font-mono text-[9.5px] uppercase tracking-[0.11em] text-[#9E9B94] sm:text-[11px] sm:tracking-[0.15em]">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-[#F4F2ED]">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
+            <span className="truncate">{profile.availabilityLabel}</span>
           </span>
-          <span className="shrink-0 text-right tabular-nums">PH / Remote</span>
+          <span className="shrink-0 text-right text-[#7E7B74] tabular-nums">PH</span>
         </div>
 
-        {/* Dedicated unobstructed 3D Sculpture Window (swipe to spin, tap to ripple) */}
+        {/* Dedicated unobstructed 3D Sculpture Window (swipe horizontally to spin, tap to ripple) */}
         <div
           onPointerDown={handleStageTouchDown}
           onPointerMove={handleStageTouchMove}
           onPointerUp={handleStageTouchUp}
           onPointerCancel={handleStageTouchUp}
           style={{ touchAction: 'pan-y' }}
-          className="relative min-h-[34svh] flex-1 sm:min-h-[40svh]"
+          className="relative min-h-[38svh] flex-1 sm:min-h-[44svh]"
         />
 
-        {/* Grounded Editorial Lockup */}
+        {/* Monumental Editorial Lockup — generous negative space above Dynamic Island dock */}
         <div className="mx-auto w-full max-w-[640px]">
-          <h1 className="select-none text-[clamp(2.85rem,13.4vw,5.4rem)] leading-[0.89] font-bold tracking-[-0.055em] text-[#F4F2ED] uppercase">
+          <h1 className="select-none text-[clamp(3.15rem,14.5vw,5.6rem)] leading-[0.87] font-bold tracking-[-0.058em] text-[#F4F2ED] uppercase">
             <span className="lab-text-mask block">
               <span
                 className={revealed ? 'lab-reveal-line block' : 'block translate-y-[105%] opacity-0'}
@@ -159,8 +157,8 @@ export function LabEditorialHero({
               <span
                 className={
                   revealed
-                    ? 'lab-reveal-line block text-[#F4F2ED]/90'
-                    : 'block translate-y-[105%] text-[#F4F2ED]/90 opacity-0'
+                    ? 'lab-reveal-line block text-[#F4F2ED]/92'
+                    : 'block translate-y-[105%] text-[#F4F2ED]/92 opacity-0'
                 }
                 style={revealed ? { animationDelay: '480ms' } : undefined}
               >
@@ -170,25 +168,25 @@ export function LabEditorialHero({
             </span>
           </h1>
 
-          <p className="mt-3.5 max-w-[38ch] text-sm leading-[1.58] text-[#D0CCC4] sm:mt-4 sm:text-base">
+          <p className="mt-4 max-w-[38ch] text-[14px] leading-[1.58] text-[#D0CCC4] sm:text-base">
             {profile.intro}
           </p>
 
-          <div className="mt-5 flex items-center gap-2.5 sm:mt-6 sm:max-w-[440px] sm:gap-3">
+          <div className="mt-6 grid grid-cols-2 items-center gap-2.5 sm:max-w-[440px] sm:gap-3">
             <button
               type="button"
               onClick={() => {
                 onTickSound?.();
                 onJumpSection('lab-work');
               }}
-              className="lab-pill-btn lab-pill-btn--primary flex-1 px-4"
+              className="lab-pill-btn lab-pill-btn--primary w-full px-3"
             >
-              <span className="relative z-10 inline-flex items-center gap-1.5 text-[13px] sm:text-sm">
+              <span className="relative z-10 inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap sm:text-sm">
                 <span>Works</span>
                 <span className="font-mono text-[10px] opacity-70 tabular-nums">
                   ({String(projects.length).padStart(2, '0')})
                 </span>
-                <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowDownRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </span>
             </button>
 
@@ -196,34 +194,13 @@ export function LabEditorialHero({
               <button
                 type="button"
                 onClick={() => onInspectProject(featured)}
-                className="lab-pill-btn lab-pill-btn--ghost flex-1 px-3.5"
+                className="lab-pill-btn lab-pill-btn--ghost w-full px-3"
               >
                 <span className="relative z-10 truncate font-mono text-[10px] uppercase tracking-[0.12em] sm:text-[11px]">
                   {featured.title.split('—')[0].trim()}
                 </span>
               </button>
             )}
-          </div>
-
-          {/* Slim Mobile Kinetic Strip */}
-          <div className="mt-6 overflow-hidden border-t border-white/[0.09] pt-3" aria-hidden="true">
-            <div
-              ref={mobileMarqueeRef}
-              className="flex w-max items-baseline gap-6 whitespace-nowrap will-change-transform"
-            >
-              {[0, 1, 2, 3].map((copy) => (
-                <div key={copy} className="flex items-baseline gap-6">
-                  <span className="text-lg font-semibold tracking-[-0.03em] text-[#F4F2ED]/18 sm:text-2xl">
-                    {profile.role}
-                  </span>
-                  <span className="font-mono text-[10px] text-[#FF4D1C]/65">✦</span>
-                  <span className="text-lg font-semibold tracking-[-0.03em] text-[#F4F2ED]/12 sm:text-2xl">
-                    SPATIAL STUDIO
-                  </span>
-                  <span className="font-mono text-[10px] text-[#F4F2ED]/20">/</span>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       </div>

@@ -348,13 +348,13 @@ export function createV3PhysicsCluster(
         -4.6
       );
 
-      // Act IV (Electric Cobalt Footer): Balanced sculptural pocket framed cleanly in open cobalt space
+      // Act IV (Electric Cobalt Footer): Centered cleanly in open mid-stage window on mobile/tablet
       const fAngle = b.ringAngle + elapsed * 0.42;
-      const fR = isMobile ? 1.16 : 1.72;
+      const fR = isMobile ? 1.14 : 1.72;
       footerPos.set(
-        (isMobile ? 0.12 : 2.38) + Math.cos(fAngle) * fR,
-        (isMobile ? 0.24 : 0.82) + Math.sin(fAngle) * (fR * (isMobile ? 0.4 : 0.52)),
-        Math.sin(fAngle * 2.0 + b.seed) * 0.48 - (isMobile ? 2.15 : 1.65)
+        (isMobile ? 0.04 : 2.38) + Math.cos(fAngle) * fR,
+        (isMobile ? -0.02 : 0.82) + Math.sin(fAngle) * (fR * (isMobile ? 0.36 : 0.52)),
+        Math.sin(fAngle * 2.0 + b.seed) * 0.42 - (isMobile ? 2.05 : 1.65)
       );
 
       b.target.set(
