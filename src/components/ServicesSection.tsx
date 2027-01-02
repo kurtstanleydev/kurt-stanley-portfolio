@@ -198,19 +198,19 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   return (
     <section
       id="services"
-      className="section-deferred [--section-intrinsic-h:540px] relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20"
+      className="section-deferred [--section-intrinsic-h:540px] relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20 lg:py-24"
     >
       <span
         aria-hidden="true"
         className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
       />
-      <div ref={revealRef} className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
+      <div ref={revealRef} className="portfolio-shell">
         <div
           className={`reveal flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
             isVisible ? 'reveal-visible' : ''
           }`}
         >
-          <h2 className="reveal-heading text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+          <h2 className="reveal-heading text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl lg:text-[2.125rem]">
             Services
           </h2>
 
@@ -248,7 +248,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                         : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
                     }`}
                   >
-                    <span className="font-mono text-[10px] tabular-nums opacity-65">
+                    <span className="font-mono text-[0.625rem] tabular-nums opacity-65">
                       {service.index}
                     </span>
                     <span>{getShortTabLabel(service.title, idx)}</span>
@@ -300,7 +300,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                         <span className="text-zinc-500 dark:text-zinc-400">
                           Included scope
                         </span>
-                        <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+                        <div className="flex items-center gap-3 font-mono text-[0.6875rem] tabular-nums">
                           {selectedCount < totalDeliverables && (
                             <button
                               type="button"
@@ -330,7 +330,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                                 onFocus={() => setHoveredDeliverable(dIdx)}
                                 onBlur={() => setHoveredDeliverable(null)}
                                 onClick={() => toggleDeliverable(dIdx)}
-                                className={`flex min-h-[44px] w-full items-center gap-3 rounded-md px-3.5 py-2 text-left text-[13px] leading-snug ring-1 transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.99] motion-reduce:transition-none ${
+                                className={`flex min-h-[2.75rem] w-full items-center gap-3 rounded-md px-3.5 py-2 text-left text-[0.8125rem] leading-snug ring-1 transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.99] motion-reduce:transition-none ${
                                   checked
                                     ? isHovered
                                       ? 'bg-zinc-950/[0.035] text-zinc-950 ring-zinc-950/25 dark:bg-white/[0.05] dark:text-zinc-50 dark:ring-white/25'
@@ -348,7 +348,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                                 >
                                   <Check className="h-3 w-3" strokeWidth={2.5} />
                                 </span>
-                                <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
+                                <span className="shrink-0 font-mono text-[0.6875rem] tabular-nums text-zinc-400 dark:text-zinc-500">
                                   {String(dIdx + 1).padStart(2, '0')}
                                 </span>
                                 <span>{item}</span>

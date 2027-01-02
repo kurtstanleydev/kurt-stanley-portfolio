@@ -378,12 +378,12 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     : directMailHref;
 
   return (
-    <section id="contact" className="section-deferred [--section-intrinsic-h:480px] relative scroll-mt-16 overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:scroll-mt-20 sm:py-20">
+    <section id="contact" className="section-deferred [--section-intrinsic-h:480px] relative scroll-mt-16 overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:scroll-mt-20 sm:py-20 lg:py-24">
       <span
         aria-hidden="true"
         className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
       />
-      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
+      <div className="portfolio-shell">
         <div
           ref={revealRef}
           className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-12 xl:gap-14"

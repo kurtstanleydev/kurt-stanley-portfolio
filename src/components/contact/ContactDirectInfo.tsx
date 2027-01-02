@@ -126,7 +126,7 @@ export function ContactDirectInfo({
       }`}
     >
       <div>
-        <h2 className="reveal-heading text-2xl font-medium tracking-[-0.03em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+        <h2 className="reveal-heading text-2xl font-medium tracking-[-0.03em] text-zinc-950 dark:text-zinc-50 sm:text-3xl lg:text-[2.125rem]">
           {heading}
         </h2>
         <p className="mt-2.5 max-w-md text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
@@ -137,12 +137,12 @@ export function ContactDirectInfo({
       {/* Proper Editorial Channel Directory: Email + GitHub, LinkedIn, Facebook, Instagram */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+          <p className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
             Channels
           </p>
           <div
             ref={statusRef}
-            className="inline-flex items-center gap-1.5 font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400"
+            className="inline-flex items-center gap-1.5 font-mono text-[0.625rem] tabular-nums text-zinc-500 dark:text-zinc-400"
           >
             <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
               {pulseActive && (
@@ -178,7 +178,7 @@ export function ContactDirectInfo({
                   ? 'Email copied to clipboard'
                   : 'Copy email address'
               }
-              className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-[11px] font-medium ring-1 transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none sm:min-h-[34px] sm:px-2.5 sm:py-1 ${
+              className={`inline-flex min-h-[2.375rem] shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-[0.6875rem] font-medium ring-1 transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none sm:min-h-[2.125rem] sm:px-2.5 sm:py-1 ${
                 emailCopyState === 'failed'
                   ? 'bg-red-500/[0.06] text-red-700 ring-red-300 dark:text-red-400 dark:ring-red-500/40'
                   : emailCopyState === 'copied'
@@ -262,7 +262,7 @@ export function ContactDirectInfo({
                       className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-950 dark:text-zinc-500 dark:group-hover:text-zinc-100"
                       aria-hidden="true"
                     />
-                    <span className="text-[13px] font-medium text-zinc-800 transition-colors group-hover:text-zinc-950 dark:text-zinc-200 dark:group-hover:text-white">
+                    <span className="text-[0.8125rem] font-medium text-zinc-800 transition-colors group-hover:text-zinc-950 dark:text-zinc-200 dark:group-hover:text-white">
                       {label}
                     </span>
                   </span>

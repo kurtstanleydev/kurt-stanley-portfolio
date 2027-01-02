@@ -274,13 +274,13 @@ export function Navbar({
             : 'bg-[#FCFCFB]/[0.98] dark:bg-[#09090B]/[0.98]'
         }`}
       />
-      <div className="hero-nav-enter relative z-20 mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
+      <div className="hero-nav-enter portfolio-shell relative z-20 flex h-14 items-center justify-between sm:h-16">
         <a
           href="#top"
-          className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none dark:text-zinc-50"
+          className="inline-flex min-h-[2.75rem] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none dark:text-zinc-50"
         >
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-zinc-950 text-white ring-1 ring-inset ring-white/20 dark:bg-zinc-100 dark:text-zinc-950 dark:ring-zinc-950/20">
-            <BrandMark className="h-[22px] w-[22px]" />
+            <BrandMark className="h-[1.375rem] w-[1.375rem]" />
           </span>
           <span>{portfolio.profile.name}</span>
         </a>
@@ -321,7 +321,7 @@ export function Navbar({
                 onMouseEnter={() => setHoveredHref(link.href)}
                 onFocus={() => setHoveredHref(link.href)}
                 onClick={() => lockActiveSection(link.href)}
-                className={`relative z-10 inline-flex h-8 items-center rounded-md text-[13px] font-medium tracking-[-0.01em] transition-[color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none md:px-3 lg:px-3.5 ${
+                className={`relative z-10 inline-flex h-8 items-center rounded-md text-[0.8125rem] font-medium tracking-[-0.01em] transition-[color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none md:px-3 lg:px-3.5 ${
                   isActive
                     ? 'text-white dark:text-zinc-950'
                     : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -370,7 +370,7 @@ export function Navbar({
                 type="button"
                 onClick={onOpenResume}
                 aria-label="Preview or download Resume PDF"
-                className="hidden h-9 items-center rounded-md px-2.5 text-[13px] font-medium tracking-[-0.01em] text-zinc-600 transition-[color,background-color,transform] duration-150 ease-out hover:bg-zinc-950/[0.05] hover:text-zinc-950 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-zinc-50 sm:inline-flex"
+                className="hidden h-9 items-center rounded-md px-2.5 text-[0.8125rem] font-medium tracking-[-0.01em] text-zinc-600 transition-[color,background-color,transform] duration-150 ease-out hover:bg-zinc-950/[0.05] hover:text-zinc-950 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-zinc-50 sm:inline-flex"
               >
                 Resume
               </button>
@@ -381,7 +381,7 @@ export function Navbar({
                 target={isExternalResume ? '_blank' : undefined}
                 rel={isExternalResume ? 'noopener noreferrer' : undefined}
                 aria-label="Download Resume PDF"
-                className="hidden h-9 items-center rounded-md px-2.5 text-[13px] font-medium tracking-[-0.01em] text-zinc-600 transition-[color,background-color,transform] duration-150 ease-out hover:bg-zinc-950/[0.05] hover:text-zinc-950 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-zinc-50 sm:inline-flex"
+                className="hidden h-9 items-center rounded-md px-2.5 text-[0.8125rem] font-medium tracking-[-0.01em] text-zinc-600 transition-[color,background-color,transform] duration-150 ease-out hover:bg-zinc-950/[0.05] hover:text-zinc-950 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-zinc-50 sm:inline-flex"
               >
                 Resume
               </a>

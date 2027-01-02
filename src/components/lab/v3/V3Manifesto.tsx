@@ -223,7 +223,7 @@ export function V3Manifesto({
           BEYOND LIMITS · BEYOND LIMITS
         </div>
 
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--v3-muted)] sm:text-[11px]">
+        <div className="mx-auto flex w-full max-w-[96rem] items-center justify-between font-mono text-[0.625rem] uppercase tracking-[0.2em] text-[var(--v3-muted)] sm:text-[0.6875rem]">
           <span>
             <span className="text-[#FF4D1C]">01</span> — Philosophy
           </span>
@@ -232,7 +232,7 @@ export function V3Manifesto({
           </span>
         </div>
 
-        <div className="relative mx-auto flex w-full max-w-[1040px] flex-1 items-center justify-center">
+        <div className="relative mx-auto flex w-full max-w-[68rem] flex-1 items-center justify-center">
           {BEATS.map((item, idx) => (
             <div
               key={item.index}
@@ -274,7 +274,7 @@ export function V3Manifesto({
         </div>
 
         {/* Tactile Frosted Beat Scrubber Pill + Continuous Scrub Rail */}
-        <div className="mx-auto w-full max-w-[1440px]">
+        <div className="mx-auto w-full max-w-[96rem]">
           <div className="mx-auto mb-3 max-w-[460px] rounded-full border border-white/[0.12] bg-[#0B0B11]/82 p-1 backdrop-blur-xl sm:mx-0 sm:max-w-none sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
             <div className="relative grid grid-cols-3 items-center sm:flex sm:justify-between sm:gap-4">
               <span

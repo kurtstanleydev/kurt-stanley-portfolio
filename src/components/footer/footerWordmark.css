@@ -16,7 +16,7 @@
   --fw-spot-glow: rgba(9, 9, 11, 0.14);
   --fx: -999px;
   --fy: -999px;
-  --spot-radius: 245px;
+  --spot-radius: 15.5rem;
   --spot-opacity: 0;
   --foil-x: 0%;
   --foil-y: 0%;
@@ -54,9 +54,9 @@
 
 @media (min-width: 640px) {
   .footer-wordmark-text {
-    padding-top: 18px;
-    padding-bottom: 10px;
-    font-size: calc(clamp(3.25rem, 9.4vw, 7.25rem) * var(--wordmark-scale, 1));
+    padding-top: 1.125rem;
+    padding-bottom: 0.625rem;
+    font-size: calc(clamp(3.25rem, 9.2vw, 9.5rem) * var(--wordmark-scale, 1));
   }
 }
 

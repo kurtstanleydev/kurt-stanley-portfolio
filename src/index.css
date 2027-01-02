@@ -49,7 +49,8 @@
   --field-error-border: #f87171;
   --field-error-bg: rgba(127, 29, 29, 0.18);
   --marquee-dim: #52525b;
-  --hero-atmosphere-glow: rgba(255, 255, 255, 0.045);
+  --hero-atmosphere-glow: rgba(255, 255, 255, 0.05);
+  --hero-grid-line: rgba(255, 255, 255, 0.032);
 
   --schematic-bg: #0b0b0e;
   --schematic-surface: #151519;
@@ -97,7 +98,8 @@
   --field-error-border: #b91c1c;
   --field-error-bg: #fef2f2;
   --marquee-dim: #a1a1aa;
-  --hero-atmosphere-glow: rgba(9, 9, 11, 0.026);
+  --hero-atmosphere-glow: rgba(9, 9, 11, 0.028);
+  --hero-grid-line: rgba(9, 9, 11, 0.036);
 
   --schematic-bg: #fcfcfb;
   --schematic-surface: #ffffff;
@@ -133,14 +135,48 @@
       var(--tw-ring-shadow, 0 0 #0000),
       var(--tw-shadow, 0 0 #0000);
   }
+
+  /* Viewport-fluid architectural container that breathes from mobile to 4K without narrow side voids */
+  .portfolio-shell {
+    width: 100%;
+    max-width: 96rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .portfolio-shell {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .portfolio-shell {
+      padding-inline: clamp(2rem, 4vw, 4.5rem);
+    }
+  }
 }
 
 .hero-atmosphere {
+  position: relative;
   background-image: radial-gradient(
-    68% 52% at 50% 0%,
+    72% 58% at 50% 0%,
     var(--hero-atmosphere-glow),
     transparent 74%
   );
+}
+
+.hero-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--hero-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hero-grid-line) 1px, transparent 1px);
+  background-size: 4.5rem 4.5rem;
+  -webkit-mask-image: radial-gradient(ellipse 84% 76% at 50% 34%, #000 18%, transparent 82%);
+  mask-image: radial-gradient(ellipse 84% 76% at 50% 34%, #000 18%, transparent 82%);
 }
 
 html.theme-transitioning::view-transition {
@@ -234,6 +270,8 @@ html.theme-crossfade :where(body, header, section, footer, aside, article, nav, 
 }
 
 html {
+  /* Fluid viewport-proportional root scale above 1728px: exact 16px on mobile/laptop, proportional studio scale on 1080p/1440p/ultrawide/4K */
+  font-size: clamp(100%, min(0.92vw, 1.62svh), 215%);
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
   scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));

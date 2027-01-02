@@ -138,7 +138,7 @@ export function LabCaseStudy({
         ref={sheetRef}
         data-lab-native-scroll="true"
         onClick={(e) => e.stopPropagation()}
-        className="lab-case-sheet relative flex max-h-[92svh] w-full max-w-[1160px] flex-col overflow-y-auto rounded-t-2xl border border-white/[0.12] bg-[#0B0B0E] text-[#F4F2ED] sm:max-h-[94svh] sm:rounded-xl"
+        className="lab-case-sheet relative flex max-h-[92svh] w-full max-w-[74rem] flex-col overflow-y-auto rounded-t-2xl border border-white/[0.12] bg-[#0B0B0E] text-[#F4F2ED] sm:max-h-[94svh] sm:rounded-xl"
       >
         {/* Top Sticky Case Bar (supports mobile swipe-down-to-dismiss) */}
         <div

@@ -33,10 +33,10 @@ export function ProjectArchiveTable({
             isVisible ? 'reveal-visible' : ''
           }`}
         >
-          <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+          <h3 className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
             {heading}
           </h3>
-          <span className="font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
+          <span className="font-mono text-[0.6875rem] tabular-nums text-zinc-400 dark:text-zinc-500">
             {projects.length} {projects.length === 1 ? 'project' : 'projects'}
           </span>
         </div>
@@ -47,7 +47,7 @@ export function ProjectArchiveTable({
           isVisible ? 'reveal-visible' : ''
         }`}
       >
-        <div className="hidden grid-cols-[64px_minmax(0,1.4fr)_120px_minmax(0,1fr)_88px] items-center gap-4 border-b border-zinc-950/[0.08] bg-[#FCFCFB] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:border-white/[0.09] dark:bg-[#0D0D10] dark:text-zinc-400 md:grid">
+        <div className="hidden grid-cols-[4rem_minmax(0,1.4fr)_8rem_minmax(0,1fr)_5.5rem] items-center gap-4 border-b border-zinc-950/[0.08] bg-[#FCFCFB] px-4 py-2.5 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-zinc-500 dark:border-white/[0.09] dark:bg-[#0D0D10] dark:text-zinc-400 md:grid">
           <span>Year</span>
           <span>Project</span>
           <span>Category</span>
@@ -68,7 +68,7 @@ export function ProjectArchiveTable({
                 key={project.id}
                 className="group transition-colors hover:bg-[#FCFCFB] dark:hover:bg-[#16161A]"
               >
-                <div className="grid grid-cols-1 items-center gap-2.5 px-4 py-3 md:grid-cols-[64px_minmax(0,1.4fr)_120px_minmax(0,1fr)_88px] md:gap-4">
+                <div className="grid grid-cols-1 items-center gap-2.5 px-4 py-3 md:grid-cols-[4rem_minmax(0,1.4fr)_8rem_minmax(0,1fr)_5.5rem] md:gap-4">
                   <span className="hidden font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400 md:block">
                     {project.year}
                   </span>
@@ -91,7 +91,7 @@ export function ProjectArchiveTable({
                     </p>
                   </button>
 
-                  <span className="hidden font-mono text-[11px] text-zinc-500 dark:text-zinc-400 md:block">
+                  <span className="hidden font-mono text-[0.6875rem] text-zinc-500 dark:text-zinc-400 md:block">
                     {project.category}
                   </span>
 
@@ -100,13 +100,13 @@ export function ProjectArchiveTable({
                       {project.stack.slice(0, 3).map((tech) => (
                         <span
                           key={tech}
-                          className="rounded bg-[#FCFCFB] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 ring-1 ring-zinc-950/[0.07] dark:bg-[#09090B] dark:text-zinc-400 dark:ring-white/[0.09]"
+                          className="rounded bg-[#FCFCFB] px-1.5 py-0.5 font-mono text-[0.625rem] text-zinc-600 ring-1 ring-zinc-950/[0.07] dark:bg-[#09090B] dark:text-zinc-400 dark:ring-white/[0.09]"
                         >
                           {tech}
                         </span>
                       ))}
                       {project.stack.length > 3 && (
-                        <span className="font-mono text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
+                        <span className="font-mono text-[0.625rem] tabular-nums text-zinc-400 dark:text-zinc-500">
                           +{project.stack.length - 3}
                         </span>
                       )}

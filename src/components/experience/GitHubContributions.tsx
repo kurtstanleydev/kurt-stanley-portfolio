@@ -224,7 +224,7 @@ export const GitHubContributions = memo(function GitHubContributions({
           isVisible ? 'reveal-visible' : ''
         }`}
       >
-        <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+        <h3 className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
           GitHub Activity
         </h3>
 
@@ -297,7 +297,7 @@ export const GitHubContributions = memo(function GitHubContributions({
           <div className={`transition-opacity duration-150 ${isSwitchingYear ? 'opacity-55' : 'opacity-100'}`}>
             <dl className="reveal-stagger mb-4 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-zinc-950/[0.06] pb-4 dark:border-white/[0.08] sm:grid-cols-4">
               <div>
-                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                <dt className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   {displayYear === null ? 'Last 12 Months' : `${displayYear} Total`}
                 </dt>
                 <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
@@ -305,7 +305,7 @@ export const GitHubContributions = memo(function GitHubContributions({
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                <dt className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Active Days
                 </dt>
                 <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
@@ -316,7 +316,7 @@ export const GitHubContributions = memo(function GitHubContributions({
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                <dt className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Streak
                 </dt>
                 <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
@@ -327,7 +327,7 @@ export const GitHubContributions = memo(function GitHubContributions({
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                <dt className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Weekly Avg
                 </dt>
                 <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
@@ -351,7 +351,7 @@ export const GitHubContributions = memo(function GitHubContributions({
               onToggleIdx={handleToggleIdx}
             />
 
-            <div className="mt-3 flex flex-col gap-2 border-t border-zinc-950/[0.06] pt-3 font-mono text-[11px] tabular-nums dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-3 flex flex-col gap-2 border-t border-zinc-950/[0.06] pt-3 font-mono text-[0.6875rem] tabular-nums dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
               <span
                 className={
                   activeDayReadout

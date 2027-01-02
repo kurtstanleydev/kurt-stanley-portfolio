@@ -99,7 +99,7 @@ export function LabWorkIndex({
       data-lab-chapter="work"
       className="relative px-5 py-16 sm:px-10 sm:py-28 lg:px-14 lg:py-32"
     >
-      <div className="mx-auto max-w-[1440px]">
+      <div className="mx-auto max-w-[96rem]">
         {/* Section Header */}
         <div className="relative mb-7 flex flex-col gap-4 pb-5 sm:mb-12 sm:gap-6 sm:pb-8 md:flex-row md:items-end md:justify-between">
           <div>

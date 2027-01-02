@@ -235,9 +235,10 @@ function DesktopProjectsList({
             isVisible ? 'reveal-visible' : ''
           }`}
         >
-          {visibleProjects.map((project) => (
+          {visibleProjects.map((project, idx) => (
             <ProjectRow
               key={project.id}
+              index={idx + 1}
               project={project}
               registerRowRef={registerRowRef}
               onRowMouseEnter={handleRowMouseEnter}
@@ -349,16 +350,13 @@ export function ProjectsSection({
   return (
     <section
       id="work"
-      className="relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20"
+      className="relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20 lg:py-24"
     >
       <span
         aria-hidden="true"
         className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
       />
-      <div
-        ref={revealRef}
-        className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]"
-      >
+      <div ref={revealRef} className="portfolio-shell">
         <div className={`reveal ${isVisible ? 'reveal-visible' : ''}`}>
           <ProjectsToolbar
             activeCategory={activeCategory}

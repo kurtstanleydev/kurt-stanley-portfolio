@@ -41,7 +41,7 @@ export function LabPracticeSection({
       data-lab-chapter="practice"
       className="relative px-5 pt-8 pb-28 sm:px-10 sm:pt-20 sm:pb-32 lg:px-14 lg:py-32"
     >
-      <div className="mx-auto max-w-[1440px]">
+      <div className="mx-auto max-w-[96rem]">
         {/* MOBILE & PORTRAIT TABLET SWISS EDITORIAL LEDGER (borderless over live 3D halo) */}
         <div className="relative mx-auto max-w-[680px] pt-7 sm:pt-10 lg:hidden">
           <span

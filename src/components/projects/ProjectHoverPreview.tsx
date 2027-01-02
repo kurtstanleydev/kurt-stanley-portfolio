@@ -63,7 +63,7 @@ export function ProjectHoverPreview({
     <div
       ref={previewCardRef}
       aria-hidden="true"
-      className="pointer-events-none fixed top-0 left-0 z-30 w-80"
+      className="pointer-events-none fixed top-0 left-0 z-30 w-80 xl:w-[22rem]"
     >
       <div className="floating-preview-enter rounded-lg bg-white p-2.5 shadow-[0_20px_50px_rgba(9,9,11,0.14)] ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] dark:ring-white/[0.12]">
         {showPreviewImage ? (
@@ -82,7 +82,7 @@ export function ProjectHoverPreview({
           <LazyProjectSchematic previewType={project.previewType} />
         )}
 
-        <div className="mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[0.6875rem] text-zinc-500 dark:text-zinc-400">
           <span className="truncate text-zinc-900 dark:text-zinc-100">{project.role}</span>
           <span className="shrink-0 tabular-nums">{project.timeline}</span>
         </div>

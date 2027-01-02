@@ -71,20 +71,20 @@ export function ExperienceSection({
   return (
     <section
       id="experience"
-      className="section-deferred [--section-intrinsic-h:1080px] relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20"
+      className="section-deferred [--section-intrinsic-h:1080px] relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20 lg:py-24"
     >
       <span
         aria-hidden="true"
         className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
       />
-      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
+      <div className="portfolio-shell">
         <div ref={revealRef}>
         <div
           className={`reveal flex items-center justify-between gap-3 pb-6 sm:items-end sm:gap-6 sm:pb-8 ${
             isVisible ? 'reveal-visible' : ''
           }`}
         >
-          <h2 className="reveal-heading text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+          <h2 className="reveal-heading text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl lg:text-[2.125rem]">
             Experience
           </h2>
 
@@ -161,7 +161,7 @@ export function ExperienceSection({
                         <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                           {item.period}
                         </span>
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400 sm:mt-1 sm:block">
+                        <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400 sm:mt-1 sm:block">
                           {kind}
                         </span>
                       </span>

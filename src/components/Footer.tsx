@@ -28,7 +28,7 @@ export function Footer({ inert = false }: FooterProps) {
         aria-hidden="true"
         className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
       />
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 px-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
+      <div className="portfolio-shell flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         {/* Mobile Row 1: Copyright + Back to top cleanly paired; sm+: standard left copyright */}
         <div className="flex items-center justify-between gap-4 sm:contents">
           <p className="font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
@@ -71,12 +71,14 @@ export function Footer({ inert = false }: FooterProps) {
         )}
       </div>
 
-      <div className="relative mx-auto mt-3 max-w-5xl overflow-x-clip px-5 pt-2 sm:mt-6 sm:px-6 sm:pt-3 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
-        <span
-          aria-hidden="true"
-          className="scroll-divider-draw pointer-events-none absolute top-0 right-5 left-5 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09] sm:right-6 sm:left-6 xl:right-8 xl:left-8"
-        />
-        <FooterWordmark name={portfolio.profile.name} />
+      <div className="portfolio-shell mt-3 overflow-x-clip sm:mt-6">
+        <div className="relative pt-2 sm:pt-3">
+          <span
+            aria-hidden="true"
+            className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+          />
+          <FooterWordmark name={portfolio.profile.name} />
+        </div>
       </div>
     </footer>
   );

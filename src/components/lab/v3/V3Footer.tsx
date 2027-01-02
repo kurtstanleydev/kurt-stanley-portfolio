@@ -74,7 +74,7 @@ export function V3Footer({
       />
 
       {/* Zone 1 (Top): Asymmetric Headline Stage */}
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-6 md:grid-cols-12 md:items-end">
+      <div className="mx-auto grid w-full max-w-[96rem] grid-cols-1 gap-6 md:grid-cols-12 md:items-end">
         <div className="md:col-span-8 lg:col-span-7">
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-white/80 sm:text-[11px]">
             03 — Start a Conversation
@@ -95,9 +95,9 @@ export function V3Footer({
       <div className="min-h-[24svh] flex-1 lg:hidden" aria-hidden="true" />
 
       {/* Zone 3 (Bottom on Mobile, Middle + Bottom on Desktop): Interactive Email Band + Crisp Links */}
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 lg:contents">
+      <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 lg:contents">
       {/* Middle Signature Full-Width Interactive Email Band */}
-      <div className="mx-auto w-full max-w-[1440px]">
+      <div className="mx-auto w-full max-w-[96rem]">
         <div className="flex flex-col justify-between gap-4 border-y border-white/25 py-5 sm:flex-row sm:items-center sm:py-7">
           <button
             type="button"
@@ -153,7 +153,7 @@ export function V3Footer({
       </div>
 
       {/* Bottom Clean Row — Single-Line Socials & Single-Line Dimension Switchers across all viewports */}
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-6">
           {socials.map((item) => (
             <a

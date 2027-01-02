@@ -78,7 +78,7 @@ export const SkillsSection = memo(function SkillsSection({
       >
         <h3
           id="skills-heading"
-          className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
+          className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
         >
           Skills
         </h3>
@@ -131,10 +131,10 @@ export const SkillsSection = memo(function SkillsSection({
               className="surface-card scroll-build-row relative rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11]"
             >
               <div className="flex items-center justify-between gap-2 border-b border-zinc-950/[0.06] pb-3 dark:border-white/[0.08]">
-                <h4 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-600 dark:text-zinc-400">
+                <h4 className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-zinc-600 dark:text-zinc-400">
                   {group.category}
                 </h4>
-                <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                <span className="font-mono text-[0.6875rem] tabular-nums text-zinc-500 dark:text-zinc-400">
                   {String(group.items.length).padStart(2, '0')}
                 </span>
               </div>
@@ -208,12 +208,12 @@ export const SkillsSection = memo(function SkillsSection({
                               tabIndex={isDuplicate ? -1 : undefined}
                               onClick={() => onAskSkill(skill)}
                               aria-label={`Ask assistant about ${skill}`}
-                              className="skills-marquee-item inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-xl font-medium tracking-[-0.025em] text-zinc-950 transition-colors duration-200 active:opacity-60 dark:text-zinc-100 sm:min-h-[40px] sm:text-[28px] sm:leading-tight"
+                              className="skills-marquee-item inline-flex min-h-[2.75rem] shrink-0 items-center whitespace-nowrap text-xl font-medium tracking-[-0.025em] text-zinc-950 transition-colors duration-200 active:opacity-60 dark:text-zinc-100 sm:min-h-[2.5rem] sm:text-[1.75rem] sm:leading-tight"
                             >
                               {skill}
                             </button>
                           ) : (
-                            <span className="skills-marquee-item inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-xl font-medium tracking-[-0.025em] text-zinc-950 transition-colors duration-200 dark:text-zinc-100 sm:min-h-[40px] sm:text-[28px] sm:leading-tight">
+                            <span className="skills-marquee-item inline-flex min-h-[2.75rem] shrink-0 items-center whitespace-nowrap text-xl font-medium tracking-[-0.025em] text-zinc-950 transition-colors duration-200 dark:text-zinc-100 sm:min-h-[2.5rem] sm:text-[1.75rem] sm:leading-tight">
                               {skill}
                             </span>
                           )}

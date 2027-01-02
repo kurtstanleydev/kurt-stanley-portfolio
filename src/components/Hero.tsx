@@ -288,21 +288,21 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
   return (
     <section
       id="top"
-      className="hero-atmosphere bg-[#FCFCFB] pt-8 pb-10 dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20 2xl:pt-24 2xl:pb-24"
+      className="hero-atmosphere bg-[#FCFCFB] pt-8 pb-10 dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:flex lg:min-h-[min(calc(100svh-4rem),56rem)] lg:flex-col lg:pt-14 lg:pb-8"
     >
-      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
+      <div className="portfolio-shell relative z-10 lg:flex lg:flex-1 lg:flex-col lg:justify-between">
         <div
           className={
             hasProjects
-              ? 'grid gap-5 sm:gap-6 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12 2xl:gap-14'
-              : ''
+              ? 'grid gap-5 sm:gap-6 lg:my-auto lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-14'
+              : 'lg:my-auto'
           }
         >
-          <div className={hasProjects ? 'min-w-0 lg:col-span-7' : ''}>
+          <div className={hasProjects ? 'min-w-0 lg:col-span-6' : ''}>
             <div className="hero-scroll-copy">
             <div className="overflow-hidden">
               <div className="hero-stagger-1 inline-flex items-center gap-2">
-                <span className="relative mt-[5px] flex h-1.5 w-1.5 shrink-0 self-start" aria-hidden="true">
+                <span className="relative mt-[0.3125rem] flex h-1.5 w-1.5 shrink-0 self-start" aria-hidden="true">
                   <span className="status-halo absolute inset-0 rounded-full bg-emerald-500/70 dark:bg-emerald-400/70" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                 </span>
@@ -312,7 +312,7 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
               </div>
             </div>
 
-            <h1 className="mt-3 max-w-[18ch] text-balance text-[1.7rem] leading-[1.1] font-medium tracking-[-0.04em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] min-[375px]:leading-[1.08] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.04] lg:text-[3.15rem] lg:leading-[1.03] xl:text-[3.45rem] 2xl:text-[3.7rem] 3xl:text-[3.9rem]">
+            <h1 className="mt-3 max-w-[16ch] text-balance text-[1.7rem] leading-[1.08] font-medium tracking-[-0.042em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.03] lg:text-[3.35rem] lg:leading-[1.01] xl:text-[3.85rem] 2xl:text-[4.25rem]">
               {profile.headline.trim().split(/\s+/).map((word, idx, arr) => (
                 <span key={`${word}-${idx}`}>
                   <span className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em]">
@@ -328,11 +328,11 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
               ))}
             </h1>
 
-            <p className="hero-stagger-3 mt-3 max-w-[48ch] text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400 sm:mt-4 sm:text-[16.5px] sm:leading-relaxed">
+            <p className="hero-stagger-3 mt-3 max-w-[46ch] text-[0.9375rem] leading-relaxed text-zinc-600 dark:text-zinc-400 sm:mt-5 sm:text-[1.0625rem] sm:leading-relaxed">
               {profile.intro}
             </p>
 
-            <div className="hero-stagger-cta mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+            <div className="hero-stagger-cta mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
               <a
                 ref={ctaRef}
                 href="#work"
@@ -341,7 +341,7 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
                 onPointerDown={handleCtaPointerDown}
                 onPointerLeave={handleCtaPointerLeave}
                 onTransitionEnd={handleCtaTransitionEnd}
-                className="group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:px-5"
+                className="group inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:px-5"
               >
                 <span className="sm:hidden">View Work</span>
                 <span className="hidden sm:inline">View Selected Work</span>
@@ -353,7 +353,7 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
 
               <a
                 href="#contact"
-                className="surface-card inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:ring-white/25 sm:px-5"
+                className="surface-card inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:ring-white/25 sm:px-5"
               >
                 <span>Get in Touch</span>
               </a>
@@ -391,7 +391,7 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
           </div>
 
           {hasProjects && (
-            <div className="hero-stagger-4 min-w-0 lg:col-span-5">
+            <div className="hero-stagger-4 min-w-0 lg:col-span-6">
               <div className="hero-scroll-depth">
                 {isDesktopShowcase ? (
                   <HeroShowcase projects={heroProjects} onSelectProject={onSelectProject} />

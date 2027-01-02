@@ -57,7 +57,7 @@ export function WrappedIntroCurtain({
 
       {/* Top-right Close only — pure minimal cinema */}
       <div
-        className="wrapped-intro-fade relative z-10 mx-auto flex w-full max-w-5xl items-center justify-end 2xl:max-w-[1200px] 3xl:max-w-[1320px]"
+        className="wrapped-intro-fade relative z-10 mx-auto flex w-full max-w-5xl items-center justify-end 2xl:max-w-[78rem] 3xl:max-w-[86rem]"
         style={{ animationDelay: '80ms' }}
       >
         <button

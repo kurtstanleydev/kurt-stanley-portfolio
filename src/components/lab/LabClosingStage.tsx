@@ -209,7 +209,7 @@ export function LabClosingStage({
 
       {/* DESKTOP CLOSING STAGE — owns the full viewport cleanly across laptop, 1440p, and ultrawide */}
       <div className="hidden min-h-[100svh] flex-col justify-between px-10 pt-[84px] pb-5 lg:flex lg:px-14 lg:pb-7">
-        <div className="mx-auto my-auto flex w-full max-w-[1440px] flex-col justify-between gap-10 py-6 2xl:gap-14">
+        <div className="mx-auto my-auto flex w-full max-w-[96rem] flex-col justify-between gap-10 py-6 2xl:gap-14">
         <div className="w-full">
           <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
             <span className="text-[#FF4D1C]">05</span> — Contact
@@ -343,7 +343,7 @@ export function LabClosingStage({
         </div>
 
         {/* Desktop Lusion-Style Overscroll Tension Rail into Proving Ground */}
-        <div className="mx-auto mt-6 w-full max-w-[1440px]">
+        <div className="mx-auto mt-6 w-full max-w-[96rem]">
           <div className="h-[2px] w-full overflow-hidden bg-white/[0.09]">
             <span
               ref={overscrollBarRef}

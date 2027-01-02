@@ -51,7 +51,7 @@ export function LabTopBar({
   return (
     <>
       <header className="lab-topbar">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:h-16 sm:px-10 lg:px-14">
+        <div className="mx-auto flex h-14 max-w-[96rem] items-center justify-between px-4 sm:h-16 sm:px-10 lg:px-14">
           <LabMagnetic strength={0.18} innerStrength={0.08}>
             <button
               type="button"

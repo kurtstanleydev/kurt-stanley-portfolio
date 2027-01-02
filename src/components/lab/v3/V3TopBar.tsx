@@ -88,7 +88,7 @@ export function V3TopBar({
         className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-3.5 sm:px-10 sm:pt-6 lg:px-14"
         style={{ paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))' }}
       >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-3">
           {/* Left Floating Wordmark */}
           <LabMagnetic strength={0.18} innerStrength={0.08} className="pointer-events-auto shrink-0">
             <button
@@ -178,21 +178,21 @@ export function V3TopBar({
         />
       </div>
 
-      {/* Origin-Aware Floating Lusion Architectural Menu Panel (pixel-flush with max-w-[1440px] header) */}
+      {/* Origin-Aware Floating Lusion Architectural Menu Panel (pixel-flush with max-w-[96rem] header) */}
       {menuOpen && (
         <div
           className="fixed inset-0 z-[39] bg-black/28 px-4 backdrop-blur-[3px] sm:px-10 lg:px-14"
           onClick={() => setMenuOpen(false)}
         >
           <div
-            className="pointer-events-none mx-auto flex max-w-[1440px] justify-end"
+            className="pointer-events-none mx-auto flex max-w-[96rem] justify-end"
             style={{ paddingTop: 'calc(66px + env(safe-area-inset-top, 0px))' }}
           >
             <nav
               id="v3-floating-menu"
               aria-label="Edition 03 Navigation"
               onClick={(e) => e.stopPropagation()}
-              className="v3-menu-panel pointer-events-auto w-full overflow-hidden rounded-2xl border border-white/14 bg-[#0A0A0E]/95 p-5 text-[#F4F2ED] shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:mt-2 sm:w-[340px]"
+              className="v3-menu-panel pointer-events-auto w-full overflow-hidden rounded-2xl border border-white/14 bg-[#0A0A0E]/95 p-5 text-[#F4F2ED] shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:mt-2 sm:w-[21.5rem]"
             >
             <div className="divide-y divide-white/10">
               {CHAPTER_LINKS.map((item) => {

@@ -99,7 +99,7 @@ export function V3WorkGallery({
       data-v3-chapter="work"
       className="relative px-4 py-20 sm:px-10 sm:py-28 lg:px-14 lg:py-36"
     >
-      <div className="mx-auto max-w-[1440px]">
+      <div className="mx-auto max-w-[96rem]">
         {/* Architectural Header — Row 1: Eyebrow + Plates/Index · Row 2: Title + Category Tabs */}
         <div className="relative mb-12 pb-6 sm:mb-16 sm:pb-8">
           <div className="mb-3 flex items-center justify-between gap-4 sm:mb-4">

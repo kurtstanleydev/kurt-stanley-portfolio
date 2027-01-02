@@ -159,7 +159,7 @@ export function HeroShowcase({
       }}
     >
       <div className="flex items-center justify-between border-b border-zinc-950/[0.08] bg-[#FCFCFB] px-3.5 py-2 dark:border-white/[0.09] dark:bg-[#0D0D10]">
-        <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+        <div className="flex items-center gap-2 font-mono text-[0.6875rem] tabular-nums">
           <span>
             <span className="font-medium text-zinc-950 dark:text-zinc-50">
               {String(safeIndex + 1).padStart(2, '0')}
@@ -257,7 +257,7 @@ export function HeroShowcase({
             <span className="truncate text-sm font-medium tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
               {shortTitle}
             </span>
-            <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+            <span className="flex shrink-0 items-center gap-1.5 font-mono text-[0.6875rem] tabular-nums text-zinc-500 dark:text-zinc-400">
               <span>{activeProject.category}</span>
               <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">
                 ·

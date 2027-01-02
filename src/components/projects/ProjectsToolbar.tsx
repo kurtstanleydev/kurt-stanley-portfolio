@@ -178,7 +178,7 @@ export function ProjectsToolbar({
         ) : null}
 
         <h2
-          className={`reveal-heading text-2xl font-medium tracking-[-0.03em] text-zinc-950 dark:text-zinc-50 sm:text-3xl ${
+          className={`reveal-heading text-2xl font-medium tracking-[-0.03em] text-zinc-950 dark:text-zinc-50 sm:text-3xl lg:text-[2.125rem] ${
             isMobileSearchActive ? 'hidden md:block' : 'block'
           }`}
         >
@@ -266,7 +266,7 @@ export function ProjectsToolbar({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onCategoryChange(category)}
-                  className={`relative inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap pb-2.5 pt-1 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none ${
+                  className={`relative inline-flex min-h-[2.375rem] shrink-0 items-center gap-1.5 whitespace-nowrap pb-2.5 pt-1 text-[0.8125rem] font-medium transition-colors duration-150 motion-reduce:transition-none ${
                     isSelected
                       ? 'text-zinc-950 dark:text-zinc-50'
                       : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
@@ -274,7 +274,7 @@ export function ProjectsToolbar({
                 >
                   <span>{category}</span>
                   <span
-                    className={`font-mono text-[11px] tabular-nums transition-colors duration-150 ${
+                    className={`font-mono text-[0.6875rem] tabular-nums transition-colors duration-150 ${
                       isSelected
                         ? 'text-zinc-500 dark:text-zinc-400'
                         : 'text-zinc-400/80 dark:text-zinc-500/80'

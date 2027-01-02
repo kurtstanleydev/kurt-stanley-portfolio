@@ -83,7 +83,7 @@ export function V3Hero({
       style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
     >
       {/* Top Telemetry (desktop keeps inline physics playground; mobile stays whisper-clean poster space) */}
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--v3-muted)] sm:text-[11px] sm:tracking-[0.18em]">
+      <div className="mx-auto flex w-full max-w-[96rem] items-center justify-between gap-3 font-mono text-[0.625rem] uppercase tracking-[0.12em] text-[var(--v3-muted)] sm:text-[0.6875rem] sm:tracking-[0.18em]">
         <span className="inline-flex min-w-0 items-center gap-2 text-[var(--v3-ink)]">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1A4BFF]" aria-hidden="true" />
           <span className="truncate">{profile.availabilityLabel}</span>
@@ -202,7 +202,7 @@ export function V3Hero({
       </div>
 
       {/* Bottom Asymmetric Editorial Footer Bar */}
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-end gap-4 border-t border-[var(--v3-border)] pt-4 sm:gap-5 sm:pt-5 lg:grid-cols-12 lg:gap-8">
+      <div className="mx-auto grid w-full max-w-[96rem] grid-cols-1 items-end gap-4 border-t border-[var(--v3-border)] pt-4 sm:gap-5 sm:pt-5 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-6">
           <p className="max-w-[44ch] text-[13.5px] leading-[1.58] text-[var(--v3-muted)] sm:text-[15px]">
             {profile.intro}

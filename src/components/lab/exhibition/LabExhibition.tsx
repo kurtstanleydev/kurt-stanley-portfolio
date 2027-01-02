@@ -141,7 +141,7 @@ export function LabExhibition({
         className="pointer-events-none fixed inset-x-0 top-0 z-20 px-4 md:px-10"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between">
+        <div className="mx-auto flex h-16 w-full max-w-[100rem] items-center justify-between">
         <div className="pointer-events-auto flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882] tabular-nums">
           <span>{idxDisplay}</span>
         </div>
@@ -238,7 +238,7 @@ export function LabExhibition({
           className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-5 md:px-10 md:pb-7"
           style={{ paddingBottom: 'calc(20px + env(safe-area-inset-bottom, 0px))' }}
         >
-          <div className="mx-auto flex max-w-[1320px] flex-col items-center gap-2 text-center">
+          <div className="mx-auto flex max-w-[84rem] flex-col items-center gap-2 text-center">
             <div className="pointer-events-auto flex items-center gap-3">
               <button
                 type="button"
