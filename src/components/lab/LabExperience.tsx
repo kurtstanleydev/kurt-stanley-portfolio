@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePortfolio } from '../../context/PortfolioContext';
+import { usePortfolioFavicon } from '../../utils/favicon';
 import type { ProjectItem } from '../../data/portfolio';
 import { useLabInertiaScroll } from './useLabInertiaScroll';
 import { spawnLabRippleRing, useLabChapterSpy, useLabDomProgress, useLabPortalRuntime, useLabReveal, useLabStagePointer } from './useLabReveal';
@@ -52,6 +53,7 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
   const [rendered, setRendered] = useState(open);
   const [phase, setPhase] = useState<'entering' | 'open' | 'sealing-exit' | 'closing'>('entering');
   const [worldMode, setWorldMode] = useState<'editorial' | 'world' | 'v3'>('editorial');
+  usePortfolioFavicon(rendered ? (worldMode === 'v3' ? 'v3' : worldMode === 'world' ? 'exhibition' : 'lab') : null);
   const { vault, runVaultSwap, resetVault } = useLabVaultTransition();
   const [introActive, setIntroActive] = useState(false);
   const [exitActive, setExitActive] = useState(false);

@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { ArrowLeft, ArrowUpRight, Volume2, VolumeX } from 'lucide-react';
 import { LabMagnetic } from './LabMagnetic';
+import { BrandBadge } from '../BrandMark';
 
 export type LabChapter = 'hero' | 'work' | 'practice' | 'contact';
 
@@ -60,9 +61,7 @@ export function LabTopBar({
               }}
               className="group inline-flex min-h-[40px] items-center gap-2 text-left transition-transform duration-150 active:scale-[0.97] sm:gap-2.5"
             >
-              <span className="inline-flex h-6 items-center rounded-sm bg-[#F4F2ED] px-1.5 font-mono text-[10px] font-semibold tracking-[-0.02em] text-[#070709]">
-                {initials}
-              </span>
+              <BrandBadge variant="lab" className="h-7 w-7 shrink-0" title={initials} />
               <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#F4F2ED]/88 transition-colors group-hover:text-white lg:hidden">
                 Lab <span className="text-[#FF4D1C]">02</span>
               </span>

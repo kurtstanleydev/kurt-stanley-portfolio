@@ -10,6 +10,7 @@ import {
 import type { PortfolioData, ProjectItem } from '../../../data/portfolio';
 import { LabCaseStudy } from '../LabCaseStudy';
 import { LabExhibitionCanvas } from './LabExhibitionCanvas';
+import { BrandBadge } from '../../BrandMark';
 import type { WalkInputState } from './exhibitionScene';
 
 export interface LabExhibitionProps {
@@ -144,9 +145,9 @@ export function LabExhibition({
           <span>{idxDisplay}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.15em] text-[#B8B4AC] sm:gap-2 sm:text-[11px] sm:tracking-[0.24em]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#FF4D1C]" aria-hidden="true" />
-          <span>{data.profile.initials} // Exhibition</span>
+        <div className="flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.15em] text-[#B8B4AC] sm:gap-2.5 sm:text-[11px] sm:tracking-[0.24em]">
+          <BrandBadge variant="exhibition" className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" title={data.profile.initials} />
+          <span>Exhibition</span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5">

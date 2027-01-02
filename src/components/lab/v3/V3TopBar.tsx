@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { ArrowLeft, ArrowUpRight, Compass, X } from 'lucide-react';
 import { LabMagnetic } from '../LabMagnetic';
+import { BrandBadge } from '../../BrandMark';
 
 export type V3Chapter = 'hero' | 'philosophy' | 'work' | 'footer';
 
@@ -93,8 +94,9 @@ export function V3TopBar({
             <button
               type="button"
               onClick={() => handleNavJump('v3-hero')}
-              className="group inline-flex min-h-[40px] items-baseline gap-1.5 text-left whitespace-nowrap transition-transform duration-150 active:scale-[0.97]"
+              className="group inline-flex min-h-[40px] items-center gap-2 text-left whitespace-nowrap transition-transform duration-150 active:scale-[0.97]"
             >
+              <BrandBadge variant="v3" className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />
               <span className="text-[14px] font-bold tracking-[-0.04em] text-[var(--v3-ink)] uppercase sm:text-base">
                 {name}
               </span>
