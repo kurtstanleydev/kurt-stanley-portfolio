@@ -127,7 +127,7 @@ export const SCULPTURE_FRAGMENT = /* glsl */ `
     vec3 radialDir = normalize(vLocalPos + vec3(0.0001));
     float inwardFace = smoothstep(-0.10, 0.68, -dot(normalize(vLocalNorm), radialDir));
     float coreProximity = 1.0 - smoothstep(0.22, 1.24, distCenter);
-    float corePulse = 0.90 + 0.14 * sin(uTime * 2.4 - distCenter * 4.2);
+    float corePulse = 0.96 + 0.04 * sin(uTime * 1.1);
     float seamIntensity = coreProximity * inwardFace * corePulse * (0.68 + contactWarm * 1.15 + workMatte * 0.55);
 
     vec3 edgeAccent = mix(uMoodColor, moltenVermilion, 0.52 + contactWarm * 0.48);

@@ -7,13 +7,10 @@ import {
   useWebGLRecovery,
 } from './webglLifecycle';
 import {
-  SCULPTURE_FRAGMENT,
-  SCULPTURE_VERTEX,
-} from './labShaders';
-import {
   createArchitecturalHalo,
   createDustField,
   createHoverMediaController,
+  createLabStudioEnvironment,
   createPoseScratch,
   DESKTOP_KEYS,
   lerp,
@@ -36,6 +33,9 @@ export interface LabSceneInteraction {
   rippleNdcY: number;
   spinImpulseX: number;
   spinImpulseY: number;
+  practiceMode?: 0 | 1 | 2;
+  practiceFocus?: number;
+  practiceMoodHex?: string | null;
 }
 
 export interface LabScene3DProps {
@@ -100,33 +100,48 @@ export function LabScene3D({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#070709');
+    const studioEnvRT = createLabStudioEnvironment(renderer);
+    if (studioEnvRT) scene.environment = studioEnvRT.texture;
     const camera = new THREE.PerspectiveCamera(38, initW / Math.max(1, initH), 0.1, 40);
     camera.position.set(0, 0.15, 5.4);
 
-    // 1. 4-Chapter Morphing Kinetic Obsidian Matrix (27 chamfered titanium cubes + molten core)
+    // Calibrated studio lighting + internal mood bounce inside the 27 obsidian blocks
+    const keyLight = new THREE.DirectionalLight('#fffdf9', 1.85);
+    keyLight.position.set(-3.2, 5.4, 4.8);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight('#7e9cc8', 0.65);
+    fillLight.position.set(4.5, -1.2, 3.2);
+    scene.add(fillLight);
+
+    const coreLight = new THREE.PointLight('#FF4D1C', 4.2, 5.2, 1.8);
+    scene.add(coreLight);
+
+    const rimLight = new THREE.PointLight('#FF4D1C', 1.8, 9.0, 1.5);
+    rimLight.position.set(2.4, -2.0, -3.4);
+    scene.add(rimLight);
+
+    // 1. Physically-Based Machined Black Titanium & Smoked Obsidian Matrix (27 chamfered blocks)
     const moodColor = new THREE.Color('#FF4D1C');
     const targetMoodColor = new THREE.Color('#FF4D1C');
 
-    const sculptureUniforms = {
-      uTime: { value: 0 },
-      uScrollProgress: { value: 0 },
-      uScrollVel: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0, 0) },
-      uHoverActive: { value: 0 },
-      uMoodColor: { value: moodColor },
-      uRippleOrigin: { value: new THREE.Vector3(0, 0, 1) },
-      uRippleAge: { value: 10 },
-      uRippleAmp: { value: 0 },
-    };
-
-    const sculptureMat = new THREE.ShaderMaterial({
-      vertexShader: SCULPTURE_VERTEX,
-      fragmentShader: SCULPTURE_FRAGMENT,
-      uniforms: sculptureUniforms,
+    const sculptureMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#131419'),
+      metalness: 0.92,
+      roughness: 0.17,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.09,
+      envMapIntensity: 1.65,
     });
     const matrixSculpture = createMatrixSculpture(sculptureMat);
     const sculptureGroup = matrixSculpture.group;
     scene.add(sculptureGroup);
+
+    const rippleOrigin = new THREE.Vector3(0, 0, 1);
+    let rippleAge = 10;
+    let rippleAmp = 0;
+    let smoothScrollVel = 0;
+    let smoothHoverActive = 0;
 
     const halo = createArchitecturalHalo();
     scene.add(halo.group);
@@ -232,11 +247,9 @@ export function LabScene3D({
         if (inter) {
           if (inter.rippleNonce !== lastRippleNonce) {
             lastRippleNonce = inter.rippleNonce;
-            sculptureUniforms.uRippleOrigin.value
-              .set(inter.rippleNdcX, inter.rippleNdcY, 0.72)
-              .normalize();
-            sculptureUniforms.uRippleAge.value = 0;
-            sculptureUniforms.uRippleAmp.value = prefersReduced ? 0.3 : 1.0;
+            rippleOrigin.set(inter.rippleNdcX, inter.rippleNdcY, 0.72).normalize();
+            rippleAge = 0;
+            rippleAmp = prefersReduced ? 0.3 : 1.0;
           }
           if (inter.spinImpulseX !== 0 || inter.spinImpulseY !== 0) {
             spinVelY += inter.spinImpulseX;
@@ -246,8 +259,10 @@ export function LabScene3D({
           }
         }
 
-        if (sculptureUniforms.uRippleAge.value < 2.8) {
-          sculptureUniforms.uRippleAge.value += dt;
+        if (rippleAge < 2.6) {
+          rippleAge += dt;
+        } else if (rippleAmp > 0) {
+          rippleAmp = 0;
         }
 
         const spinDamp = Math.exp(-3.4 * dt);
@@ -259,8 +274,15 @@ export function LabScene3D({
 
         const hover = hoverMediaRef.current;
         const isHoveringMedia = Boolean(!isCoarsePointer && hover?.active && hover.imageUrl);
+        const inPracticeBand = progress > 0.44 && progress < 0.88;
 
-        if (hover?.moodHex) targetMoodColor.set(hover.moodHex);
+        if (isHoveringMedia && hover?.moodHex) {
+          targetMoodColor.set(hover.moodHex);
+        } else if (inPracticeBand && inter?.practiceMoodHex) {
+          targetMoodColor.set(inter.practiceMoodHex);
+        } else if (hover?.moodHex) {
+          targetMoodColor.set(hover.moodHex);
+        }
         moodColor.lerp(targetMoodColor, Math.min(1, dt * 4.5));
         pointerSmooth.lerp(pointerTarget, Math.min(1, dt * 6.5));
 
@@ -288,40 +310,45 @@ export function LabScene3D({
           0.44 + Math.sin(elapsed * 0.15) * 0.10 + Math.sin(progress * Math.PI) * 0.18 - pointerSmooth.y * 0.22 + spinOffsetX;
         sculptureGroup.rotation.z = Math.cos(elapsed * 0.11) * 0.06;
 
-        sculptureUniforms.uTime.value = elapsed;
-        sculptureUniforms.uScrollProgress.value = progress;
-        sculptureUniforms.uScrollVel.value = lerp(sculptureUniforms.uScrollVel.value, scrollVel * 0.85, Math.min(1, dt * 7));
-        sculptureUniforms.uPointer.value.copy(pointerSmooth);
-        sculptureUniforms.uHoverActive.value = lerp(
-          sculptureUniforms.uHoverActive.value,
-          isHoveringMedia ? 1 : 0,
-          Math.min(1, dt * 6.5)
-        );
+        smoothScrollVel = lerp(smoothScrollVel, scrollVel * 0.85, Math.min(1, dt * 7));
+        smoothHoverActive = lerp(smoothHoverActive, isHoveringMedia ? 1 : 0, Math.min(1, dt * 6.5));
+
+        // Cursor-tracked key softbox + dynamic crevice core illumination
+        keyLight.position.set(-3.2 + pointerSmooth.x * 2.4, 5.4 + pointerSmooth.y * 1.4, 4.8);
+        const rippleBoost = rippleAge < 1.6 ? Math.exp(-rippleAge * 2.4) * rippleAmp : 0;
+        const dimFactor = 1 - smoothHoverActive * 0.52;
+        sculptureMat.envMapIntensity = (1.65 + rippleBoost * 0.45) * dimFactor;
+        coreLight.position.copy(sculptureGroup.position);
+        coreLight.color.copy(moodColor);
+        coreLight.intensity = (4.0 + rippleBoost * 5.5) * dimFactor;
+        rimLight.color.copy(moodColor);
+        rimLight.intensity = (1.6 + rippleBoost * 2.0) * dimFactor;
 
         matrixSculpture.update({
+          dt,
           elapsed,
           progress,
-          scrollVel: sculptureUniforms.uScrollVel.value,
-          hoverActive: sculptureUniforms.uHoverActive.value,
-          rippleAge: sculptureUniforms.uRippleAge.value,
-          rippleAmp: sculptureUniforms.uRippleAmp.value,
-          rippleOrigin: sculptureUniforms.uRippleOrigin.value,
+          scrollVel: smoothScrollVel,
+          hoverActive: smoothHoverActive,
+          rippleAge,
+          rippleAmp,
+          rippleOrigin,
           moodColor,
+          practiceMode: inter?.practiceMode ?? 0,
+          practiceFocus: inter?.practiceFocus ?? 0,
         });
 
         const haloPractice = THREE.MathUtils.smoothstep(progress, 0.44, 0.60) * (1 - THREE.MathUtils.smoothstep(progress, 0.78, 0.92));
-        const haloHero = (1 - THREE.MathUtils.smoothstep(progress, 0.12, 0.28)) * 0.34;
-        const haloContact = THREE.MathUtils.smoothstep(progress, 0.80, 0.96) * 0.55;
-        const haloAlpha = Math.max(haloPractice, haloHero, haloContact) * (1 - sculptureUniforms.uHoverActive.value * 0.72);
+        const haloHero = (1 - THREE.MathUtils.smoothstep(progress, 0.12, 0.28)) * 0.25;
+        const haloContact = THREE.MathUtils.smoothstep(progress, 0.80, 0.96) * 0.4;
+        const haloAlpha = Math.max(haloPractice * 0.75, haloHero, haloContact) * (1 - smoothHoverActive * 0.72);
         halo.group.visible = haloAlpha > 0.008;
         if (halo.group.visible) {
           halo.group.position.copy(sculptureGroup.position);
-          halo.group.scale.setScalar(s * (0.94 + haloAlpha * 0.08));
-          halo.group.rotation.y = -elapsed * 0.14 - spinOffsetY * 0.35;
-          halo.group.rotation.x = elapsed * 0.08;
+          halo.group.scale.setScalar(s * (0.96 + haloAlpha * 0.04));
+          halo.group.rotation.y = -elapsed * 0.12 - spinOffsetY * 0.35;
+          halo.group.rotation.x = elapsed * 0.06;
           halo.materials[0].opacity = haloAlpha * 0.28;
-          halo.materials[1].opacity = haloAlpha * 0.42;
-          halo.materials[2].opacity = haloPractice * 0.18;
         }
 
         dust.uniforms.uTime.value = elapsed;
@@ -384,16 +411,13 @@ export function LabScene3D({
 
         if (postFX) {
           try {
-            const liveRipple =
-              sculptureUniforms.uRippleAge.value < 1.6
-                ? Math.exp(-sculptureUniforms.uRippleAge.value * 2.2) * sculptureUniforms.uRippleAmp.value
-                : 0;
+            const liveRipple = rippleAge < 1.6 ? Math.exp(-rippleAge * 2.2) * rippleAmp : 0;
             postFX.update({
               time: elapsed,
-              scrollVel: sculptureUniforms.uScrollVel.value,
+              scrollVel: smoothScrollVel,
               rippleAmp: liveRipple,
               overscroll,
-              hoverActive: sculptureUniforms.uHoverActive.value,
+              hoverActive: smoothHoverActive,
             });
             postFX.composer.render();
           } catch {
@@ -421,6 +445,7 @@ export function LabScene3D({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
       postFX?.dispose();
+      studioEnvRT?.dispose();
       matrixSculpture.geometries.forEach((g) => g.dispose());
       matrixSculpture.coreMaterial.dispose();
       matrixSculpture.cageMaterial.dispose();

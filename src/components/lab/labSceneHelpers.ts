@@ -11,9 +11,9 @@ export interface CameraKeyframe {
 
 export const DESKTOP_KEYS: readonly CameraKeyframe[] = [
   { p: 0.0, cam: [0.0, 0.16, 6.25], look: [0.12, 0.0, 0.0], mesh: [1.38, -0.02, -0.35], scale: 0.86 },
-  { p: 0.28, cam: [-0.62, 0.22, 6.95], look: [0.0, -0.04, 0.0], mesh: [-1.38, 0.06, -1.15], scale: 0.78 },
-  { p: 0.62, cam: [0.48, -0.26, 6.45], look: [0.0, 0.04, 0.0], mesh: [1.22, -0.10, -0.7], scale: 0.88 },
-  { p: 0.85, cam: [0.0, 0.18, 6.05], look: [0.0, 0.0, 0.0], mesh: [0.28, 0.06, -0.45], scale: 0.88 },
+  { p: 0.30, cam: [-0.62, 0.22, 6.95], look: [0.0, -0.04, 0.0], mesh: [-1.38, 0.06, -1.15], scale: 0.78 },
+  { p: 0.60, cam: [0.0, 0.02, 6.85], look: [0.0, -0.06, 0.0], mesh: [0.0, -0.20, 0.0], scale: 0.62 },
+  { p: 0.78, cam: [0.0, 0.02, 6.85], look: [0.0, -0.06, 0.0], mesh: [0.0, -0.20, 0.0], scale: 0.62 },
   { p: 1.0, cam: [0.0, 0.10, 5.95], look: [0.0, -0.02, 0.0], mesh: [0.34, 0.04, -0.25], scale: 0.90 },
 ];
 
@@ -243,59 +243,87 @@ export function createDustField(isCoarsePointer: boolean, pixelRatio: number) {
 }
 
 /**
- * Builds an architectural dual-ring orbital wireframe cage that emerges around
- * the liquid-obsidian sculpture during the Practice chapter.
+ * Generates a Cinema4D-style darkroom studio IBL environment map via PMREM.
+ * Razor-crisp overhead & angled softbox light strips against pure black so machined
+ * titanium/obsidian PBR cubes catch authentic hardware reflections without flat plastic shading.
+ */
+export function createLabStudioEnvironment(
+  renderer: THREE.WebGLRenderer
+): THREE.WebGLRenderTarget | null {
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color('#040407');
+
+    const geos: THREE.BufferGeometry[] = [];
+    const mats: THREE.Material[] = [];
+
+    const addSoftbox = (
+      w: number,
+      h: number,
+      hex: string,
+      intensity: number,
+      pos: [number, number, number]
+    ) => {
+      const geo = new THREE.PlaneGeometry(w, h);
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(hex).multiplyScalar(intensity),
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(pos[0], pos[1], pos[2]);
+      mesh.lookAt(0, 0, 0);
+      envScene.add(mesh);
+      geos.push(geo);
+      mats.push(mat);
+    };
+
+    // High-contrast overhead key softbox blade
+    addSoftbox(14, 2.6, '#FFFFFF', 4.6, [-1.5, 9.5, 3.2]);
+    // Crisp left architectural vertical edge strip
+    addSoftbox(2.2, 13, '#F4F2ED', 3.4, [-9.5, 1.5, 4.5]);
+    // Subtle cool steel right fill strip
+    addSoftbox(3.5, 11, '#8CA8D8', 1.7, [10.0, -0.5, 2.5]);
+    // Restrained warm ember back-rim slit
+    addSoftbox(2.4, 9, '#FF5424', 1.9, [5.5, -3.5, -9.0]);
+    // Soft low bounce preventing dead-black undersides
+    addSoftbox(16, 4, '#2A2D38', 1.1, [0, -9.0, 2.0]);
+
+    const envRT = pmrem.fromScene(envScene, 0.028);
+    geos.forEach((g) => g.dispose());
+    mats.forEach((m) => m.dispose());
+    pmrem.dispose();
+    return envRT;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Builds a single anti-aliased anodized titanium 3D torus gimbal ring (replaces jagged 1px lines).
  */
 export function createArchitecturalHalo(): {
   group: THREE.Group;
-  materials: THREE.LineBasicMaterial[];
+  materials: THREE.MeshStandardMaterial[];
   geometries: THREE.BufferGeometry[];
 } {
   const group = new THREE.Group();
-  const geometries: THREE.BufferGeometry[] = [];
-  const materials: THREE.LineBasicMaterial[] = [];
-
-  const ringSpecs = [
-    { radius: 2.05, tiltX: Math.PI * 0.42, tiltY: 0.25, color: 0xf4f2ed },
-    { radius: 2.38, tiltX: -Math.PI * 0.34, tiltY: -0.45, color: 0xff4d1c },
-  ];
-
-  for (const spec of ringSpecs) {
-    const pts: THREE.Vector3[] = [];
-    const segs = 96;
-    for (let i = 0; i <= segs; i++) {
-      const a = (i / segs) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(a) * spec.radius, Math.sin(a) * spec.radius, 0));
-    }
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE.LineBasicMaterial({
-      color: spec.color,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
-    const line = new THREE.Line(geo, mat);
-    line.rotation.set(spec.tiltX, spec.tiltY, 0);
-    group.add(line);
-    geometries.push(geo);
-    materials.push(mat);
-  }
-
-  const ico = new THREE.IcosahedronGeometry(1.92, 1);
-  const edges = new THREE.EdgesGeometry(ico);
-  ico.dispose();
-  const cageMat = new THREE.LineBasicMaterial({
-    color: 0xaab4c8,
+  const geo = new THREE.TorusGeometry(1.76, 0.0055, 12, 160);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xd4d0c8,
+    metalness: 0.9,
+    roughness: 0.25,
     transparent: true,
     opacity: 0,
     depthWrite: false,
   });
-  const cage = new THREE.LineSegments(edges, cageMat);
-  group.add(cage);
-  geometries.push(edges);
-  materials.push(cageMat);
+  const ring = new THREE.Mesh(geo, mat);
+  ring.rotation.set(Math.PI * 0.43, 0.18, 0);
+  group.add(ring);
 
-  return { group, materials, geometries };
+  return { group, materials: [mat], geometries: [geo] };
 }
 
 export function scheduleIdlePreload(urls: string[], onLoad: (url: string) => void): () => void {

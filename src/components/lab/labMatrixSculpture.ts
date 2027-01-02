@@ -25,6 +25,7 @@ export interface LabMatrixSculpture {
   cageMaterial: THREE.LineBasicMaterial;
   geometries: THREE.BufferGeometry[];
   update: (params: {
+    dt: number;
     elapsed: number;
     progress: number;
     scrollVel: number;
@@ -33,6 +34,8 @@ export interface LabMatrixSculpture {
     rippleAmp: number;
     rippleOrigin: THREE.Vector3;
     moodColor: THREE.Color;
+    practiceMode?: 0 | 1 | 2;
+    practiceFocus?: number;
   }) => void;
 }
 
@@ -126,7 +129,7 @@ function buildBlockMetadata(): BlockMeta[] {
  *  - Contact  (1.00): Reassembled monumental cube radiating warm molten vermilion seams
  */
 export function createMatrixSculpture(
-  blockMaterial: THREE.ShaderMaterial
+  blockMaterial: THREE.Material
 ): LabMatrixSculpture {
   const group = new THREE.Group();
   const blockGeo = createBeveledCubeGeometry(0.58, 0.055);
@@ -135,11 +138,11 @@ export function createMatrixSculpture(
   instancedMesh.frustumCulled = false;
   group.add(instancedMesh);
 
-  // Living molten plasma singularity core + geodesic containment wire cage
-  const coreGeo = new THREE.IcosahedronGeometry(0.32, 3);
+  // Tight, restrained incandescent heart nestled inside monolith crevices (no noisy wire cage)
+  const coreGeo = new THREE.IcosahedronGeometry(0.24, 3);
   const coreUniforms = {
     uTime: { value: 0 },
-    uExposure: { value: 0.25 },
+    uExposure: { value: 0.22 },
     uCoreColor: { value: new THREE.Color('#FF4D1C') },
   };
   const coreMaterial = new THREE.ShaderMaterial({
@@ -153,17 +156,18 @@ export function createMatrixSculpture(
   const coreMesh = new THREE.Mesh(coreGeo, coreMaterial);
   group.add(coreMesh);
 
-  const cageIco = new THREE.IcosahedronGeometry(0.46, 0);
+  const cageIco = new THREE.IcosahedronGeometry(0.36, 0);
   const cageGeo = new THREE.EdgesGeometry(cageIco);
   cageIco.dispose();
   const cageMaterial = new THREE.LineBasicMaterial({
     color: 0xff6633,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const cageMesh = new THREE.LineSegments(cageGeo, cageMaterial);
+  cageMesh.visible = false;
   group.add(cageMesh);
 
   const meta = buildBlockMetadata();
@@ -175,8 +179,6 @@ export function createMatrixSculpture(
   const pPractice = new THREE.Vector3();
   const pContact = new THREE.Vector3();
   const pFinal = new THREE.Vector3();
-  const ringVec = new THREE.Vector3();
-  const ringEuler = new THREE.Euler();
   const qHero = new THREE.Quaternion();
   const qWork = new THREE.Quaternion();
   const qPractice = new THREE.Quaternion();
@@ -184,10 +186,20 @@ export function createMatrixSculpture(
   const qFinal = new THREE.Quaternion();
   const eScratch = new THREE.Euler();
   const dirScratch = new THREE.Vector3();
+  const pStrata = new THREE.Vector3();
+  const pHelix = new THREE.Vector3();
+  const pOrbit = new THREE.Vector3();
   const moltenColor = new THREE.Color('#FF4D1C');
   const coreColorScratch = new THREE.Color();
 
+  // Smoothly blended Practice sub-formation weights (0=Strata, 1=Helix, 2=Orbital Lattice)
+  let smoothStrata = 1;
+  let smoothHelix = 0;
+  let smoothOrbit = 0;
+  let smoothFocus = 0;
+
   const update: LabMatrixSculpture['update'] = ({
+    dt,
     elapsed,
     progress,
     scrollVel,
@@ -196,7 +208,14 @@ export function createMatrixSculpture(
     rippleAmp,
     rippleOrigin,
     moodColor,
+    practiceMode = 0,
+    practiceFocus = 0,
   }) => {
+    const modeLerp = Math.min(1, dt * 5.2);
+    smoothStrata += ((practiceMode === 0 ? 1 : 0) - smoothStrata) * modeLerp;
+    smoothHelix += ((practiceMode === 1 ? 1 : 0) - smoothHelix) * modeLerp;
+    smoothOrbit += ((practiceMode === 2 ? 1 : 0) - smoothOrbit) * modeLerp;
+    smoothFocus += (practiceFocus - smoothFocus) * Math.min(1, dt * 6.0);
     // Smooth 4-stage chapter weights summing to 1.0 across scroll progress 0..1
     const tToWork = smoothstep(0.08, 0.28, progress);
     const tToPractice = smoothstep(0.44, 0.64, progress);
@@ -267,27 +286,60 @@ export function createMatrixSculpture(
         pz += pWork.z * wWork;
       }
 
-      // 3. PRACTICE: Sweeping 3-ring interconnected orbital constellation around central core
+      // 3. PRACTICE: Three strictly centered, axially balanced machined obsidian silhouettes
       if (usePractice) {
-        if (b.isCenter) {
-          pPractice.set(0, Math.sin(elapsed * 0.9) * 0.06, 0);
-          eScratch.set(elapsed * 0.45, elapsed * 0.62, 0.25);
-          qPractice.setFromEuler(eScratch);
-        } else {
-          const orbitDir = b.ringIndex === 1 ? -1 : 1;
-          const angle = b.ringAngle + elapsed * (0.24 + b.ringIndex * 0.06) * orbitDir;
-          ringVec.set(
-            Math.cos(angle) * b.ringRadius,
-            Math.sin(angle * 2 + b.phase) * 0.08,
-            Math.sin(angle) * b.ringRadius
-          );
-          ringEuler.set(b.ringTiltX, 0, b.ringTiltZ);
-          ringVec.applyEuler(ringEuler);
-          pPractice.copy(ringVec);
+        // 3a. Capabilities — Centered Mechanical Precision Tiers (active tier rotates 45° cleanly around center)
+        const tierIdx = 1 - b.iy; // top=0 (01), mid=1 (02), bottom=2 (03)
+        const tierFocus = Math.max(0, 1 - Math.abs(smoothFocus - tierIdx));
+        const slabStep = 0.67 + tierFocus * 0.04;
+        const strataRot = tierFocus * (Math.PI * 0.25) + Math.sin(elapsed * 0.35 + tierIdx) * 0.03;
+        const cS = Math.cos(strataRot);
+        const sS = Math.sin(strataRot);
+        const sx0 = b.ix * slabStep;
+        const sz0 = b.iz * slabStep;
+        pStrata.set(
+          sx0 * cS - sz0 * sS,
+          b.iy * 0.78,
+          sx0 * sS + sz0 * cS
+        );
 
-          eScratch.set(b.ringTiltX + 0.35, -angle, b.ringTiltZ + elapsed * 0.2 * orbitDir);
-          qPractice.setFromEuler(eScratch);
-        }
+        // 3b. Trajectory — Symmetrical Stepped Architectural Twist (rotates cleanly on center axis)
+        const spineTwist = b.iy * 0.36 + smoothFocus * 0.64 + elapsed * 0.10;
+        const cH = Math.cos(spineTwist);
+        const sH = Math.sin(spineTwist);
+        const spineStep = 0.66;
+        const hx0 = b.ix * spineStep;
+        const hz0 = b.iz * spineStep;
+        pHelix.set(
+          hx0 * cH - hz0 * sH,
+          b.iy * 0.80,
+          hx0 * sH + hz0 * cH
+        );
+
+        // 3c. Stack — Compact Faceted Obsidian Jewel Core (anchors the outer 3D orbiting stack sphere)
+        const crystalStep = 0.63;
+        const distManhattan = Math.abs(b.ix) + Math.abs(b.iy) + Math.abs(b.iz);
+        const diamondPull = distManhattan === 3 ? 0.78 : distManhattan === 2 ? 0.90 : 1.0;
+        const breathe = 1.0 + Math.sin(elapsed * 1.1 + b.phase) * 0.02;
+        pOrbit.set(
+          b.ix * crystalStep * diamondPull * breathe,
+          b.iy * crystalStep * diamondPull * breathe,
+          b.iz * crystalStep * diamondPull * breathe
+        );
+
+        const totalMode = Math.max(0.0001, smoothStrata + smoothHelix + smoothOrbit);
+        pPractice.set(
+          (pStrata.x * smoothStrata + pHelix.x * smoothHelix + pOrbit.x * smoothOrbit) / totalMode,
+          (pStrata.y * smoothStrata + pHelix.y * smoothHelix + pOrbit.y * smoothOrbit) / totalMode,
+          (pStrata.z * smoothStrata + pHelix.z * smoothHelix + pOrbit.z * smoothOrbit) / totalMode
+        );
+        eScratch.set(
+          0,
+          (strataRot * smoothStrata + spineTwist * smoothHelix) / totalMode,
+          0
+        );
+        qPractice.setFromEuler(eScratch);
+
         px += pPractice.x * wPractice;
         py += pPractice.y * wPractice;
         pz += pPractice.z * wPractice;
@@ -333,11 +385,13 @@ export function createMatrixSculpture(
         qFinal.copy(qContact);
       }
 
-      // Scale morph: full blocks in Monolith/Contact, sleeker nodes in Orbital Practice
+      // Scale morph: full sculptural blocks across all stages (tight & monumental in Practice)
+      const practiceBlockScale =
+        0.96 * smoothStrata + 0.92 * smoothHelix + 0.84 * smoothOrbit;
       let blockScale =
         1.0 * wHero +
         (b.isCenter ? 0.78 : 0.86) * wWork +
-        (b.isCenter ? 0.92 : 0.54) * wPractice +
+        practiceBlockScale * wPractice +
         1.02 * wContact;
 
       // Tactile 3D shockwave impulse when clicking/tapping anywhere on the stage
@@ -366,22 +420,17 @@ export function createMatrixSculpture(
 
     instancedMesh.instanceMatrix.needsUpdate = true;
 
-    // Living incandescent singularity core + containment cage
-    const coreExposure = Math.max(wHero * 0.28, wWork * 0.92, wPractice * 0.78, wContact * 0.88);
-    const coreScale = 0.74 + coreExposure * 0.42 + Math.sin(elapsed * 2.1) * 0.05;
+    // Restrained incandescent inner seam heart (never dominates over obsidian blocks)
+    const coreExposure = Math.max(wHero * 0.22, wWork * 0.65, wPractice * 0.34, wContact * 0.62);
+    const coreScale = 0.68 + coreExposure * 0.28 + Math.sin(elapsed * 2.0) * 0.03;
     coreMesh.scale.setScalar(coreScale);
-    coreMesh.rotation.y = -elapsed * 0.55;
-    coreMesh.rotation.x = elapsed * 0.35;
-    coreColorScratch.copy(moodColor).lerp(moltenColor, 0.52 + wContact * 0.48);
+    coreMesh.rotation.y = -elapsed * 0.45;
+    coreMesh.rotation.x = elapsed * 0.28;
+    coreColorScratch.copy(moodColor).lerp(moltenColor, wPractice > 0.3 ? 0.25 : 0.55 + wContact * 0.45);
     coreUniforms.uTime.value = elapsed;
     coreUniforms.uExposure.value = coreExposure * (1 - hoverActive * 0.55);
     coreUniforms.uCoreColor.value.copy(coreColorScratch);
-
-    cageMesh.scale.setScalar(coreScale * 1.15);
-    cageMesh.rotation.y = elapsed * 0.42;
-    cageMesh.rotation.z = -elapsed * 0.32;
-    cageMaterial.color.copy(coreColorScratch);
-    cageMaterial.opacity = (0.14 + coreExposure * 0.42) * (1 - hoverActive * 0.65);
+    cageMaterial.opacity = 0;
   };
 
   return {

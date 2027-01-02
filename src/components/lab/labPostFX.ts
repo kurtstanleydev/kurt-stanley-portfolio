@@ -40,15 +40,19 @@ const LAB_POST_SHADER = {
       vec2 centered = vUv - 0.5;
       float r2 = dot(centered, centered);
 
-      // Anamorphic edge dispersion + scroll-velocity & click shockwave RGB split
-      float velSplit = min(abs(uScrollVel) * 0.0022, 0.005);
-      float burstSplit = uRippleAmp * 0.0026 + uOverscroll * 0.004;
-      vec2 ca = centered * (0.0018 + r2 * 0.0038 + burstSplit) + vec2(0.0, velSplit);
+      // Clean optics at rest — subtle dispersion ONLY during active scroll velocity, click pulse, or overscroll
+      float velSplit = min(abs(uScrollVel) * 0.0014, 0.0032);
+      float burstSplit = uRippleAmp * 0.0022 + uOverscroll * 0.0034;
+      vec2 ca = centered * burstSplit + vec2(0.0, velSplit);
 
       vec3 col;
-      col.r = texture2D(tDiffuse, clamp(vUv + ca, vec2(0.001), vec2(0.999))).r;
-      col.g = texture2D(tDiffuse, vUv).g;
-      col.b = texture2D(tDiffuse, clamp(vUv - ca, vec2(0.001), vec2(0.999))).b;
+      if (dot(ca, ca) > 0.00000001) {
+        col.r = texture2D(tDiffuse, clamp(vUv + ca, vec2(0.001), vec2(0.999))).r;
+        col.g = texture2D(tDiffuse, vUv).g;
+        col.b = texture2D(tDiffuse, clamp(vUv - ca, vec2(0.001), vec2(0.999))).b;
+      } else {
+        col = texture2D(tDiffuse, vUv).rgb;
+      }
 
       // Subtle cinema vignette keeping edges pure obsidian
       col *= 1.0 - r2 * 0.28;
