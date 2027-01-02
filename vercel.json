@@ -123,7 +123,16 @@
       ]
     },
     {
-      "source": "/(favicon\\.svg|sitemap\\.xml|manifest\\.webmanifest)",
+      "source": "/(favicon\\.svg|favicon\\.ico|apple-touch-icon\\.png|icon-192\\.png|icon-512\\.png)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(sitemap\\.xml|manifest\\.webmanifest)",
       "headers": [
         {
           "key": "Cache-Control",

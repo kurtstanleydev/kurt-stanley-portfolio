@@ -45,7 +45,7 @@ function applyActiveFavicon(): void {
   const nonce = swapNonce++;
   const href =
     current === 'minimal'
-      ? `/favicon.svg?v=${nonce}`
+      ? `/favicon.svg?v=2-${nonce}`
       : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildVariantSvg(current, nonce))}`;
 
   const existingIcons = document.querySelectorAll<HTMLLinkElement>(
