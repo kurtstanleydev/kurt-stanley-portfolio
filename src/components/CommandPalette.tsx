@@ -29,6 +29,7 @@ export interface CommandPaletteProps {
   onSelectProject: (project: ProjectItem) => void;
   onOpenChat?: () => void;
   onOpenResume?: () => void;
+  onOpenWrapped?: () => void;
 }
 
 export function CommandPalette({
@@ -37,6 +38,7 @@ export function CommandPalette({
   onSelectProject,
   onOpenChat,
   onOpenResume,
+  onOpenWrapped,
 }: CommandPaletteProps) {
   const { data: portfolio } = usePortfolio();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -156,6 +158,7 @@ export function CommandPalette({
     onSelectProject,
     onOpenChat,
     onOpenResume,
+    onOpenWrapped,
     openGenRef,
     copyTimerRef,
     clearCopyTimer,

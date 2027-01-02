@@ -1,6 +1,7 @@
 import { useMemo, type ComponentType } from 'react';
 import {
   ArrowDownToLine,
+  BarChart3,
   Copy,
   FolderKanban,
   Github,
@@ -79,6 +80,7 @@ interface UseCommandItemsOptions {
   onSelectProject: (project: ProjectItem) => void;
   onOpenChat?: () => void;
   onOpenResume?: () => void;
+  onOpenWrapped?: () => void;
   openGenRef: { current: number };
   copyTimerRef: { current: number | undefined };
   clearCopyTimer: () => void;
@@ -92,6 +94,7 @@ export function useCommandItems({
   onSelectProject,
   onOpenChat,
   onOpenResume,
+  onOpenWrapped,
   openGenRef,
   copyTimerRef,
   clearCopyTimer,
@@ -154,6 +157,21 @@ export function useCommandItems({
           closeDialog(true);
           restoreTriggerFocus();
           onSelectProject(project);
+        },
+      });
+    }
+
+    if (onOpenWrapped) {
+      items.push({
+        id: 'action-open-wrapped-2026',
+        group: 'Quick Actions',
+        label: '2026 Wrapped',
+        subtitle: '/2026 · Year in review',
+        keywords: '2026 wrapped year review recap stats summary story spotify github',
+        icon: BarChart3,
+        run: () => {
+          closeDialog(true);
+          onOpenWrapped();
         },
       });
     }
@@ -327,6 +345,7 @@ export function useCommandItems({
     onSelectProject,
     onOpenChat,
     onOpenResume,
+    onOpenWrapped,
     openGenRef,
     copyTimerRef,
     clearCopyTimer,

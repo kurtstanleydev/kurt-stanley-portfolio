@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Github, Linkedin } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Github, Linkedin } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectItem } from '../data/portfolio';
+import { prefetchGitHubActivity } from '../utils/githubClient';
 import { safeHref } from '../utils/url';
 import { HeroMobileFeaturedRow } from './hero/HeroMobileFeaturedRow';
 import { HeroShowcase } from './hero/HeroShowcase';
@@ -9,6 +10,7 @@ import { SocialPreviewGroup, SocialPreviewLink } from './social/SocialPreviewGro
 
 export interface HeroProps {
   onSelectProject?: (project: ProjectItem) => void;
+  onOpenWrapped?: () => void;
 }
 
 const UTC_OFFSET_REGEX = /^(?:UTC|GMT)\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?$/i;
@@ -50,7 +52,7 @@ function formatTimezoneLabel(timezone: string): string {
   return trimmed;
 }
 
-export function Hero({ onSelectProject }: HeroProps) {
+export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
   const {
     data: { profile, contact, projects },
   } = usePortfolio();
@@ -423,7 +425,28 @@ export function Hero({ onSelectProject }: HeroProps) {
           {profile.focusSummary && (
             <span className="hidden sm:inline">{profile.focusSummary}</span>
           )}
-          {(githubHref || linkedinHref) && (
+          {onOpenWrapped && (
+            <button
+              type="button"
+              onMouseEnter={() => {
+                prefetchGitHubActivity(2026);
+                void import('./wrapped/WrappedExperience');
+              }}
+              onFocus={() => {
+                prefetchGitHubActivity(2026);
+                void import('./wrapped/WrappedExperience');
+              }}
+              onClick={onOpenWrapped}
+              className="group hidden items-center gap-1 font-mono text-xs text-zinc-700 underline-offset-4 transition-colors hover:text-zinc-950 hover:underline dark:text-zinc-300 dark:hover:text-zinc-50 sm:ml-auto sm:inline-flex"
+            >
+              <span>2026 Wrapped</span>
+              <ArrowUpRight
+                className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          )}
+          {(githubHref || linkedinHref || onOpenWrapped) && (
             <div className="flex items-center gap-4 sm:hidden">
               {githubHref && (
                 <a
@@ -444,6 +467,20 @@ export function Hero({ onSelectProject }: HeroProps) {
                 >
                   LinkedIn
                 </a>
+              )}
+              {onOpenWrapped && (
+                <button
+                  type="button"
+                  onTouchStart={() => {
+                    prefetchGitHubActivity(2026);
+                    void import('./wrapped/WrappedExperience');
+                  }}
+                  onClick={onOpenWrapped}
+                  className="ml-auto inline-flex min-h-[36px] items-center gap-1 text-zinc-900 underline decoration-zinc-400 underline-offset-4 dark:text-zinc-100 dark:decoration-zinc-600"
+                >
+                  <span>2026 Wrapped</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               )}
             </div>
           )}

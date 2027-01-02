@@ -3,6 +3,11 @@ export function isKurtAccessPath(pathname: string): boolean {
   return normalized.toLowerCase() === '/kurtaccess';
 }
 
+export function isWrapped2026Path(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '').toLowerCase();
+  return normalized === '/2026' || normalized === '/2026-wrapped';
+}
+
 export function clearProjectQueryParam(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('project')) return;

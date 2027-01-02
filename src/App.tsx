@@ -9,11 +9,13 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ProjectsSection } from './components/ProjectsSection';
 import { BelowFoldSections, LazySiteFooter } from './components/BelowFoldSections';
+import { KurtAccessRouteView, Wrapped2026RouteView } from './components/AppRouteViews';
 import type { PrefillInquiry } from './components/ContactSection';
 import { ChatLauncherButton } from './components/chat/ChatLauncherButton';
 import { ToastViewport } from './components/ToastViewport';
 import {
-  clearProjectQueryParam, getInitialProjectId, isKurtAccessPath, mapServiceToInquiryType,
+  clearProjectQueryParam, getInitialProjectId, isKurtAccessPath,
+  isWrapped2026Path, mapServiceToInquiryType,
 } from './utils/appRouting';
 import { scrollToContactMessage } from './utils/scrollToSection';
 import { useColorSchemeSync } from './utils/theme';
@@ -34,17 +36,8 @@ const MemoNavbar = memo(Navbar);
 const MemoHero = memo(Hero);
 const MemoProjectsSection = memo(ProjectsSection);
 
-const AdminGate = import.meta.env.DEV
-  ? lazy(() => import('./components/admin/AdminGate').then((m) => ({ default: m.AdminGate })))
-  : null;
-const AdminEditor = import.meta.env.DEV
-  ? lazy(() => import('./components/admin/AdminEditor').then((m) => ({ default: m.AdminEditor })))
-  : null;
 const DevUnlockBar = import.meta.env.DEV
   ? lazy(() => import('./components/DevUnlockBar').then((m) => ({ default: m.DevUnlockBar })))
-  : null;
-const ProdInquiriesPortal = !import.meta.env.DEV
-  ? lazy(() => import('./components/admin/ProdInquiriesPortal').then((m) => ({ default: m.ProdInquiriesPortal })))
   : null;
 
 export default function App() {
@@ -58,6 +51,7 @@ export default function App() {
   const [activeProjectList, setActiveProjectList] = useState<ProjectItem[] | null>(null);
   const selectedProjectIdRef = useRef<string | null>(selectedProjectId);
   const pushedDrawerRef = useRef(false);
+  const pushedWrappedRef = useRef(false);
   const pendingContactScrollRef = useRef(false);
   const skipDrawerFocusRestoreRef = useRef(false);
   const [prefillInquiry, setPrefillInquiry] = useState<PrefillInquiry | null>(null);
@@ -146,8 +140,9 @@ export default function App() {
     const onPopState = () => {
       setMobileMenuOpen(false);
       setPathname(window.location.pathname);
-      const state = window.history.state as { projectDrawer?: boolean } | null;
+      const state = window.history.state as { projectDrawer?: boolean; wrapped2026?: boolean } | null;
       pushedDrawerRef.current = Boolean(state?.projectDrawer);
+      pushedWrappedRef.current = Boolean(state?.wrapped2026);
       const nextProjectId = getInitialProjectId();
       selectedProjectIdRef.current = nextProjectId;
       setSelectedProjectId(nextProjectId);
@@ -261,6 +256,24 @@ export default function App() {
 
   useEffect(() => { if (chatOpen) trackEvent('chatbot_opened'); }, [chatOpen]);
 
+  const handleOpenWrapped = useCallback(() => {
+    setMobileMenuOpen(false);
+    if (!isWrapped2026Path(window.location.pathname)) {
+      window.history.pushState({ wrapped2026: true }, '', '/2026');
+      pushedWrappedRef.current = true;
+      setPathname('/2026');
+    }
+  }, []);
+
+  const handleCloseWrapped = useCallback(() => {
+    if (pushedWrappedRef.current) {
+      pushedWrappedRef.current = false;
+      window.history.back();
+      return;
+    }
+    navigate('/');
+  }, [navigate]);
+
   const handleOpenResume = useCallback(() => {
     setMobileMenuOpen(false);
     setHasOpenedResume(true);
@@ -285,7 +298,7 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (import.meta.env.DEV && isKurtAccessPath(pathname)) return;
+    if ((import.meta.env.DEV && isKurtAccessPath(pathname)) || isWrapped2026Path(pathname)) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') {
         return;
@@ -354,30 +367,19 @@ export default function App() {
     });
   }, []);
 
+  if (isWrapped2026Path(pathname)) {
+    return <Wrapped2026RouteView onClose={handleCloseWrapped} />;
+  }
+
   if (isKurtAccessPath(pathname)) {
-    const fallback = (
-      <div className="flex min-h-screen items-center justify-center bg-[#FCFCFB] font-mono text-xs text-zinc-600 dark:bg-[#09090B] dark:text-zinc-400">
-        {import.meta.env.DEV ? 'Loading editor...' : 'Loading inbox...'}
-      </div>
+    return (
+      <KurtAccessRouteView
+        unlocked={unlocked}
+        onUnlock={() => setUnlocked(true)}
+        onLock={() => setUnlocked(false)}
+        onBackHome={() => navigate('/')}
+      />
     );
-    if (import.meta.env.DEV && AdminGate && AdminEditor) {
-      return (
-        <Suspense fallback={fallback}>
-          {!unlocked ? (
-            <AdminGate onUnlock={() => setUnlocked(true)} onBackHome={() => navigate('/')} />
-          ) : (
-            <AdminEditor onLock={() => setUnlocked(false)} onViewSite={() => navigate('/')} />
-          )}
-        </Suspense>
-      );
-    }
-    if (!import.meta.env.DEV && ProdInquiriesPortal) {
-      return (
-        <Suspense fallback={fallback}>
-          <ProdInquiriesPortal onBackHome={() => navigate('/')} />
-        </Suspense>
-      );
-    }
   }
 
   return (
@@ -403,7 +405,7 @@ export default function App() {
       />
 
       <main id="main-content" inert={mobileMenuOpen}>
-        <MemoHero onSelectProject={handleSelectProject} />
+        <MemoHero onSelectProject={handleSelectProject} onOpenWrapped={handleOpenWrapped} />
         <MemoProjectsSection onSelectProject={handleSelectProject} onPrefetchProjectDrawer={prefetchProjectDrawer} />
         <BelowFoldSections
           prefillInquiry={prefillInquiry}
@@ -438,6 +440,7 @@ export default function App() {
             onSelectProject={handleSelectProjectFromPalette}
             onOpenChat={handleOpenChat}
             onOpenResume={handleOpenResume}
+            onOpenWrapped={handleOpenWrapped}
           />
         </Suspense>
       )}
