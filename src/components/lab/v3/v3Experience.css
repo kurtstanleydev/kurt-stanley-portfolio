@@ -601,6 +601,103 @@
   filter: blur(0);
 }
 
+/* ============================================================================
+   EDITION v3 COMPONENT KINETICS — DIRECTIONAL CURTAINS, SCROLL UNMASKS, TILT
+   ============================================================================ */
+.v3-curtain-row {
+  position: relative;
+  overflow: hidden;
+}
+
+.v3-curtain-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(26, 75, 255, 0.085) 0%,
+    rgba(26, 75, 255, 0.035) 56%,
+    rgba(9, 9, 12, 0.02) 100%
+  );
+  transform: translate3d(0, 102%, 0);
+  opacity: 0;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+  will-change: transform;
+}
+
+.v3-curtain-row[data-curtain-from='top'][data-curtain-open='true'] .v3-curtain-bg {
+  animation: curtainInTop 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.v3-curtain-row[data-curtain-from='bottom'][data-curtain-open='true'] .v3-curtain-bg {
+  animation: curtainInBottom 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.v3-curtain-row[data-curtain-to='top'][data-curtain-open='false'] .v3-curtain-bg {
+  transform: translate3d(0, -102%, 0);
+  opacity: 0;
+}
+
+.v3-curtain-row[data-curtain-to='bottom'][data-curtain-open='false'] .v3-curtain-bg {
+  transform: translate3d(0, 102%, 0);
+  opacity: 0;
+}
+
+/* Choreographed bottom-up clip unmask & self-drawing hairlines on Edition v3 scroll */
+.v3-scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    transform 760ms var(--v3-ease-out),
+    opacity 540ms ease;
+  will-change: transform, opacity;
+}
+
+.v3-scroll-reveal.is-revealed,
+[data-v3-reveal].is-revealed .v3-scroll-reveal {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.v3-plate-unmask {
+  opacity: 0;
+  clip-path: inset(0 0 12% 0 round 12px);
+  transform: translate3d(0, 24px, 0);
+  transition:
+    clip-path 780ms var(--v3-ease-cinema),
+    transform 780ms var(--v3-ease-out),
+    opacity 500ms ease;
+}
+
+[data-v3-reveal].is-revealed .v3-plate-unmask,
+.v3-plate-unmask.is-revealed {
+  opacity: 1;
+  clip-path: inset(0 0 0 0 round 12px);
+  transform: translate3d(0, 0, 0);
+}
+
+.v3-hairline-draw {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 860ms var(--v3-ease-cinema);
+  will-change: transform;
+}
+
+.v3-hairline-draw.is-revealed {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v3-tilt-wrap {
+    transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform-style: preserve-3d;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .v3-eq--on > span,
   .v3-menu-panel,
@@ -615,8 +712,24 @@
   .v3-intro-more-wrap,
   .v3-intro-more,
   .v3-intro-fine,
-  .v3-pill::before {
+  .v3-pill::before,
+  .v3-curtain-bg,
+  .v3-scroll-reveal,
+  .v3-plate-unmask,
+  .v3-hairline-draw,
+  .v3-tilt-wrap {
     animation: none;
     transition: none;
+  }
+
+  .v3-scroll-reveal,
+  .v3-plate-unmask {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+
+  .v3-hairline-draw {
+    transform: scaleX(1);
   }
 }

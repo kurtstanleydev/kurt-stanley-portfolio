@@ -2,12 +2,14 @@ import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
 import type { LabScrollMetrics } from './useLabInertiaScroll';
+import { resetCardTilt, updateCardTilt } from './labKinetic';
 
 export interface LabWorkPlatesProps {
   projects: ProjectItem[];
   projectMoods: Record<string, string>;
   scrollMetricsRef: React.RefObject<LabScrollMetrics>;
   onInspectProject: (project: ProjectItem) => void;
+  onWebGLPulse?: (clientX: number, clientY: number, spin?: number) => void;
   onTickSound?: () => void;
 }
 
@@ -21,6 +23,7 @@ export function LabWorkPlates({
   projectMoods,
   scrollMetricsRef,
   onInspectProject,
+  onWebGLPulse,
   onTickSound,
 }: LabWorkPlatesProps) {
   const gridRef = useRef<HTMLDivElement>(null);
@@ -53,10 +56,11 @@ export function LabWorkPlates({
               hadTransform = false;
             }
           } else {
-            const shift = Math.max(-9, Math.min(9, smoothVel * 5.2));
+            const shift = Math.max(-11, Math.min(11, smoothVel * 6.0));
+            const skew = Math.max(-1.6, Math.min(1.6, smoothVel * 0.9));
             for (let i = 0; i < cards.length; i++) {
               const dir = i % 2 === 0 ? -1 : 1;
-              cards[i].style.transform = `translate3d(0, ${(shift * dir).toFixed(2)}px, 0)`;
+              cards[i].style.transform = `translate3d(0, ${(shift * dir).toFixed(2)}px, 0) skewY(${(skew * dir).toFixed(2)}deg)`;
             }
             hadTransform = true;
           }
@@ -77,9 +81,11 @@ export function LabWorkPlates({
   const hasLead = projects.length % 2 === 1;
 
   const handleCardPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
-    e.currentTarget.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+    updateCardTilt(e.currentTarget, e.clientX, e.clientY, 3.2);
+  };
+
+  const handleCardPointerLeave = (e: React.PointerEvent<HTMLButtonElement>) => {
+    resetCardTilt(e.currentTarget);
   };
 
   return (
@@ -94,16 +100,20 @@ export function LabWorkPlates({
               key={project.id}
               type="button"
               onPointerMove={handleCardPointerMove}
-              onMouseEnter={() => onTickSound?.()}
+              onPointerLeave={handleCardPointerLeave}
+              onMouseEnter={(e) => {
+                onTickSound?.();
+                onWebGLPulse?.(e.clientX, e.clientY, 0.42);
+              }}
               onClick={() => onInspectProject(project)}
-              className="group relative col-span-12 grid grid-cols-12 overflow-hidden rounded-xl border border-white/[0.11] bg-[#0B0B0F]/84 text-left backdrop-blur-md transition-[border-color,transform] duration-200 hover:border-white/[0.26] active:scale-[0.992]"
+              className="lab-tilt-card group relative col-span-12 grid grid-cols-12 overflow-hidden rounded-xl border border-white/[0.11] bg-[#0B0B0F]/84 text-left backdrop-blur-md hover:border-white/[0.26] active:scale-[0.992]"
             >
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                 style={{
                   background:
-                    'radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 77, 28, 0.11), transparent 62%)',
+                    'radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 77, 28, 0.13), rgba(244, 242, 237, 0.04) 36%, transparent 66%)',
                 }}
               />
               <div className="relative col-span-12 overflow-hidden bg-[#101014] lg:col-span-7">
@@ -171,23 +181,30 @@ export function LabWorkPlates({
         const wideOnLg = row % 2 === 0 ? isLeft : !isLeft;
 
         return (
-          <button
+          <div
             key={project.id}
-            type="button"
             data-plate-card
-            onPointerMove={handleCardPointerMove}
-            onMouseEnter={() => onTickSound?.()}
-            onClick={() => onInspectProject(project)}
-            className={`group relative col-span-6 flex flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#0B0B0F]/82 text-left backdrop-blur-md transition-[border-color,transform] duration-200 hover:border-white/[0.26] active:scale-[0.99] will-change-transform ${
+            className={`col-span-6 will-change-transform ${
               wideOnLg ? 'lg:col-span-7' : 'lg:col-span-5'
             }`}
+          >
+          <button
+            type="button"
+            onPointerMove={handleCardPointerMove}
+            onPointerLeave={handleCardPointerLeave}
+            onMouseEnter={(e) => {
+              onTickSound?.();
+              onWebGLPulse?.(e.clientX, e.clientY, isLeft ? 0.35 : -0.35);
+            }}
+            onClick={() => onInspectProject(project)}
+            className="lab-tilt-card group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#0B0B0F]/82 text-left backdrop-blur-md hover:border-white/[0.26] active:scale-[0.99]"
           >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
               style={{
                 background:
-                  'radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 77, 28, 0.11), transparent 64%)',
+                  'radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 77, 28, 0.13), rgba(244, 242, 237, 0.04) 36%, transparent 66%)',
               }}
             />
             <div className="relative h-[250px] w-full overflow-hidden bg-[#101014] lg:h-[310px] xl:h-[350px]">
@@ -241,6 +258,7 @@ export function LabWorkPlates({
               </div>
             </div>
           </button>
+          </div>
         );
       })}
     </div>

@@ -194,8 +194,11 @@ export function LabCaseStudy({
           </div>
         </div>
 
-        {/* Body */}
-        <div className="px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:py-10">
+        {/* Body — choreographed staggered entrance whenever case study opens or cycles */}
+        <div
+          key={project.id}
+          className="lab-case-stagger px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:py-10"
+        >
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-end lg:gap-6">
             <div className="lg:col-span-8">
               <h2 className="text-[clamp(1.75rem,4.4vw,3.5rem)] leading-[1.04] font-semibold tracking-[-0.04em] text-[#F4F2ED]">

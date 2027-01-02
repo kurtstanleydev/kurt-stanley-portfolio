@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowUpRight, Film } from 'lucide-react';
 import type { ProjectItem } from '../../../data/portfolio';
 import { safeHref } from '../../../utils/url';
+import { DecodeMonoText, KineticRollText, resetCardTilt, updateCardTilt } from '../labKinetic';
 
 export interface V3ArchiveCardProps {
   project: ProjectItem;
@@ -10,6 +11,7 @@ export interface V3ArchiveCardProps {
   spanClass: string;
   aspectClass: string;
   onInspectProject: (project: ProjectItem) => void;
+  onFluidKick?: (clientX: number, clientY: number, power?: number) => void;
   onTickSound: () => void;
 }
 
@@ -20,6 +22,7 @@ export function V3ArchiveCard({
   spanClass,
   aspectClass,
   onInspectProject,
+  onFluidKick,
   onTickSound,
 }: V3ArchiveCardProps) {
   const [frameIdx, setFrameIdx] = useState(0);
@@ -53,6 +56,7 @@ export function V3ArchiveCard({
 
   return (
     <article
+      data-v3-reveal
       data-v3-card={isLead ? undefined : 'true'}
       className={`v3-archive-card group relative will-change-transform ${spanClass}`}
     >
@@ -60,7 +64,7 @@ export function V3ArchiveCard({
       <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--v3-border)] pb-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--v3-muted)] sm:text-[11px]">
         <span className="inline-flex min-w-0 items-center gap-2">
           <span className="font-semibold text-[#1A4BFF] tabular-nums">
-            {project.index}
+            <DecodeMonoText text={project.index} />
           </span>
           <span className="opacity-35">/</span>
           <span className="truncate">{project.category}</span>
@@ -89,7 +93,11 @@ export function V3ArchiveCard({
       </div>
 
       {/* DOM-Synced WebGL Liquid-Tilt Plate (click opens full case study) */}
-      <div className="relative p-0.5">
+      <div
+        onPointerMove={(e) => updateCardTilt(e.currentTarget, e.clientX, e.clientY, 2.2)}
+        onPointerLeave={(e) => resetCardTilt(e.currentTarget)}
+        className="v3-tilt-wrap v3-plate-unmask relative p-0.5"
+      >
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -top-1.5 -left-1.5 h-3.5 w-3.5 border-t border-l border-[#1A4BFF] opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-1 group-hover:translate-y-1 group-hover:opacity-100"
@@ -104,7 +112,10 @@ export function V3ArchiveCard({
           aria-label={`Inspect ${shortTitle} case study`}
           data-v3-cursor="view"
           data-v3-cursor-label={`VIEW ${project.index}`}
-          onMouseEnter={onTickSound}
+          onMouseEnter={(e) => {
+            onTickSound();
+            onFluidKick?.(e.clientX, e.clientY, 0.35);
+          }}
           onClick={() => onInspectProject(project)}
           className="block w-full text-left transition-transform duration-200 active:scale-[0.992]"
         >
@@ -143,7 +154,10 @@ export function V3ArchiveCard({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => handleSelectFrame(fIdx)}
+                  onClick={(e) => {
+                    onFluidKick?.(e.clientX, e.clientY, 0.35);
+                    handleSelectFrame(fIdx);
+                  }}
                   className={`relative shrink-0 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] whitespace-nowrap transition-colors duration-150 active:scale-[0.96] ${
                     active
                       ? 'font-semibold text-[var(--v3-ink)]'
@@ -218,7 +232,7 @@ export function V3ArchiveCard({
                 onClick={() => onInspectProject(project)}
                 className="group/cta inline-flex min-h-[38px] items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--v3-ink)] transition-colors hover:text-[#1A4BFF] active:scale-[0.97]"
               >
-                <span>Open Case Study</span>
+                <KineticRollText text="Open Case Study" />
                 <span className="v3-arrow-swap inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--v3-border)] transition-colors duration-200 group-hover/cta:border-[#1A4BFF] group-hover/cta:bg-[#1A4BFF] group-hover/cta:text-white">
                   <ArrowUpRight className="v3-arrow-primary h-3.5 w-3.5" aria-hidden="true" />
                   <ArrowUpRight className="v3-arrow-secondary h-3.5 w-3.5" aria-hidden="true" />
@@ -235,7 +249,7 @@ export function V3ArchiveCard({
                   className="inline-flex min-h-[38px] items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[var(--v3-muted)] transition-colors hover:text-[var(--v3-ink)]"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-[#1A4BFF]" aria-hidden="true" />
-                  <span>Live Site</span>
+                  <KineticRollText text="Live Site" />
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </a>
               )}

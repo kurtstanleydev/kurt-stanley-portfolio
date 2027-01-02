@@ -3,12 +3,14 @@ import { ArrowLeft, ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
 import type { PortfolioData } from '../../../data/portfolio';
 import { safeHref } from '../../../utils/url';
 import { LabMagnetic } from '../LabMagnetic';
+import { DecodeMonoText, KineticRollText } from '../labKinetic';
 
 export interface V3FooterProps {
   contact: PortfolioData['contact'];
   onBackToLabV2: () => void;
   onEnterExhibition: () => void;
   onExitMinimal: () => void;
+  onFluidKick?: (clientX: number, clientY: number, power?: number) => void;
   onCopyChime: () => void;
   onTickSound: () => void;
 }
@@ -22,6 +24,7 @@ export function V3Footer({
   onBackToLabV2,
   onEnterExhibition,
   onExitMinimal,
+  onFluidKick,
   onCopyChime,
   onTickSound,
 }: V3FooterProps) {
@@ -74,10 +77,13 @@ export function V3Footer({
       />
 
       {/* Zone 1 (Top): Asymmetric Headline Stage */}
-      <div className="mx-auto grid w-full max-w-[96rem] grid-cols-1 gap-6 md:grid-cols-12 md:items-end">
-        <div className="md:col-span-8 lg:col-span-7">
+      <div
+        data-v3-reveal
+        className="mx-auto grid w-full max-w-[96rem] grid-cols-1 gap-6 md:grid-cols-12 md:items-end"
+      >
+        <div className="v3-scroll-reveal md:col-span-8 lg:col-span-7">
           <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-white/80 sm:text-[11px]">
-            03 — Start a Conversation
+            <DecodeMonoText text="03 — Start a Conversation" />
           </p>
           <h2 className="text-[clamp(2.85rem,12vw,8rem)] leading-[0.87] font-bold tracking-[-0.058em] text-[#F7F6F2] uppercase sm:text-[clamp(3.2rem,min(8.2vw,11svh),8rem)]">
             Let&apos;s work
@@ -97,11 +103,25 @@ export function V3Footer({
       {/* Zone 3 (Bottom on Mobile, Middle + Bottom on Desktop): Interactive Email Band + Crisp Links */}
       <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 lg:contents">
       {/* Middle Signature Full-Width Interactive Email Band */}
-      <div className="mx-auto w-full max-w-[96rem]">
-        <div className="flex flex-col justify-between gap-4 border-y border-white/25 py-5 sm:flex-row sm:items-center sm:py-7">
+      <div className="relative mx-auto w-full max-w-[96rem]">
+        <span
+          data-v3-hairline
+          aria-hidden="true"
+          className="v3-hairline-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-white/25"
+        />
+        <span
+          data-v3-hairline
+          aria-hidden="true"
+          className="v3-hairline-draw pointer-events-none absolute right-0 bottom-0 left-0 h-px bg-white/25"
+        />
+        <div className="flex flex-col justify-between gap-4 py-5 sm:flex-row sm:items-center sm:py-7">
           <button
             type="button"
-            onClick={handleCopy}
+            onMouseEnter={(e) => onFluidKick?.(e.clientX, e.clientY, 0.55)}
+            onClick={(e) => {
+              onFluidKick?.(e.clientX, e.clientY, 0.95);
+              handleCopy();
+            }}
             aria-label={copied ? 'Email copied to clipboard' : `Copy ${contact.email}`}
             className="group flex min-w-0 flex-1 items-center gap-3 text-left transition-transform duration-200 active:scale-[0.99]"
           >
@@ -114,8 +134,11 @@ export function V3Footer({
             <LabMagnetic strength={0.2} className="flex-1 sm:flex-initial">
               <button
                 type="button"
-                onClick={handleCopy}
-                className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-[background-color,color,transform] duration-200 active:scale-[0.95] sm:h-11 sm:w-auto ${
+                onClick={(e) => {
+                  onFluidKick?.(e.clientX, e.clientY, 0.9);
+                  handleCopy();
+                }}
+                className={`group inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-[background-color,color,transform] duration-200 active:scale-[0.95] sm:h-11 sm:w-auto ${
                   copied
                     ? 'bg-[#FF4D1C] text-[#070709]'
                     : 'bg-[#F7F6F2] text-[#09090C] hover:bg-white'
@@ -130,7 +153,7 @@ export function V3Footer({
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Copy Email</span>
+                      <KineticRollText text="Copy Email" />
                     </>
                   )}
                 </span>
@@ -164,7 +187,7 @@ export function V3Footer({
               onClick={onTickSound}
               className="group inline-flex min-h-[40px] items-center gap-1 font-mono text-[10px] uppercase tracking-[0.1em] whitespace-nowrap text-[#F7F6F2] transition-opacity hover:opacity-100 active:opacity-75 sm:gap-1.5 sm:text-xs sm:tracking-[0.14em]"
             >
-              <span>{item.label}</span>
+              <KineticRollText text={item.label} />
               <ArrowUpRight
                 className="h-3 w-3 opacity-70 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100 sm:h-3.5 sm:w-3.5"
                 aria-hidden="true"

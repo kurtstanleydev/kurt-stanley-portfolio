@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { ArrowDownRight, Sparkles } from 'lucide-react';
 import type { PortfolioData, ProjectItem } from '../../../data/portfolio';
 import { LabMagnetic } from '../LabMagnetic';
+import { KineticRollText } from '../labKinetic';
 import type { V3PhysicsMode } from './v3PhysicsCluster';
 
 export interface V3HeroProps {
@@ -220,7 +221,7 @@ export function V3Hero({
               className="v3-pill v3-pill--solid group w-full px-3 sm:w-auto sm:px-[22px]"
             >
               <span className="relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] sm:gap-2 sm:text-sm">
-                <span>Featured Work</span>
+                <KineticRollText text="Featured Work" />
                 <span className="font-mono text-[10px] opacity-70 tabular-nums sm:text-[11px]">
                   ({String(projects.length).padStart(2, '0')})
                 </span>
@@ -237,10 +238,10 @@ export function V3Hero({
               <button
                 type="button"
                 onClick={() => onInspectProject(featured)}
-                className="v3-pill v3-pill--outline w-full px-3 sm:w-auto sm:px-[22px]"
+                className="v3-pill v3-pill--outline group w-full px-3 sm:w-auto sm:px-[22px]"
               >
                 <span className="relative z-10 truncate font-mono text-[10px] uppercase tracking-[0.12em] sm:text-[11px] sm:tracking-[0.14em]">
-                  {featured.title.split('—')[0].trim()}
+                  <KineticRollText text={featured.title.split('—')[0].trim()} />
                 </span>
               </button>
             </LabMagnetic>

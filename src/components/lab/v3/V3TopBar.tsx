@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { ArrowLeft, ArrowUpRight, Compass, X } from 'lucide-react';
 import { LabMagnetic } from '../LabMagnetic';
+import { KineticRollText } from '../labKinetic';
 import { BrandBadge } from '../../BrandMark';
 
 export type V3Chapter = 'hero' | 'philosophy' | 'work' | 'footer';
@@ -132,7 +133,7 @@ export function V3TopBar({
                 className="group inline-flex h-10 items-center gap-2 rounded-full bg-[var(--v3-ink)] px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap text-[var(--v3-bg)] transition-[background-color,color,transform] duration-200 hover:bg-[#FF4D1C] hover:text-[#070709] active:scale-[0.95]"
               >
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4D1C] transition-colors group-hover:bg-[#070709]" aria-hidden="true" />
-                <span>Let&apos;s Talk</span>
+                <KineticRollText text="Let's Talk" />
               </button>
             </LabMagnetic>
 
@@ -145,13 +146,13 @@ export function V3TopBar({
                   onTickSound();
                   setMenuOpen((prev) => !prev);
                 }}
-                className={`inline-flex h-10 items-center gap-2 rounded-full border px-3.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap backdrop-blur-xl transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.95] sm:px-4 ${
+                className={`group inline-flex h-10 items-center gap-2 rounded-full border px-3.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap backdrop-blur-xl transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.95] sm:px-4 ${
                   menuOpen
                     ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
                     : 'border-[var(--v3-border)] bg-[var(--v3-chrome)] text-[var(--v3-ink)] hover:border-[var(--v3-ink)]'
                 }`}
               >
-                <span>{menuOpen ? 'Close' : 'Menu'}</span>
+                <KineticRollText text={menuOpen ? 'Close' : 'Menu'} />
                 {menuOpen ? (
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
@@ -214,7 +215,7 @@ export function V3TopBar({
                         {item.index}
                       </span>
                       <span className="text-xl font-semibold tracking-[-0.03em] text-[#F4F2ED] transition-transform duration-200 group-hover:translate-x-1.5">
-                        {item.label}
+                        <KineticRollText text={item.label} />
                       </span>
                     </span>
                     <span

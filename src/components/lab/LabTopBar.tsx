@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { ArrowLeft, ArrowUpRight, Volume2, VolumeX } from 'lucide-react';
 import { LabMagnetic } from './LabMagnetic';
+import { DecodeMonoText, KineticRollText } from './labKinetic';
 import { BrandBadge } from '../BrandMark';
 
 export type LabChapter = 'hero' | 'work' | 'practice' | 'contact';
@@ -66,7 +67,7 @@ export function LabTopBar({
                 Lab <span className="text-[#FF4D1C]">02</span>
               </span>
               <span className="hidden font-mono text-[11px] uppercase tracking-[0.18em] text-[#F4F2ED]/85 transition-colors group-hover:text-white lg:inline">
-                Studio Lab
+                <DecodeMonoText text="Studio Lab" />
               </span>
             </button>
           </LabMagnetic>
@@ -83,7 +84,7 @@ export function LabTopBar({
                       onTickSound();
                       onJumpSection(item.id);
                     }}
-                    className={`inline-flex items-center gap-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] transition-[color,transform] duration-150 active:scale-[0.96] ${
+                    className={`group inline-flex items-center gap-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] transition-[color,transform] duration-150 active:scale-[0.96] ${
                       isActive
                         ? 'text-[#F4F2ED]'
                         : 'text-[#8F8B83] hover:text-[#F4F2ED]'
@@ -95,7 +96,7 @@ export function LabTopBar({
                       }`}
                       aria-hidden="true"
                     />
-                    <span>{item.label}</span>
+                    <KineticRollText text={item.label} />
                   </button>
                 </LabMagnetic>
               );
@@ -214,7 +215,7 @@ export function LabTopBar({
                   className="h-3.5 w-3.5 text-[#FF4D1C] transition-transform duration-200 group-hover:-translate-x-0.5"
                   aria-hidden="true"
                 />
-                <span>Exit</span>
+                <KineticRollText text="Exit" />
               </button>
             </LabMagnetic>
           </div>

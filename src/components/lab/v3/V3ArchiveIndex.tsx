@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Film } from 'lucide-react';
 import type { ProjectItem } from '../../../data/portfolio';
 import { safeHref } from '../../../utils/url';
+import { DecodeMonoText, setCurtainEdge } from '../labKinetic';
 
 export interface V3ArchiveIndexProps {
   projects: ProjectItem[];
   onInspectProject: (project: ProjectItem) => void;
+  onFluidKick?: (clientX: number, clientY: number, power?: number) => void;
   onTickSound: () => void;
 }
 
@@ -18,6 +20,7 @@ export interface V3ArchiveIndexProps {
 export function V3ArchiveIndex({
   projects,
   onInspectProject,
+  onFluidKick,
   onTickSound,
 }: V3ArchiveIndexProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -110,15 +113,21 @@ export function V3ArchiveIndex({
           return (
             <div
               key={project.id}
-              onMouseEnter={() => {
-                if (hoveredId !== project.id) onTickSound();
+              onMouseEnter={(e) => {
+                setCurtainEdge(e.currentTarget, e.clientY, true);
+                if (hoveredId !== project.id) {
+                  onTickSound();
+                  onFluidKick?.(e.clientX, e.clientY, 0.32);
+                }
                 setHoveredId(project.id);
               }}
-              className={`group relative border-b border-[var(--v3-border)] transition-opacity duration-200 ${
+              onMouseLeave={(e) => setCurtainEdge(e.currentTarget, e.clientY, false)}
+              className={`v3-curtain-row group relative border-b border-[var(--v3-border)] px-2 transition-opacity duration-200 ${
                 isDimmed ? 'md:opacity-40' : 'opacity-100'
               }`}
             >
-              <div className="grid grid-cols-12 items-center gap-3 py-5 sm:gap-4 sm:py-6">
+              <span className="v3-curtain-bg" aria-hidden="true" />
+              <div className="relative z-10 grid grid-cols-12 items-center gap-3 py-5 sm:gap-4 sm:py-6">
                 {/* Main Interactive Row Trigger */}
                 <button
                   type="button"
@@ -128,7 +137,7 @@ export function V3ArchiveIndex({
                   className="col-span-9 grid grid-cols-9 items-center gap-3 text-left transition-transform duration-200 active:scale-[0.99] md:col-span-10 md:grid-cols-10 md:gap-4"
                 >
                   <span className="col-span-2 font-mono text-xs font-semibold text-[#1A4BFF] tabular-nums md:col-span-1">
-                    {project.index}
+                    <DecodeMonoText text={project.index} active={isHovered} />
                   </span>
 
                   <div className="col-span-7 min-w-0 md:col-span-5">

@@ -4,11 +4,13 @@ import type { ProjectItem } from '../../../data/portfolio';
 import type { V3ScrollState } from './V3Scene3D';
 import { V3ArchiveCard } from './V3ArchiveCard';
 import { V3ArchiveIndex } from './V3ArchiveIndex';
+import { DecodeMonoText, KineticRollText } from '../labKinetic';
 
 export interface V3WorkGalleryProps {
   projects: ProjectItem[];
   scrollStateRef: React.RefObject<V3ScrollState>;
   onInspectProject: (project: ProjectItem) => void;
+  onFluidKick?: (clientX: number, clientY: number, power?: number) => void;
   onTickSound: () => void;
 }
 
@@ -18,6 +20,7 @@ export function V3WorkGallery({
   projects,
   scrollStateRef,
   onInspectProject,
+  onFluidKick,
   onTickSound,
 }: V3WorkGalleryProps) {
   const [activeCategory, setActiveCategory] = useState<string>('All');
@@ -72,10 +75,11 @@ export function V3WorkGallery({
               hadTransform = false;
             }
           } else {
-            const shift = Math.max(-14, Math.min(14, smoothVel * 6.8));
+            const shift = Math.max(-16, Math.min(16, smoothVel * 7.6));
+            const skew = Math.max(-1.4, Math.min(1.4, smoothVel * 0.72));
             for (let i = 0; i < cards.length; i++) {
               const dir = i % 2 === 0 ? -1 : 1;
-              cards[i].style.transform = `translate3d(0, ${(shift * dir).toFixed(2)}px, 0)`;
+              cards[i].style.transform = `translate3d(0, ${(shift * dir).toFixed(2)}px, 0) skewY(${(skew * dir).toFixed(2)}deg)`;
             }
             hadTransform = true;
           }
@@ -101,10 +105,10 @@ export function V3WorkGallery({
     >
       <div className="mx-auto max-w-[96rem]">
         {/* Architectural Header — Row 1: Eyebrow + Plates/Index · Row 2: Title + Category Tabs */}
-        <div className="relative mb-12 pb-6 sm:mb-16 sm:pb-8">
+        <div data-v3-reveal className="relative mb-12 pb-6 sm:mb-16 sm:pb-8">
           <div className="mb-3 flex items-center justify-between gap-4 sm:mb-4">
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--v3-muted)] sm:text-[11px]">
-              <span className="text-[#1A4BFF]">02</span> — Selected Works
+              <span className="text-[#1A4BFF]">02</span> — <DecodeMonoText text="Selected Works" />
             </p>
 
             {/* Segmented Plates / Index View Switcher (always flush right, zero clipping at any width) */}
@@ -156,7 +160,7 @@ export function V3WorkGallery({
           </div>
 
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end lg:gap-8">
-            <h2 className="text-[clamp(2.2rem,5.4vw,5.25rem)] leading-[0.94] font-semibold tracking-[-0.05em] whitespace-nowrap text-[var(--v3-ink)]">
+            <h2 className="v3-scroll-reveal text-[clamp(2.2rem,5.4vw,5.25rem)] leading-[0.94] font-semibold tracking-[-0.05em] whitespace-nowrap text-[var(--v3-ink)]">
               Featured Archive
               <span className="ml-2 align-top font-mono text-xs font-normal text-[var(--v3-muted)] tabular-nums sm:ml-3 sm:text-sm">
                 ({String(visibleProjects.length).padStart(2, '0')})
@@ -176,8 +180,9 @@ export function V3WorkGallery({
                     key={cat.label}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => {
+                    onClick={(e) => {
                       if (!active) onTickSound();
+                      onFluidKick?.(e.clientX, e.clientY, 0.45);
                       setActiveCategory(cat.label);
                     }}
                     className={`group relative inline-flex min-h-[38px] shrink-0 items-baseline gap-0.5 py-2 font-mono text-[10px] uppercase tracking-[0.1em] whitespace-nowrap transition-[color,transform] duration-150 active:scale-[0.96] sm:gap-1 sm:py-1.5 sm:text-[11px] sm:tracking-[0.16em] ${
@@ -186,7 +191,7 @@ export function V3WorkGallery({
                         : 'text-[var(--v3-muted)] hover:text-[var(--v3-ink)]'
                     }`}
                   >
-                    <span>{shortLabel}</span>
+                    <KineticRollText text={shortLabel} />
                     <sup
                       className={`font-mono text-[8.5px] tabular-nums transition-colors sm:text-[9px] ${
                         active ? 'text-[#1A4BFF]' : 'opacity-60'
@@ -207,8 +212,9 @@ export function V3WorkGallery({
           </div>
 
           <span
+            data-v3-hairline
             aria-hidden="true"
-            className="absolute right-0 bottom-0 left-0 h-px bg-[var(--v3-border)]"
+            className="v3-hairline-draw absolute right-0 bottom-0 left-0 h-px bg-[var(--v3-border)]"
           />
         </div>
 
@@ -217,6 +223,7 @@ export function V3WorkGallery({
           <V3ArchiveIndex
             projects={visibleProjects}
             onInspectProject={onInspectProject}
+            onFluidKick={onFluidKick}
             onTickSound={onTickSound}
           />
         ) : (
@@ -264,6 +271,7 @@ export function V3WorkGallery({
                   spanClass={spanClass}
                   aspectClass={aspectClass}
                   onInspectProject={onInspectProject}
+                  onFluidKick={onFluidKick}
                   onTickSound={onTickSound}
                 />
               );

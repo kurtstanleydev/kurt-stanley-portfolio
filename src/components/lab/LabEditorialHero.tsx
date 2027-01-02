@@ -3,6 +3,7 @@ import { ArrowDownRight } from 'lucide-react';
 import type { PortfolioData, ProjectItem } from '../../data/portfolio';
 import type { LabScrollMetrics } from './useLabInertiaScroll';
 import { LabMagnetic } from './LabMagnetic';
+import { KineticRollText } from './labKinetic';
 
 export interface LabEditorialHeroProps {
   profile: PortfolioData['profile'];
@@ -300,6 +301,7 @@ export function LabEditorialHero({
               <LabMagnetic>
                 <button
                   type="button"
+                  onMouseEnter={() => onHeroSpin?.(0.55, -0.08)}
                   onClick={() => {
                     onTickSound?.();
                     onJumpSection('lab-work');
@@ -307,7 +309,7 @@ export function LabEditorialHero({
                   className="lab-pill-btn lab-pill-btn--primary group"
                 >
                   <span className="relative z-10 inline-flex items-center gap-2">
-                    <span>Selected Work</span>
+                    <KineticRollText text="Selected Work" />
                     <span className="font-mono text-[11px] opacity-70 tabular-nums">
                       ({String(projects.length).padStart(2, '0')})
                     </span>
@@ -323,11 +325,12 @@ export function LabEditorialHero({
                 <LabMagnetic strength={0.22}>
                   <button
                     type="button"
+                    onMouseEnter={() => onHeroSpin?.(-0.45, 0.08)}
                     onClick={() => onInspectProject(featured)}
-                    className="lab-pill-btn lab-pill-btn--ghost"
+                    className="lab-pill-btn lab-pill-btn--ghost group"
                   >
                     <span className="relative z-10 font-mono text-[11px] uppercase tracking-[0.14em]">
-                      Latest — {featured.title.split('—')[0].trim()}
+                      <KineticRollText text={`Latest — ${featured.title.split('—')[0].trim()}`} />
                     </span>
                   </button>
                 </LabMagnetic>

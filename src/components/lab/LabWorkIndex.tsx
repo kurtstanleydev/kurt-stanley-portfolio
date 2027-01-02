@@ -4,6 +4,7 @@ import type { ProjectItem } from '../../data/portfolio';
 import type { LabScrollMetrics } from './useLabInertiaScroll';
 import { LabMobileWorkDeck } from './LabMobileWorkDeck';
 import { LabWorkPlates } from './LabWorkPlates';
+import { DecodeMonoText, KineticRollText, setCurtainEdge } from './labKinetic';
 
 export interface LabWorkIndexProps {
   projects: ProjectItem[];
@@ -14,6 +15,7 @@ export interface LabWorkIndexProps {
   onInspectProject: (project: ProjectItem) => void;
   onMobileMoodChange?: (moodHex: string) => void;
   onMobileSwipeSpin?: (dx: number) => void;
+  onWebGLPulse?: (clientX: number, clientY: number, spin?: number) => void;
   onTickSound?: () => void;
 }
 
@@ -66,6 +68,7 @@ export function LabWorkIndex({
   onInspectProject,
   onMobileMoodChange,
   onMobileSwipeSpin,
+  onWebGLPulse,
   onTickSound,
 }: LabWorkIndexProps) {
   const [desktopMode, setDesktopMode] = useState<'index' | 'plates'>('index');
@@ -195,7 +198,7 @@ export function LabWorkIndex({
                 }`}
               >
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Index</span>
+                <KineticRollText text="Index" />
               </button>
               <button
                 type="button"
@@ -212,7 +215,7 @@ export function LabWorkIndex({
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Plates</span>
+                <KineticRollText text="Plates" />
               </button>
             </div>
           </div>
@@ -291,25 +294,31 @@ export function LabWorkIndex({
                   <button
                     key={project.id}
                     type="button"
-                    onMouseEnter={() => handleEnter(project)}
+                    onMouseEnter={(e) => {
+                      setCurtainEdge(e.currentTarget, e.clientY, true);
+                      handleEnter(project);
+                      onWebGLPulse?.(e.clientX, e.clientY, 0.36);
+                    }}
+                    onMouseLeave={(e) => setCurtainEdge(e.currentTarget, e.clientY, false)}
                     onFocus={() => handleEnter(project)}
                     onBlur={handleLeave}
                     onClick={() => {
                       handleLeave();
                       onInspectProject(project);
                     }}
-                    className={`lab-index-row group block w-full border-t border-white/[0.11] py-9 text-left transition-opacity duration-200 ${
+                    className={`lab-index-row lab-curtain-row group block w-full border-t border-white/[0.11] px-3 py-9 text-left transition-opacity duration-200 ${
                       isDimmed ? 'opacity-35' : 'opacity-100'
                     }`}
                   >
-                    <div className="grid grid-cols-12 items-center gap-6">
+                    <span className="lab-curtain-bg" aria-hidden="true" />
+                    <div className="relative z-10 grid grid-cols-12 items-center gap-6">
                       <div className="col-span-6 flex items-baseline gap-4">
                         <span
                           className={`font-mono text-xs tabular-nums transition-colors duration-200 ${
                             isHovered ? 'text-[#FF4D1C]' : 'text-[#78756E]'
                           }`}
                         >
-                          {project.index}
+                          <DecodeMonoText text={project.index} active={isHovered} />
                         </span>
                         <div className="lab-index-title">
                           <span className="block text-[clamp(1.45rem,3vw,2.75rem)] leading-[1.06] font-semibold tracking-[-0.035em] text-[#F4F2ED]">
@@ -355,6 +364,7 @@ export function LabWorkIndex({
               projectMoods={PROJECT_MOODS}
               scrollMetricsRef={scrollMetricsRef}
               onInspectProject={onInspectProject}
+              onWebGLPulse={onWebGLPulse}
               onTickSound={onTickSound}
             />
           )}

@@ -4,6 +4,7 @@ import { LabCaseStudy } from '../LabCaseStudy';
 import type { LabSoundEngine } from '../labSound';
 import { useLabInertiaScroll } from '../useLabInertiaScroll';
 import { spawnLabRippleRing } from '../useLabReveal';
+import { useV3ScrollReveal } from '../labKinetic';
 import { V3IntroCurtain } from './V3IntroCurtain';
 import { V3Scene3D, type V3SceneInteraction, type V3ScrollState } from './V3Scene3D';
 import { V3TopBar, type V3Chapter } from './V3TopBar';
@@ -283,6 +284,15 @@ export function V3Experience({
     !inspectedProject,
     handleProgressDom
   );
+  useV3ScrollReveal(scrollRef, `${revealed}`);
+
+  const handleUiFluidKick = useCallback((clientX: number, clientY: number, power = 0.45) => {
+    const ref = interactionRef.current;
+    ref.blastNdcX = (clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    ref.blastNdcY = -(clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+    ref.blastPower = power;
+    ref.blastNonce += 1;
+  }, []);
 
   const handleJumpSection = useCallback(
     (id: string) => {
@@ -432,6 +442,7 @@ export function V3Experience({
           projects={data.projects}
           scrollStateRef={scrollStateRef}
           onInspectProject={handleInspectProject}
+          onFluidKick={handleUiFluidKick}
           onTickSound={onTickSound}
         />
 
@@ -440,6 +451,7 @@ export function V3Experience({
           onBackToLabV2={onBackToLabV2}
           onEnterExhibition={onEnterExhibition}
           onExitMinimal={onExitMinimal}
+          onFluidKick={handleUiFluidKick}
           onCopyChime={onCopyChime}
           onTickSound={onTickSound}
         />

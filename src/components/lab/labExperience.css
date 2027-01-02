@@ -1012,6 +1012,147 @@
   }
 }
 
+/* ============================================================================
+   SHARED KINETIC COMPONENT EFFECTS (Lab v2 + Edition v3)
+   ============================================================================ */
+
+/* Dual-line Lusion/Basement rolling hover text */
+.kinetic-roll-wrap {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.15;
+  vertical-align: bottom;
+}
+
+.kinetic-roll-a,
+.kinetic-roll-b {
+  grid-area: 1 / 1;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.kinetic-roll-b {
+  transform: translate3d(0, 112%, 0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .kinetic-roll-a,
+  .group\/cta:hover .kinetic-roll-a,
+  .group\/title:hover .kinetic-roll-a,
+  button:hover > .kinetic-roll-wrap > .kinetic-roll-a,
+  a:hover > .kinetic-roll-wrap > .kinetic-roll-a {
+    transform: translate3d(0, -112%, 0);
+  }
+
+  .group:hover .kinetic-roll-b,
+  .group\/cta:hover .kinetic-roll-b,
+  .group\/title:hover .kinetic-roll-b,
+  button:hover > .kinetic-roll-wrap > .kinetic-roll-b,
+  a:hover > .kinetic-roll-wrap > .kinetic-roll-b {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Direction-aware Dennis Snellenberg hover curtain on Lab v2 index rows */
+.lab-curtain-row {
+  position: relative;
+  overflow: hidden;
+}
+
+.lab-curtain-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 77, 28, 0.12) 0%,
+    rgba(244, 242, 237, 0.055) 42%,
+    rgba(244, 242, 237, 0.025) 100%
+  );
+  transform: translate3d(0, 102%, 0);
+  opacity: 0;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+  will-change: transform;
+}
+
+.lab-curtain-row[data-curtain-from='top'][data-curtain-open='true'] .lab-curtain-bg {
+  animation: curtainInTop 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lab-curtain-row[data-curtain-from='bottom'][data-curtain-open='true'] .lab-curtain-bg {
+  animation: curtainInBottom 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lab-curtain-row[data-curtain-to='top'][data-curtain-open='false'] .lab-curtain-bg {
+  transform: translate3d(0, -102%, 0);
+  opacity: 0;
+}
+
+.lab-curtain-row[data-curtain-to='bottom'][data-curtain-open='false'] .lab-curtain-bg {
+  transform: translate3d(0, 102%, 0);
+  opacity: 0;
+}
+
+@keyframes curtainInTop {
+  from {
+    opacity: 0.7;
+    transform: translate3d(0, -102%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes curtainInBottom {
+  from {
+    opacity: 0.7;
+    transform: translate3d(0, 102%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Spring-damped 3D micro-tilt + specular glare on Lab v2 Plates */
+@media (hover: hover) and (pointer: fine) {
+  .lab-tilt-card {
+    transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms ease;
+    transform-style: preserve-3d;
+  }
+}
+
+/* Choreographed staggered entrance inside LabCaseStudy */
+.lab-case-stagger > * {
+  animation: labCaseBlockIn 440ms var(--lab-ease-out) backwards;
+}
+.lab-case-stagger > *:nth-child(1) { animation-delay: 40ms; }
+.lab-case-stagger > *:nth-child(2) { animation-delay: 110ms; }
+.lab-case-stagger > *:nth-child(3) { animation-delay: 180ms; }
+.lab-case-stagger > *:nth-child(4) { animation-delay: 240ms; }
+.lab-case-stagger > *:nth-child(n + 5) { animation-delay: 300ms; }
+
+@keyframes labCaseBlockIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lab-portal,
   .lab-portal--open,
@@ -1035,6 +1176,7 @@
   .lab-tab-panel,
   .lab-eq--on > span,
   .lab-case-sheet,
+  .lab-case-stagger > *,
   .lab-overscroll-arrow,
   .lab-vault-shutter,
   .lab-vault-seam,
@@ -1042,7 +1184,8 @@
   .lab-exit-shutter,
   .lab-exit-seam,
   .lab-exit-qmark,
-  .lab-world-shell {
+  .lab-world-shell,
+  .lab-curtain-bg {
     animation: none;
   }
 
@@ -1064,8 +1207,13 @@
   .lab-intro-atmosphere,
   .lab-intro-headline,
   .lab-intro-seam,
-  .lab-intro-word {
+  .lab-intro-word,
+  .kinetic-roll-a,
+  .kinetic-roll-b,
+  .lab-tilt-card,
+  .lab-curtain-bg {
     transition: none;
     animation: none;
+    transform: none;
   }
 }
