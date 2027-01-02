@@ -212,7 +212,7 @@ export function LabClosingStage({
         <div className="mx-auto my-auto flex w-full max-w-[96rem] flex-col justify-between gap-10 py-6 2xl:gap-14">
         <div className="w-full">
           <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
-            <span className="text-[#FF4D1C]">05</span> — Contact
+            <span className="text-[#FF4D1C]">03</span> — Contact
           </p>
 
           <h2

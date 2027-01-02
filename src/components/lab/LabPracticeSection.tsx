@@ -1,419 +1,340 @@
-import { useState } from 'react';
-import { ArrowUpRight, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import type {
   ExperienceItem,
+  ProjectItem,
   ServiceItem,
   SkillGroup,
 } from '../../data/portfolio';
+import type { LabSceneInteraction } from './LabScene3D';
+import { DecodeMonoText } from './labKinetic';
+import { LabTrajectorySection } from './LabTrajectorySection';
+import { LabTechMatrixSection } from './LabTechMatrixSection';
+import { LabSculptureChamber } from './LabSculptureChamber';
+import { LabPracticeMobile, type PracticeDimension } from './LabPracticeMobile';
+import { buildStackGraph, type SkillNode } from './labTechGraph';
 
 export interface LabPracticeSectionProps {
   services: ServiceItem[];
   experience: ExperienceItem[];
   skills: SkillGroup[];
+  projects: ProjectItem[];
   highlightedSkill: string | null;
+  interactionRef: RefObject<LabSceneInteraction>;
   onSelectSkill: (skill: string) => void;
+  onInspectProject?: (project: ProjectItem) => void;
   onTickSound?: () => void;
 }
 
-type MobilePracticeTab = 'capabilities' | 'trajectory' | 'stack';
-
-const MOBILE_TABS: ReadonlyArray<{ id: MobilePracticeTab; label: string }> = [
-  { id: 'capabilities', label: 'Capabilities' },
-  { id: 'trajectory', label: 'Trajectory' },
-  { id: 'stack', label: 'Stack' },
+const DIMENSIONS: ReadonlyArray<{
+  id: PracticeDimension;
+  index: string;
+  label: string;
+  mode: 0 | 1 | 2;
+}> = [
+  { id: 'capabilities', index: '01', label: 'Capabilities', mode: 0 },
+  { id: 'trajectory', index: '02', label: 'Trajectory', mode: 1 },
+  { id: 'stack', index: '03', label: 'Stack', mode: 2 },
 ];
+
+const DISCIPLINE_MOODS = ['#FF4D1C', '#38BDF8', '#F59E0B'];
+const TRAJECTORY_MOODS = ['#FF4D1C', '#F59E0B', '#38BDF8', '#A855F7'];
+const DOMAIN_MOODS = ['#FF4D1C', '#38BDF8', '#10B981', '#A855F7'];
 
 export function LabPracticeSection({
   services,
   experience,
   skills,
+  projects,
   highlightedSkill,
+  interactionRef,
   onSelectSkill,
+  onInspectProject,
   onTickSound,
 }: LabPracticeSectionProps) {
+  const [dimension, setDimension] = useState<PracticeDimension>('capabilities');
   const [openService, setOpenService] = useState<string>(services[0]?.index ?? '01');
-  const [mobileTab, setMobileTab] = useState<MobilePracticeTab>('capabilities');
-  const mobileTabIndex = MOBILE_TABS.findIndex((t) => t.id === mobileTab);
+  const [hoveredService, setHoveredService] = useState<string | null>(null);
+  const [trajIdx, setTrajIdx] = useState(0);
+
+  const { nodes, adjacency } = useMemo(
+    () => buildStackGraph(skills, projects),
+    [skills, projects]
+  );
+
+  const defaultNode = useMemo(() => {
+    if (highlightedSkill) {
+      const found = nodes.find((n) => n.label === highlightedSkill);
+      if (found) return found;
+    }
+    return nodes.find((n) => n.matchedProjects.length >= 2) ?? nodes[0] ?? null;
+  }, [nodes, highlightedSkill]);
+
+  const [activeSkillId, setActiveSkillId] = useState<string | null>(defaultNode?.id ?? null);
+  const activeSkillNode = useMemo(
+    () => nodes.find((n) => n.id === activeSkillId) ?? defaultNode,
+    [nodes, activeSkillId, defaultNode]
+  );
+
+  const activeDimIndex = DIMENSIONS.findIndex((d) => d.id === dimension);
+  const activeDim = DIMENSIONS[Math.max(0, activeDimIndex)];
+  const activeServiceIdx = Math.max(
+    0,
+    services.findIndex((s) => s.index === (hoveredService ?? openService))
+  );
+  const activeSpec = services[activeServiceIdx] ?? services[0];
+
+  const activeMoodHex =
+    dimension === 'capabilities'
+      ? DISCIPLINE_MOODS[activeServiceIdx % DISCIPLINE_MOODS.length]
+      : dimension === 'trajectory'
+        ? TRAJECTORY_MOODS[trajIdx % TRAJECTORY_MOODS.length]
+        : DOMAIN_MOODS[(activeSkillNode?.domainIndex ?? 0) % DOMAIN_MOODS.length];
+
+  // Live-couple active dimension, focus tier/milestone/domain, and core hue to the centered 3D monolith
+  useEffect(() => {
+    const inter = interactionRef.current;
+    if (!inter) return;
+    inter.practiceMode = activeDim.mode;
+    inter.practiceFocus =
+      dimension === 'capabilities'
+        ? activeServiceIdx
+        : dimension === 'trajectory'
+          ? trajIdx
+          : activeSkillNode?.domainIndex ?? 0;
+    inter.practiceMoodHex = activeMoodHex;
+  }, [interactionRef, activeDim.mode, dimension, activeServiceIdx, trajIdx, activeSkillNode, activeMoodHex]);
+
+  const spinSculpture = (dx: number, dy = 0) => {
+    const inter = interactionRef.current;
+    if (!inter) return;
+    inter.spinImpulseX += dx;
+    inter.spinImpulseY += dy;
+  };
+
+  const handleDimensionSwitch = (next: PracticeDimension) => {
+    if (next === dimension) return;
+    onTickSound?.();
+    spinSculpture(0.85, 0.06);
+    setDimension(next);
+  };
+
+  const handleTrajSelect = (nextIdx: number) => {
+    const count = experience.length;
+    if (count === 0) return;
+    const clamped = ((nextIdx % count) + count) % count;
+    if (clamped === trajIdx) return;
+    const dir = clamped > trajIdx ? 1 : -1;
+    onTickSound?.();
+    spinSculpture(dir * 0.55, dir * 0.05);
+    setTrajIdx(clamped);
+  };
+
+  const handleSkillActivate = (node: SkillNode) => {
+    onTickSound?.();
+    spinSculpture(node.sx > 0 ? 0.22 : -0.22, 0.02);
+    setActiveSkillId(node.id);
+  };
 
   return (
     <section
       id="lab-practice"
       data-lab-chapter="practice"
-      className="relative px-5 pt-8 pb-28 sm:px-10 sm:pt-20 sm:pb-32 lg:px-14 lg:py-32"
+      className="relative px-5 pt-8 pb-24 sm:px-10 sm:pt-16 sm:pb-28 lg:flex lg:h-[100svh] lg:min-h-[680px] lg:flex-col lg:justify-between lg:px-14 lg:pt-20 lg:pb-8"
     >
-      <div className="mx-auto max-w-[96rem]">
-        {/* MOBILE & PORTRAIT TABLET SWISS EDITORIAL LEDGER (borderless over live 3D halo) */}
-        <div className="relative mx-auto max-w-[680px] pt-7 sm:pt-10 lg:hidden">
-          <span
-            data-lab-hairline
-            aria-hidden="true"
-            className="lab-hairline-draw absolute top-0 right-0 left-0 h-px bg-white/[0.12]"
-          />
+      <div className="mx-auto flex w-full max-w-[96rem] flex-1 flex-col">
+        <LabPracticeMobile
+          dimension={dimension}
+          activeDimIndex={activeDimIndex}
+          dimensions={DIMENSIONS}
+          services={services}
+          experience={experience}
+          skills={skills}
+          openService={openService}
+          highlightedSkill={highlightedSkill}
+          onSwitchDimension={handleDimensionSwitch}
+          onToggleService={(idx) =>
+            setOpenService((prev) => (prev === idx ? '' : idx))
+          }
+          onSelectSkill={onSelectSkill}
+          onTickSound={onTickSound}
+        />
 
-          <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882] sm:text-[11px]">
-            <span className="text-[#FF4D1C]">02</span> — Practice
-          </p>
-          <h2 data-lab-reveal className="lab-text-mask">
-            <span className="lab-scroll-reveal block text-[clamp(2rem,8.2vw,3.15rem)] leading-[1.04] font-semibold tracking-[-0.045em] text-[#F4F2ED]">
-              Systems rigor beneath tactile interfaces.
+        {/* DESKTOP IGLOO / ACTIVE-THEORY CENTERED 3D SPATIAL STAGE */}
+        <div className="hidden flex-1 flex-col lg:flex">
+          {/* Clean Top Horizon Bar (generous open space above centered 3D monolith — zero collision) */}
+          <div className="relative flex shrink-0 items-center justify-between gap-6 border-t border-white/[0.11] pt-5 pb-3">
+            <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
+              <span className="text-[#FF4D1C]">02</span>
+              <span className="text-white/20">/</span>
+              <DecodeMonoText text="Studio Practice" />
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Studio practice modes"
+              className="inline-flex items-center gap-1 rounded-full border border-white/[0.13] bg-[#0B0B0F]/82 p-1 backdrop-blur-xl"
+            >
+              {DIMENSIONS.map((tab) => {
+                const active = dimension === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleDimensionSwitch(tab.id)}
+                    className={`inline-flex min-h-[34px] items-center gap-2 rounded-full px-4 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors ${
+                      active
+                        ? 'bg-[#FF4D1C] font-semibold text-[#070709]'
+                        : 'text-[#9E9B94] hover:text-[#F4F2ED]'
+                    }`}
+                  >
+                    <span className={active ? 'opacity-80' : 'text-[#FF4D1C]'}>{tab.index}</span>
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7E7B74]">
+              Drag 3D · Click to Pulse
             </span>
-          </h2>
-
-          {/* Connected Underline Tab Bar with Fluid Sliding Vermilion Rule */}
-          <div
-            role="tablist"
-            aria-label="Practice dimensions"
-            className="relative mt-6 grid grid-cols-3 border-b border-white/[0.12]"
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-1/3 bg-[#FF4D1C] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform"
-              style={{ transform: `translate3d(${Math.max(0, mobileTabIndex) * 100}%, 0, 0)` }}
-            />
-            {MOBILE_TABS.map((tab) => {
-              const active = mobileTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    if (mobileTab !== tab.id) onTickSound?.();
-                    setMobileTab(tab.id);
-                  }}
-                  className={`min-h-[44px] px-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-[color,transform] duration-150 active:scale-[0.97] sm:text-[11px] sm:tracking-[0.16em] ${
-                    active ? 'font-semibold text-[#F4F2ED]' : 'text-[#8A8882]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
           </div>
 
-          {/* Open Architectural Ledger Floating Over 3D Wireframe Halo */}
-          <div
-            key={mobileTab}
-            className="lab-tab-panel -mx-5 border-b border-white/[0.1] bg-[#070709]/56 px-5 py-2 backdrop-blur-md sm:mx-0 sm:mt-4 sm:rounded-xl sm:border sm:px-6 sm:py-3"
-          >
-            {mobileTab === 'capabilities' && (
-              <div className="divide-y divide-white/[0.09]">
-                {services.map((service) => {
-                  const isOpen = openService === service.index;
-                  return (
-                    <div key={service.index}>
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => {
-                          onTickSound?.();
-                          setOpenService((prev) =>
-                            prev === service.index ? '' : service.index
-                          );
-                        }}
-                        className="flex w-full items-center justify-between gap-3 py-3.5 text-left sm:py-4"
-                      >
-                        <div className="flex items-baseline gap-3">
-                          <span className="font-mono text-[11px] text-[#FF4D1C] tabular-nums">
-                            {service.index}
-                          </span>
-                          <span className="text-base font-medium tracking-[-0.02em] text-[#F4F2ED]">
-                            {service.title}
-                          </span>
-                        </div>
-                        <Plus
-                          className={`h-4 w-4 shrink-0 text-[#8A8882] transition-transform duration-300 ${
-                            isOpen ? 'rotate-45 text-[#FF4D1C]' : 'rotate-0'
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-
-                      <div
-                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                          isOpen
-                            ? 'grid-rows-[1fr] opacity-100'
-                            : 'grid-rows-[0fr] opacity-0'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <div className="pb-4">
-                            <p className="text-xs leading-relaxed text-[#B5B1A9]">
-                              {service.description}
-                            </p>
-                            <div className="mt-3 space-y-1.5">
-                              {service.deliverables.map((deliv) => (
-                                <div
-                                  key={deliv}
-                                  className="flex items-start gap-2 text-xs text-[#9E9B94]"
-                                >
-                                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#FF4D1C]" />
-                                  <span>{deliv}</span>
-                                </div>
-                              ))}
-                            </div>
-                            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#78756E] tabular-nums">
-                              {service.timeline}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {mobileTab === 'trajectory' && (
-              <div className="divide-y divide-white/[0.09]">
-                {experience.map((item) => (
-                  <div
-                    key={`${item.period}-${item.organization}`}
-                    className="py-4 first:pt-1 last:pb-1"
-                  >
-                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[#8A8882]">
-                      <span className="tabular-nums text-[#FF4D1C]">{item.period}</span>
-                      <span className="truncate">{item.location}</span>
-                    </div>
-                    <h3 className="mt-1 text-base font-medium tracking-[-0.015em] text-[#F4F2ED]">
-                      {item.role}
-                    </h3>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#9E9B94]">
-                      {item.organization}
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-[#B5B1A9]">
-                      {item.summary}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {mobileTab === 'stack' && (
-              <div className="space-y-4 py-1">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#78756E]">
-                  Tap any technology to filter the work deck
-                </p>
-                {skills.map((group) => (
-                  <div
-                    key={group.category}
-                    className="border-t border-white/[0.09] pt-3 first:border-t-0 first:pt-0"
-                  >
-                    <h3 className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#8A8882]">
-                      {group.category}
-                    </h3>
-                    <div className="flex flex-wrap gap-1.5">
-                      {group.items.map((skill) => {
-                        const active = highlightedSkill === skill;
-                        return (
-                          <button
-                            key={skill}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => {
+          {/* Open Spatial Arena — Zero Accordion Cards, Zero Box Collisions */}
+          <div className="relative min-h-0 flex-1 py-2">
+            {dimension === 'capabilities' && activeSpec && (
+              <div className="lab-tab-panel grid h-full grid-cols-12 items-center gap-6">
+                {/* Left 4 Cols — Bare Architectural Discipline Selector */}
+                <div className="col-span-4">
+                  <p className="mb-5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#7E7B74]">
+                    Select Stratum
+                  </p>
+                  <div className="divide-y divide-white/[0.1] border-y border-white/[0.1]">
+                    {services.map((service, sIdx) => {
+                      const isActive = activeSpec.index === service.index;
+                      return (
+                        <button
+                          key={service.index}
+                          type="button"
+                          aria-pressed={isActive}
+                          onMouseEnter={() => {
+                            if (openService !== service.index) {
                               onTickSound?.();
-                              onSelectSkill(skill);
-                            }}
-                            className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 py-1 font-mono text-[11px] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] ${
-                              active
-                                ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
-                                : 'border-white/[0.11] bg-white/[0.03] text-[#D4D0C8]'
+                              spinSculpture(sIdx % 2 === 0 ? 0.36 : -0.36, 0.04);
+                            }
+                            setHoveredService(service.index);
+                            setOpenService(service.index);
+                          }}
+                          onMouseLeave={() => setHoveredService(null)}
+                          onClick={() => {
+                            onTickSound?.();
+                            spinSculpture(0.45, 0.04);
+                            setOpenService(service.index);
+                          }}
+                          className="group relative flex w-full items-baseline gap-4 py-5 text-left transition-colors focus-visible:outline-none"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`absolute top-5 bottom-5 -left-3 w-[2px] rounded-full transition-opacity duration-200 ${
+                              isActive ? 'opacity-100' : 'opacity-0'
+                            }`}
+                            style={{ backgroundColor: activeMoodHex }}
+                          />
+                          <span
+                            className={`font-mono text-xs tabular-nums transition-colors ${
+                              isActive ? 'text-[#FF4D1C]' : 'text-[#7E7B74]'
                             }`}
                           >
-                            <span>{skill}</span>
-                            <ArrowUpRight className="h-3 w-3 opacity-55" aria-hidden="true" />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* DESKTOP ASYMMETRIC 12-COLUMN SPREADS (100% preserved) */}
-        <div className="hidden lg:block">
-          <div className="relative grid grid-cols-12 gap-12 pt-14 lg:gap-16">
-            <span
-              data-lab-hairline
-              aria-hidden="true"
-              className="lab-hairline-draw absolute top-0 right-0 left-0 h-px bg-white/[0.12]"
-            />
-
-            <div className="col-span-5">
-              <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
-                <span className="text-[#FF4D1C]">02</span> — Practice & Capabilities
-              </p>
-              <h2 data-lab-reveal className="lab-text-mask">
-                <span className="lab-scroll-reveal block text-[clamp(2rem,4.2vw,3.6rem)] leading-[1.06] font-semibold tracking-[-0.04em] text-[#F4F2ED]">
-                  Systems rigor beneath tactile interfaces.
-                </span>
-              </h2>
-              <p className="mt-6 max-w-[40ch] text-[15px] leading-[1.68] text-[#A09C94]">
-                From multi-tenant Laravel & PostgreSQL ERPs to native Rust browsers and
-                WebGL spaces — engineered for reliability first, then sharpened down to
-                every millisecond of motion.
-              </p>
-            </div>
-
-            <div className="col-span-7">
-              <div className="border-b border-white/[0.11]">
-                {services.map((service) => {
-                  const isOpen = openService === service.index;
-                  return (
-                    <div key={service.index} className="border-t border-white/[0.11]">
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => {
-                          onTickSound?.();
-                          setOpenService((prev) =>
-                            prev === service.index ? '' : service.index
-                          );
-                        }}
-                        className="group flex w-full items-center justify-between gap-4 py-6 text-left transition-opacity duration-150 active:opacity-80"
-                      >
-                        <div className="flex items-baseline gap-4">
-                          <span className="font-mono text-xs text-[#FF4D1C] tabular-nums">
                             {service.index}
                           </span>
-                          <span className="text-2xl font-medium tracking-[-0.02em] text-[#F4F2ED] transition-colors group-hover:text-white">
-                            {service.title}
-                          </span>
-                        </div>
-                        <Plus
-                          className={`h-4 w-4 shrink-0 text-[#8A8882] transition-[transform,color] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-[#F4F2ED] ${
-                            isOpen ? 'rotate-45 text-[#FF4D1C]' : 'rotate-0'
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-
-                      <div
-                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                          isOpen
-                            ? 'grid-rows-[1fr] opacity-100'
-                            : 'grid-rows-[0fr] opacity-0'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <div className="pb-7 pl-9">
-                            <p className="max-w-[54ch] text-sm leading-relaxed text-[#B5B1A9]">
-                              {service.description}
-                            </p>
-                            <div className="mt-5 grid grid-cols-2 gap-2">
-                              {service.deliverables.map((deliv) => (
-                                <div
-                                  key={deliv}
-                                  className="flex items-start gap-2.5 text-xs leading-relaxed text-[#9E9B94]"
-                                >
-                                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#FF4D1C]" />
-                                  <span>{deliv}</span>
-                                </div>
-                              ))}
-                            </div>
-                            <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#78756E] tabular-nums">
-                              {service.timeline}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="relative mt-24 grid grid-cols-12 gap-14 pt-14 lg:gap-16">
-            <span
-              data-lab-hairline
-              aria-hidden="true"
-              className="lab-hairline-draw absolute top-0 right-0 left-0 h-px bg-white/[0.12]"
-            />
-
-            <div className="col-span-7">
-              <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
-                <span className="text-[#FF4D1C]">03</span> — Trajectory
-              </p>
-              <div className="divide-y divide-white/[0.09] border-y border-white/[0.09]">
-                {experience.map((item) => (
-                  <div
-                    key={`${item.period}-${item.organization}`}
-                    className="grid grid-cols-12 gap-4 py-6"
-                  >
-                    <div className="col-span-4 font-mono text-xs text-[#8A8882] tabular-nums">
-                      {item.period}
-                    </div>
-                    <div className="col-span-8">
-                      <h3 className="text-base font-medium tracking-[-0.015em] text-[#F4F2ED]">
-                        {item.role}
-                      </h3>
-                      <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#9E9B94]">
-                        {item.organization} — {item.location}
-                      </p>
-                      <p className="mt-2.5 text-sm leading-relaxed text-[#A8A49C]">
-                        {item.summary}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="col-span-5">
-              <div className="mb-6 flex items-baseline justify-between gap-4">
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
-                  <span className="text-[#FF4D1C]">04</span> — Technical Matrix
-                </p>
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#6E6B65]">
-                  Click to filter works
-                </span>
-              </div>
-
-              <div className="space-y-6">
-                {skills.map((group) => (
-                  <div
-                    key={group.category}
-                    className="border-t border-white/[0.09] pt-4"
-                  >
-                    <h3 className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[#8A8882]">
-                      {group.category}
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {group.items.map((skill) => {
-                        const active = highlightedSkill === skill;
-                        return (
-                          <button
-                            key={skill}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => {
-                              onTickSound?.();
-                              onSelectSkill(skill);
-                            }}
-                            className={`group inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.96] ${
-                              active
-                                ? 'border-[#FF4D1C] bg-[#FF4D1C] text-[#070709]'
-                                : 'border-white/[0.11] bg-white/[0.02] text-[#D4D0C8] hover:border-white/30 hover:bg-white/[0.06]'
+                          <span
+                            className={`text-[clamp(1.25rem,1.9vw,1.75rem)] leading-[1.15] font-semibold tracking-[-0.03em] transition-[color,transform] duration-250 ${
+                              isActive
+                                ? 'translate-x-1 text-[#F4F2ED]'
+                                : 'text-[#7E7B74] group-hover:text-[#D4D0C8]'
                             }`}
                           >
-                            <span>{skill}</span>
-                            <ArrowUpRight
-                              className="h-3 w-3 opacity-45 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
-                              aria-hidden="true"
-                            />
-                          </button>
-                        );
-                      })}
-                    </div>
+                            {service.title}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                ))}
+                </div>
+
+                {/* Center 4 Cols — 100% Open Unobstructed 3D Cantilevered Monolith */}
+                <LabSculptureChamber
+                  interactionRef={interactionRef}
+                  onSpin={spinSculpture}
+                  onTickSound={onTickSound}
+                  className="col-span-4 h-full"
+                />
+
+                {/* Right 4 Cols — Content-Fitted Editorial Spec Readout (zero empty dark voids!) */}
+                <div key={activeSpec.index} className="lab-tab-panel col-span-4">
+                  <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#7E7B74]">
+                    <span>Scope &amp; Deliverables</span>
+                    <span className="tabular-nums" style={{ color: activeMoodHex }}>
+                      Tier {activeSpec.index} / {String(services.length).padStart(2, '0')}
+                    </span>
+                  </div>
+
+                  <p className="mt-4 max-w-[40ch] text-[14.5px] leading-[1.68] text-[#D0CCC4]">
+                    {activeSpec.description}
+                  </p>
+
+                  <div className="mt-6 divide-y divide-white/[0.09] border-y border-white/[0.1]">
+                    {activeSpec.deliverables.map((deliv, dIdx) => (
+                      <div
+                        key={deliv}
+                        className="flex items-start gap-3.5 py-3 text-[13px] leading-relaxed text-[#E4E0D8]"
+                      >
+                        <span className="mt-0.5 shrink-0 font-mono text-[10px] text-[#FF4D1C] tabular-nums">
+                          {String(dIdx + 1).padStart(2, '0')}
+                        </span>
+                        <span>{deliv}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#8A8882] tabular-nums">
+                    <span>Typical Cadence</span>
+                    <span className="text-[#F4F2ED]">{activeSpec.timeline}</span>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
+
+            {dimension === 'trajectory' && (
+              <LabTrajectorySection
+                experience={experience}
+                activeIdx={trajIdx}
+                interactionRef={interactionRef}
+                onSelectIndex={handleTrajSelect}
+                onSpin={spinSculpture}
+                onTickSound={onTickSound}
+              />
+            )}
+
+            {dimension === 'stack' && (
+              <LabTechMatrixSection
+                skills={skills}
+                nodes={nodes}
+                adjacency={adjacency}
+                activeNode={activeSkillNode}
+                highlightedSkill={highlightedSkill}
+                interactionRef={interactionRef}
+                onSpin={spinSculpture}
+                onActivateNode={handleSkillActivate}
+                onSelectSkill={onSelectSkill}
+                onInspectProject={onInspectProject}
+                onDomainChange={(idx) => {
+                  spinSculpture(idx === null ? 0.5 : idx % 2 === 0 ? 0.35 : -0.35, 0.04);
+                }}
+                onTickSound={onTickSound}
+              />
+            )}
           </div>
         </div>
       </div>

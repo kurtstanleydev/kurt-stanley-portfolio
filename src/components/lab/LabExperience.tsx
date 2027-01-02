@@ -246,6 +246,9 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
     interactionRef.current.spinImpulseX += dx;
     interactionRef.current.spinImpulseY += dy;
   }, []);
+  const handleUiWebGLPulse = useCallback((_clientX: number, _clientY: number, spin = 0.28) => {
+    interactionRef.current.spinImpulseX += spin;
+  }, []);
   const handleMobileRipple = useCallback((clientX: number, clientY: number) => {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
@@ -365,97 +368,26 @@ export function LabExperience({ open, onClose }: LabExperienceProps) {
               onPointerCancel={stagePointer.onPointerUp}
               className="lab-scroll"
             >
-              <LabEditorialHero
-                profile={data.profile}
-                projects={data.projects}
-                revealed={heroRevealed}
-                scrollMetricsRef={metricsRef}
-                onJumpSection={scrollToElement}
-                onInspectProject={handleInspectProject}
-                onHeroSpin={handleMobileSpin}
-                onHeroRipple={handleMobileRipple}
-                onTickSound={handleTickSound}
-              />
-              <LabWorkIndex
-                projects={data.projects}
-                highlightedSkill={highlightedSkill}
-                scrollMetricsRef={metricsRef}
-                onClearSkill={() => setHighlightedSkill(null)}
-                onHoverProject={handleHoverProject}
-                onInspectProject={handleInspectProject}
-                onMobileMoodChange={handleMobileMoodChange}
-                onMobileSwipeSpin={handleMobileSpin}
-                onTickSound={handleTickSound}
-              />
-              <LabPracticeSection
-                services={data.services}
-                experience={data.experience}
-                skills={data.skills}
-                highlightedSkill={highlightedSkill}
-                onSelectSkill={handleSelectSkill}
-                onTickSound={handleTickSound}
-              />
-              <LabClosingStage
-                contact={data.contact}
-                overscrollBarRef={domProgress.overscrollBarRef}
-                overscrollLabelRef={domProgress.overscrollLabelRef}
-                mobileOverscrollBarRef={domProgress.mobileOverscrollBarRef}
-                mobileOverscrollLabelRef={domProgress.mobileOverscrollLabelRef}
-                onEnterWorld={launchExhibition}
-                onEnterV3={launchV3}
-                onExitLab={triggerClose}
-                onCopyChime={handleCopyChime}
-                onTickSound={handleTickSound}
-              />
+              <LabEditorialHero profile={data.profile} projects={data.projects} revealed={heroRevealed} scrollMetricsRef={metricsRef} onJumpSection={scrollToElement} onInspectProject={handleInspectProject} onHeroSpin={handleMobileSpin} onHeroRipple={handleMobileRipple} onTickSound={handleTickSound} />
+              <LabWorkIndex projects={data.projects} highlightedSkill={highlightedSkill} scrollMetricsRef={metricsRef} onClearSkill={() => setHighlightedSkill(null)} onHoverProject={handleHoverProject} onInspectProject={handleInspectProject} onMobileMoodChange={handleMobileMoodChange} onMobileSwipeSpin={handleMobileSpin} onWebGLPulse={handleUiWebGLPulse} onTickSound={handleTickSound} />
+              <LabPracticeSection services={data.services} experience={data.experience} skills={data.skills} projects={data.projects} highlightedSkill={highlightedSkill} interactionRef={interactionRef} onSelectSkill={handleSelectSkill} onInspectProject={handleInspectProject} onTickSound={handleTickSound} />
+              <LabClosingStage contact={data.contact} overscrollBarRef={domProgress.overscrollBarRef} overscrollLabelRef={domProgress.overscrollLabelRef} mobileOverscrollBarRef={domProgress.mobileOverscrollBarRef} mobileOverscrollLabelRef={domProgress.mobileOverscrollLabelRef} onEnterWorld={launchExhibition} onEnterV3={launchV3} onExitLab={triggerClose} onCopyChime={handleCopyChime} onTickSound={handleTickSound} />
             </div>
 
-            <div
-              ref={domProgress.overscrollVeilRef}
-              className="lab-overscroll-veil"
-              aria-hidden="true"
-            />
-            <LabCaseStudy
-              project={inspectedProject}
-              projects={data.projects}
-              onClose={handleCloseCaseStudy}
-              onSelectProject={handleInspectProject}
-              onTickSound={handleTickSound}
-            />
+            <div ref={domProgress.overscrollVeilRef} className="lab-overscroll-veil" aria-hidden="true" />
+            <LabCaseStudy project={inspectedProject} projects={data.projects} onClose={handleCloseCaseStudy} onSelectProject={handleInspectProject} onTickSound={handleTickSound} />
           </>
         )}
 
         {!stageSealedHidden && worldMode === 'v3' && (
           <Suspense fallback={<div className="fixed inset-0 z-50 bg-[#040407]" />}>
-            <LazyV3Experience
-              data={data}
-              soundEnabled={soundEnabled}
-              soundRef={soundRef}
-              onToggleSound={toggleSound}
-              onBackToLabV2={handleBackFromWorld}
-              onEnterExhibition={launchExhibition}
-              onExitMinimal={triggerClose}
-            />
+            <LazyV3Experience data={data} soundEnabled={soundEnabled} soundRef={soundRef} onToggleSound={toggleSound} onBackToLabV2={handleBackFromWorld} onEnterExhibition={launchExhibition} onExitMinimal={triggerClose} />
           </Suspense>
         )}
 
         {!stageSealedHidden && worldMode === 'world' && (
-          <Suspense
-            fallback={
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040508] font-mono text-[11px] uppercase tracking-[0.24em] text-[#9E9B94]">
-                Preparing Exhibition…
-              </div>
-            }
-          >
-            <LazyLabExhibition
-              data={data}
-              soundEnabled={soundEnabled}
-              onToggleSound={toggleSound}
-              onBackToLab={handleBackFromWorld}
-              onExitMinimal={triggerClose}
-              onTickSound={handleTickSound}
-              onOpenSound={handleOpenSound}
-              onCloseSound={handleCloseSound}
-            />
+          <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040508] font-mono text-[11px] uppercase tracking-[0.24em] text-[#9E9B94]">Preparing Exhibition…</div>}>
+            <LazyLabExhibition data={data} soundEnabled={soundEnabled} onToggleSound={toggleSound} onBackToLab={handleBackFromWorld} onExitMinimal={triggerClose} onTickSound={handleTickSound} onOpenSound={handleOpenSound} onCloseSound={handleCloseSound} />
           </Suspense>
         )}
 
