@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FlaskConical, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { BrandMark } from './BrandMark';
 import { getShortcutLabel } from '../utils/platform';
 import { toggleColorScheme } from '../utils/theme';
 import { safeHref, isExternalHttpUrl } from '../utils/url';
@@ -278,8 +279,8 @@ export function Navbar({
           href="#top"
           className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none dark:text-zinc-50"
         >
-          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-zinc-950 px-1.5 font-mono text-[11px] font-medium tracking-[-0.02em] text-white ring-1 ring-inset ring-white/20 dark:bg-zinc-100 dark:text-zinc-950 dark:ring-zinc-950/20">
-            {portfolio.profile.initials}
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-zinc-950 text-white ring-1 ring-inset ring-white/20 dark:bg-zinc-100 dark:text-zinc-950 dark:ring-zinc-950/20">
+            <BrandMark className="h-[22px] w-[22px]" />
           </span>
           <span>{portfolio.profile.name}</span>
         </a>

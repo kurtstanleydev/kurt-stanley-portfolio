@@ -184,7 +184,7 @@
       "destination": "/api/og?project=:project"
     },
     {
-      "source": "/((?!api/|assets/|demos/|fonts/|projects/|socials/|_next/|__nextjs_font/|build/|og-image\\.png|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|Kurt-Stanley-Resume\\.pdf).*)",
+      "source": "/((?!api/|assets/|demos/|fonts/|projects/|socials/|_next/|__nextjs_font/|build/|og-image\\.png|favicon\\.svg|favicon\\.ico|apple-touch-icon\\.png|icon-192\\.png|icon-512\\.png|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|Kurt-Stanley-Resume\\.pdf).*)",
       "destination": "/index.html"
     }
   ]
