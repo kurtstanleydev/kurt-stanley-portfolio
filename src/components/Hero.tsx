@@ -4,6 +4,7 @@ import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectItem } from '../data/portfolio';
 import { prefetchGitHubActivity } from '../utils/githubClient';
 import { safeHref } from '../utils/url';
+import { HeroFieldCanvas } from './hero/HeroFieldCanvas';
 import { HeroMobileFeaturedRow } from './hero/HeroMobileFeaturedRow';
 import { HeroShowcase } from './hero/HeroShowcase';
 import { SocialPreviewGroup, SocialPreviewLink } from './social/SocialPreviewGroup';
@@ -288,8 +289,9 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
   return (
     <section
       id="top"
-      className="hero-atmosphere bg-[#FCFCFB] pt-8 pb-10 dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:flex lg:min-h-[min(calc(100svh-4rem),56rem)] lg:flex-col lg:pt-14 lg:pb-8"
+      className="hero-atmosphere overflow-x-clip bg-[#FCFCFB] pt-8 pb-10 dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:flex lg:min-h-[min(calc(100svh-4rem),56rem)] lg:flex-col lg:pt-14 lg:pb-8"
     >
+      <HeroFieldCanvas />
       <div className="portfolio-shell relative z-10 lg:flex lg:flex-1 lg:flex-col lg:justify-between">
         <div
           className={

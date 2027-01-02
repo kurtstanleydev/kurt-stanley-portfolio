@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CORE_FRAGMENT, CORE_VERTEX } from './labShaders';
 
 const BLOCK_COUNT = 27;
 
@@ -20,7 +21,8 @@ export interface LabMatrixSculpture {
   group: THREE.Group;
   instancedMesh: THREE.InstancedMesh;
   coreMesh: THREE.Mesh;
-  coreMaterial: THREE.MeshBasicMaterial;
+  coreMaterial: THREE.ShaderMaterial;
+  cageMaterial: THREE.LineBasicMaterial;
   geometries: THREE.BufferGeometry[];
   update: (params: {
     elapsed: number;
@@ -133,17 +135,36 @@ export function createMatrixSculpture(
   instancedMesh.frustumCulled = false;
   group.add(instancedMesh);
 
-  // Compact glowing inner ember core exposed when the monolith separates
-  const coreGeo = new THREE.OctahedronGeometry(0.28, 1);
-  const coreMaterial = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#FF4D1C'),
+  // Living molten plasma singularity core + geodesic containment wire cage
+  const coreGeo = new THREE.IcosahedronGeometry(0.32, 3);
+  const coreUniforms = {
+    uTime: { value: 0 },
+    uExposure: { value: 0.25 },
+    uCoreColor: { value: new THREE.Color('#FF4D1C') },
+  };
+  const coreMaterial = new THREE.ShaderMaterial({
+    vertexShader: CORE_VERTEX,
+    fragmentShader: CORE_FRAGMENT,
+    uniforms: coreUniforms,
     transparent: true,
-    opacity: 0.28,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const coreMesh = new THREE.Mesh(coreGeo, coreMaterial);
   group.add(coreMesh);
+
+  const cageIco = new THREE.IcosahedronGeometry(0.46, 0);
+  const cageGeo = new THREE.EdgesGeometry(cageIco);
+  cageIco.dispose();
+  const cageMaterial = new THREE.LineBasicMaterial({
+    color: 0xff6633,
+    transparent: true,
+    opacity: 0.28,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const cageMesh = new THREE.LineSegments(cageGeo, cageMaterial);
+  group.add(cageMesh);
 
   const meta = buildBlockMetadata();
 
@@ -345,15 +366,22 @@ export function createMatrixSculpture(
 
     instancedMesh.instanceMatrix.needsUpdate = true;
 
-    // Inner molten core glows softly when exposed, never washing out behind UI
-    const coreExposure = Math.max(wWork * 0.85, wPractice * 0.65, wContact * 0.75);
-    const coreScale = 0.68 + coreExposure * 0.32 + Math.sin(elapsed * 1.8) * 0.04;
+    // Living incandescent singularity core + containment cage
+    const coreExposure = Math.max(wHero * 0.28, wWork * 0.92, wPractice * 0.78, wContact * 0.88);
+    const coreScale = 0.74 + coreExposure * 0.42 + Math.sin(elapsed * 2.1) * 0.05;
     coreMesh.scale.setScalar(coreScale);
     coreMesh.rotation.y = -elapsed * 0.55;
     coreMesh.rotation.x = elapsed * 0.35;
-    coreColorScratch.copy(moodColor).lerp(moltenColor, 0.5 + wContact * 0.5);
-    coreMaterial.color.copy(coreColorScratch);
-    coreMaterial.opacity = (0.12 + coreExposure * 0.30) * (1 - hoverActive * 0.5);
+    coreColorScratch.copy(moodColor).lerp(moltenColor, 0.52 + wContact * 0.48);
+    coreUniforms.uTime.value = elapsed;
+    coreUniforms.uExposure.value = coreExposure * (1 - hoverActive * 0.55);
+    coreUniforms.uCoreColor.value.copy(coreColorScratch);
+
+    cageMesh.scale.setScalar(coreScale * 1.15);
+    cageMesh.rotation.y = elapsed * 0.42;
+    cageMesh.rotation.z = -elapsed * 0.32;
+    cageMaterial.color.copy(coreColorScratch);
+    cageMaterial.opacity = (0.14 + coreExposure * 0.42) * (1 - hoverActive * 0.65);
   };
 
   return {
@@ -361,7 +389,8 @@ export function createMatrixSculpture(
     instancedMesh,
     coreMesh,
     coreMaterial,
-    geometries: [blockGeo, coreGeo],
+    cageMaterial,
+    geometries: [blockGeo, coreGeo, cageGeo],
     update,
   };
 }

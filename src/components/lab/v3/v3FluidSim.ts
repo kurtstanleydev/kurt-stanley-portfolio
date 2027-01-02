@@ -25,8 +25,15 @@ const FLUID_FRAG = /* glsl */ `
   void main() {
     vec4 prev = texture2D(uPrev, vUv);
 
-    // Self-advect along velocity field for velvety Navier-Stokes-like wakes
-    vec2 advectUv = clamp(vUv - prev.xy * uTexel * 2.8, vec2(0.002), vec2(0.998));
+    // Self-advect with subtle vorticity curl for silky Lusion-style fluid swirls
+    vec4 n0 = texture2D(uPrev, vUv + vec2(0.0, uTexel.y));
+    vec4 s0 = texture2D(uPrev, vUv - vec2(0.0, uTexel.y));
+    vec4 e0 = texture2D(uPrev, vUv + vec2(uTexel.x, 0.0));
+    vec4 w0 = texture2D(uPrev, vUv - vec2(uTexel.x, 0.0));
+    float curl = (n0.x - s0.x) - (e0.y - w0.y);
+    vec2 curlForce = vec2(n0.z - s0.z, -(e0.z - w0.z)) * curl * 0.42;
+
+    vec2 advectUv = clamp(vUv - (prev.xy + curlForce) * uTexel * 3.4, vec2(0.002), vec2(0.998));
     vec4 advected = texture2D(uPrev, advectUv);
 
     // 4-tap silky diffusion
@@ -34,19 +41,19 @@ const FLUID_FRAG = /* glsl */ `
     vec4 s = texture2D(uPrev, advectUv - vec2(0.0, uTexel.y));
     vec4 e = texture2D(uPrev, advectUv + vec2(uTexel.x, 0.0));
     vec4 w = texture2D(uPrev, advectUv - vec2(uTexel.x, 0.0));
-    vec4 fluid = mix(advected, (n + s + e + w) * 0.25, 0.16);
+    vec4 fluid = mix(advected, (n + s + e + w) * 0.25, 0.14);
 
     fluid.xy *= uDissipation;
-    fluid.z *= (uDissipation - 0.006);
+    fluid.z *= (uDissipation - 0.0045);
 
     vec2 diff = vUv - uPointer;
     diff.x *= uAspect;
     float speed = length(uDelta);
-    float radius = 0.0024 + min(speed * 0.065, 0.006);
+    float radius = 0.0028 + min(speed * 0.075, 0.0072);
     float splat = exp(-dot(diff, diff) / radius);
 
-    fluid.xy += uDelta * splat * 19.0;
-    fluid.z = min(1.6, fluid.z + speed * splat * 17.5);
+    fluid.xy += uDelta * splat * 24.0;
+    fluid.z = min(1.8, fluid.z + speed * splat * 22.0);
 
     if (uPulse > 0.001) {
       vec2 pd = vUv - uPulsePos;
@@ -121,7 +128,7 @@ export function createV3FluidSim(
     uDelta: { value: new THREE.Vector2(0, 0) },
     uTexel: { value: new THREE.Vector2(1 / size, 1 / size) },
     uAspect: { value: 16 / 9 },
-    uDissipation: { value: 0.946 },
+    uDissipation: { value: 0.958 },
     uPulse: { value: 0 },
     uPulsePos: { value: new THREE.Vector2(0.5, 0.5) },
   };

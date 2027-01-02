@@ -76,6 +76,12 @@ export function LabWorkPlates({
 
   const hasLead = projects.length % 2 === 1;
 
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+    e.currentTarget.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+  };
+
   return (
     <div ref={gridRef} className="grid grid-cols-12 gap-6 lg:gap-8">
       {projects.map((project, idx) => {
@@ -87,10 +93,19 @@ export function LabWorkPlates({
             <button
               key={project.id}
               type="button"
+              onPointerMove={handleCardPointerMove}
               onMouseEnter={() => onTickSound?.()}
               onClick={() => onInspectProject(project)}
-              className="group col-span-12 grid grid-cols-12 overflow-hidden rounded-xl border border-white/[0.11] bg-[#0B0B0F]/82 text-left backdrop-blur-md transition-[border-color,transform] duration-200 hover:border-white/[0.24] active:scale-[0.992]"
+              className="group relative col-span-12 grid grid-cols-12 overflow-hidden rounded-xl border border-white/[0.11] bg-[#0B0B0F]/84 text-left backdrop-blur-md transition-[border-color,transform] duration-200 hover:border-white/[0.26] active:scale-[0.992]"
             >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                style={{
+                  background:
+                    'radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 77, 28, 0.11), transparent 62%)',
+                }}
+              />
               <div className="relative col-span-12 overflow-hidden bg-[#101014] lg:col-span-7">
                 {project.imageUrl && (
                   <img
@@ -160,12 +175,21 @@ export function LabWorkPlates({
             key={project.id}
             type="button"
             data-plate-card
+            onPointerMove={handleCardPointerMove}
             onMouseEnter={() => onTickSound?.()}
             onClick={() => onInspectProject(project)}
-            className={`group col-span-6 flex flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#0B0B0F]/80 text-left backdrop-blur-md transition-[border-color,transform] duration-200 hover:border-white/[0.24] active:scale-[0.99] will-change-transform ${
+            className={`group relative col-span-6 flex flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#0B0B0F]/82 text-left backdrop-blur-md transition-[border-color,transform] duration-200 hover:border-white/[0.26] active:scale-[0.99] will-change-transform ${
               wideOnLg ? 'lg:col-span-7' : 'lg:col-span-5'
             }`}
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              style={{
+                background:
+                  'radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 77, 28, 0.11), transparent 64%)',
+              }}
+            />
             <div className="relative h-[250px] w-full overflow-hidden bg-[#101014] lg:h-[310px] xl:h-[350px]">
               {project.imageUrl && (
                 <img

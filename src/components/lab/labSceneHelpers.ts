@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DUST_FRAGMENT, DUST_VERTEX } from './labShaders';
+import { DUST_FRAGMENT, DUST_VERTEX, MEDIA_FRAGMENT, MEDIA_VERTEX } from './labShaders';
 
 export interface CameraKeyframe {
   p: number;
@@ -93,6 +93,120 @@ export function createPlaceholderTexture(): THREE.DataTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
+}
+
+export interface HoverMediaController {
+  mesh: THREE.Mesh;
+  uniforms: {
+    uTexCurrent: { value: THREE.Texture };
+    uTexPrev: { value: THREE.Texture };
+    uMix: { value: number };
+    uOpacity: { value: number };
+    uVelocity: { value: THREE.Vector2 };
+    uTime: { value: number };
+    uPlaneAspect: { value: number };
+    uCurrentAspect: { value: number };
+    uPrevAspect: { value: number };
+  };
+  loadUrl: (url: string, applyIfActive?: boolean) => void;
+  setActiveUrl: (url: string | null) => void;
+  getActiveUrl: () => string | null;
+  dispose: () => void;
+}
+
+export function createHoverMediaController(
+  isDisposed: () => boolean
+): HoverMediaController {
+  const planeWidth = 1.58;
+  const planeHeight = 0.99;
+  const fallbackTex = createPlaceholderTexture();
+  const geo = new THREE.PlaneGeometry(planeWidth, planeHeight, 28, 18);
+  const uniforms = {
+    uTexCurrent: { value: fallbackTex as THREE.Texture },
+    uTexPrev: { value: fallbackTex as THREE.Texture },
+    uMix: { value: 1 },
+    uOpacity: { value: 0 },
+    uVelocity: { value: new THREE.Vector2(0, 0) },
+    uTime: { value: 0 },
+    uPlaneAspect: { value: planeWidth / planeHeight },
+    uCurrentAspect: { value: 16 / 10 },
+    uPrevAspect: { value: 16 / 10 },
+  };
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: MEDIA_VERTEX,
+    fragmentShader: MEDIA_FRAGMENT,
+    uniforms,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = 10;
+  mesh.visible = false;
+
+  const loader = new THREE.TextureLoader();
+  const cache = new Map<string, { tex: THREE.Texture; aspect: number }>();
+  const pending = new Set<string>();
+  let activeUrl: string | null = null;
+
+  const activateTexture = (tex: THREE.Texture, aspect: number) => {
+    uniforms.uTexPrev.value = uniforms.uTexCurrent.value;
+    uniforms.uPrevAspect.value = uniforms.uCurrentAspect.value;
+    uniforms.uTexCurrent.value = tex;
+    uniforms.uCurrentAspect.value = aspect;
+    uniforms.uMix.value = 0;
+  };
+
+  const loadUrl = (url: string, applyIfActive = true) => {
+    const cached = cache.get(url);
+    if (cached) {
+      if (applyIfActive) activateTexture(cached.tex, cached.aspect);
+      return;
+    }
+    if (pending.has(url)) return;
+    pending.add(url);
+    loader.load(
+      url,
+      (tex) => {
+        pending.delete(url);
+        if (isDisposed()) {
+          tex.dispose();
+          return;
+        }
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        const img = tex.image as { width?: number; height?: number } | undefined;
+        const aspect = img && img.width && img.height ? img.width / img.height : 16 / 10;
+        cache.set(url, { tex, aspect });
+        if (applyIfActive && activeUrl === url) activateTexture(tex, aspect);
+      },
+      undefined,
+      () => {
+        pending.delete(url);
+      }
+    );
+  };
+
+  return {
+    mesh,
+    uniforms,
+    loadUrl,
+    setActiveUrl(url) {
+      activeUrl = url;
+    },
+    getActiveUrl() {
+      return activeUrl;
+    },
+    dispose() {
+      geo.dispose();
+      mat.dispose();
+      fallbackTex.dispose();
+      for (const entry of cache.values()) entry.tex.dispose();
+      cache.clear();
+    },
+  };
 }
 
 export function createDustField(isCoarsePointer: boolean, pixelRatio: number) {

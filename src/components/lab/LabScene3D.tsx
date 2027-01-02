@@ -7,15 +7,13 @@ import {
   useWebGLRecovery,
 } from './webglLifecycle';
 import {
-  MEDIA_FRAGMENT,
-  MEDIA_VERTEX,
   SCULPTURE_FRAGMENT,
   SCULPTURE_VERTEX,
 } from './labShaders';
 import {
   createArchitecturalHalo,
   createDustField,
-  createPlaceholderTexture,
+  createHoverMediaController,
   createPoseScratch,
   DESKTOP_KEYS,
   lerp,
@@ -24,6 +22,7 @@ import {
   scheduleIdlePreload,
 } from './labSceneHelpers';
 import { createMatrixSculpture } from './labMatrixSculpture';
+import { createLabPostFX, type LabPostFX } from './labPostFX';
 
 export interface LabHoverMediaState {
   imageUrl: string | null;
@@ -86,22 +85,22 @@ export function LabScene3D({
       };
     }
 
-    const dprCap = isCoarsePointer ? 1.35 : 2;
+    const dprCap = isCoarsePointer ? 1.35 : 1.85;
+    const initW = Math.max(1, host.clientWidth || window.innerWidth);
+    const initH = Math.max(1, host.clientHeight || window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
-    renderer.setSize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
+    renderer.setSize(initW, initH);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
-      38,
-      (host.clientWidth || window.innerWidth) / Math.max(1, host.clientHeight || window.innerHeight),
-      0.1,
-      40
-    );
+    scene.background = new THREE.Color('#070709');
+    const camera = new THREE.PerspectiveCamera(38, initW / Math.max(1, initH), 0.1, 40);
     camera.position.set(0, 0.15, 5.4);
 
     // 1. 4-Chapter Morphing Kinetic Obsidian Matrix (27 chamfered titanium cubes + molten core)
@@ -135,89 +134,19 @@ export function LabScene3D({
     const dust = createDustField(isCoarsePointer, renderer.getPixelRatio());
     scene.add(dust.points);
 
-    // 3. Cursor-Tracked 3D Velocity-Warped Project Hover Plane (Desktop only — skipped on mobile to save VRAM/compile)
-    const planeWidth = 1.58;
-    const planeHeight = 0.99;
-    const fallbackTex = !isCoarsePointer ? createPlaceholderTexture() : null;
-    const mediaGeo = !isCoarsePointer ? new THREE.PlaneGeometry(planeWidth, planeHeight, 28, 18) : null;
-    const mediaUniforms = !isCoarsePointer && fallbackTex ? {
-      uTexCurrent: { value: fallbackTex as THREE.Texture },
-      uTexPrev: { value: fallbackTex as THREE.Texture },
-      uMix: { value: 1 },
-      uOpacity: { value: 0 },
-      uVelocity: { value: new THREE.Vector2(0, 0) },
-      uTime: { value: 0 },
-      uPlaneAspect: { value: planeWidth / planeHeight },
-      uCurrentAspect: { value: 16 / 10 },
-      uPrevAspect: { value: 16 / 10 },
-    } : null;
-    const mediaMat = mediaUniforms ? new THREE.ShaderMaterial({
-      vertexShader: MEDIA_VERTEX,
-      fragmentShader: MEDIA_FRAGMENT,
-      uniforms: mediaUniforms,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-    }) : null;
-    const mediaMesh = mediaGeo && mediaMat ? new THREE.Mesh(mediaGeo, mediaMat) : null;
-    const textureLoader = !isCoarsePointer ? new THREE.TextureLoader() : null;
-    const textureCache = new Map<string, { tex: THREE.Texture; aspect: number }>();
-    const pendingUrls = new Set<string>();
-    let activeMediaUrl: string | null = null;
-    if (mediaMesh) {
-      mediaMesh.renderOrder = 10;
-      mediaMesh.visible = false;
-      scene.add(mediaMesh);
+    let postFX: LabPostFX | null = null;
+    try {
+      postFX = createLabPostFX(renderer, scene, camera, initW, initH, isCoarsePointer);
+    } catch {
+      postFX = null;
     }
 
-    const activateTexture = (tex: THREE.Texture, aspect: number) => {
-      if (!mediaUniforms) return;
-      mediaUniforms.uTexPrev.value = mediaUniforms.uTexCurrent.value;
-      mediaUniforms.uPrevAspect.value = mediaUniforms.uCurrentAspect.value;
-      mediaUniforms.uTexCurrent.value = tex;
-      mediaUniforms.uCurrentAspect.value = aspect;
-      mediaUniforms.uMix.value = 0;
-    };
+    // 3. Cursor-Tracked 3D Velocity-Warped Project Hover Plane (Desktop only)
+    const hoverMedia = !isCoarsePointer ? createHoverMediaController(() => disposed) : null;
+    if (hoverMedia) scene.add(hoverMedia.mesh);
 
-    const loadMediaTexture = (url: string, applyIfActive = true) => {
-      if (!textureLoader) return;
-      const cached = textureCache.get(url);
-      if (cached) {
-        if (applyIfActive) activateTexture(cached.tex, cached.aspect);
-        return;
-      }
-      if (pendingUrls.has(url)) return;
-      pendingUrls.add(url);
-
-      textureLoader.load(
-        url,
-        (tex) => {
-          pendingUrls.delete(url);
-          if (disposed) {
-            tex.dispose();
-            return;
-          }
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.minFilter = THREE.LinearFilter;
-          tex.magFilter = THREE.LinearFilter;
-          tex.generateMipmaps = false;
-          const img = tex.image as { width?: number; height?: number } | undefined;
-          const aspect =
-            img && img.width && img.height ? img.width / img.height : 16 / 10;
-          textureCache.set(url, { tex, aspect });
-          if (applyIfActive && activeMediaUrl === url) {
-            activateTexture(tex, aspect);
-          }
-        },
-        undefined,
-        () => {
-          pendingUrls.delete(url);
-        }
-      );
-    };
-
-    const cancelPreload = !isCoarsePointer
-      ? scheduleIdlePreload(preloadUrlsRef.current, (url) => loadMediaTexture(url, false))
+    const cancelPreload = hoverMedia
+      ? scheduleIdlePreload(preloadUrlsRef.current, (url) => hoverMedia.loadUrl(url, false))
       : () => {};
 
     let lastTime = performance.now();
@@ -259,10 +188,12 @@ export function LabScene3D({
       if (!host) return;
       const w = Math.max(1, host.clientWidth || window.innerWidth);
       const h = Math.max(1, host.clientHeight || window.innerHeight);
+      const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      renderer.setPixelRatio(dpr);
       renderer.setSize(w, h);
+      postFX?.resize(w, h, dpr);
       dust.uniforms.uPixelRatio.value = renderer.getPixelRatio();
       if (pausedRef.current) needsStaticRender = true;
     };
@@ -378,27 +309,30 @@ export function LabScene3D({
           moodColor,
         });
 
-        const haloIn = THREE.MathUtils.smoothstep(progress, 0.46, 0.60);
-        const haloOut = 1 - THREE.MathUtils.smoothstep(progress, 0.78, 0.92);
-        const haloAlpha = haloIn * haloOut * (1 - sculptureUniforms.uHoverActive.value * 0.7);
+        const haloPractice = THREE.MathUtils.smoothstep(progress, 0.44, 0.60) * (1 - THREE.MathUtils.smoothstep(progress, 0.78, 0.92));
+        const haloHero = (1 - THREE.MathUtils.smoothstep(progress, 0.12, 0.28)) * 0.34;
+        const haloContact = THREE.MathUtils.smoothstep(progress, 0.80, 0.96) * 0.55;
+        const haloAlpha = Math.max(haloPractice, haloHero, haloContact) * (1 - sculptureUniforms.uHoverActive.value * 0.72);
         halo.group.visible = haloAlpha > 0.008;
         if (halo.group.visible) {
           halo.group.position.copy(sculptureGroup.position);
           halo.group.scale.setScalar(s * (0.94 + haloAlpha * 0.08));
           halo.group.rotation.y = -elapsed * 0.14 - spinOffsetY * 0.35;
           halo.group.rotation.x = elapsed * 0.08;
-          halo.materials[0].opacity = haloAlpha * 0.24;
-          halo.materials[1].opacity = haloAlpha * 0.34;
-          halo.materials[2].opacity = haloAlpha * 0.13;
+          halo.materials[0].opacity = haloAlpha * 0.28;
+          halo.materials[1].opacity = haloAlpha * 0.42;
+          halo.materials[2].opacity = haloPractice * 0.18;
         }
 
         dust.uniforms.uTime.value = elapsed;
         dust.points.rotation.y = elapsed * 0.018 + progress * 0.35;
 
-        if (!isCoarsePointer && mediaUniforms && mediaMesh) {
-          if (isHoveringMedia && hover?.imageUrl && hover.imageUrl !== activeMediaUrl) {
-            activeMediaUrl = hover.imageUrl;
-            loadMediaTexture(hover.imageUrl, true);
+        if (hoverMedia) {
+          const mediaUniforms = hoverMedia.uniforms;
+          const mediaMesh = hoverMedia.mesh;
+          if (isHoveringMedia && hover?.imageUrl && hover.imageUrl !== hoverMedia.getActiveUrl()) {
+            hoverMedia.setActiveUrl(hover.imageUrl);
+            hoverMedia.loadUrl(hover.imageUrl, true);
           }
 
           mediaUniforms.uOpacity.value = lerp(
@@ -448,7 +382,28 @@ export function LabScene3D({
           }
         }
 
-        renderer.render(scene, camera);
+        if (postFX) {
+          try {
+            const liveRipple =
+              sculptureUniforms.uRippleAge.value < 1.6
+                ? Math.exp(-sculptureUniforms.uRippleAge.value * 2.2) * sculptureUniforms.uRippleAmp.value
+                : 0;
+            postFX.update({
+              time: elapsed,
+              scrollVel: sculptureUniforms.uScrollVel.value,
+              rippleAmp: liveRipple,
+              overscroll,
+              hoverActive: sculptureUniforms.uHoverActive.value,
+            });
+            postFX.composer.render();
+          } catch {
+            postFX.dispose();
+            postFX = null;
+            renderer.render(scene, camera);
+          }
+        } else {
+          renderer.render(scene, camera);
+        }
         markHealthyFrame();
       }
 
@@ -465,18 +420,16 @@ export function LabScene3D({
       resizeObserver?.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
+      postFX?.dispose();
       matrixSculpture.geometries.forEach((g) => g.dispose());
       matrixSculpture.coreMaterial.dispose();
+      matrixSculpture.cageMaterial.dispose();
       sculptureMat.dispose();
       halo.geometries.forEach((g) => g.dispose());
       halo.materials.forEach((m) => m.dispose());
       dust.geometry.dispose();
       dust.material.dispose();
-      mediaGeo?.dispose();
-      mediaMat?.dispose();
-      fallbackTex?.dispose();
-      for (const entry of textureCache.values()) entry.tex.dispose();
-      textureCache.clear();
+      hoverMedia?.dispose();
       contextGuard.disposeAndRelease();
       if (renderer.domElement.parentNode === host) host.removeChild(renderer.domElement);
     };

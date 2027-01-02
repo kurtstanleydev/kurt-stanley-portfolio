@@ -353,20 +353,29 @@
   z-index: 0;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
+  background-color: #040407;
+}
+
+.v3-intro--slicing .v3-intro-columns {
+  background-color: transparent;
 }
 
 .v3-intro-col {
   position: relative;
   height: 100%;
+  width: calc(100% + 1px);
+  margin-right: -1px;
   background-color: #040407;
-  border-right: 1px solid rgba(255, 255, 255, 0.045);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.045);
   transform: translate3d(0, 0, 0);
   transition: transform 860ms var(--v3-ease-cinema);
   will-change: transform;
 }
 
 .v3-intro-col:last-child {
-  border-right: 0;
+  width: 100%;
+  margin-right: 0;
+  box-shadow: none;
 }
 
 .v3-intro--slicing .v3-intro-col--up {

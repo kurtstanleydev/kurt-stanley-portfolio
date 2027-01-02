@@ -43,14 +43,25 @@ const V3_POST_SHADER = {
     void main() {
       vec4 fluid = texture2D(uFluid, vUv);
       vec2 vel = fluid.xy * uFluidStrength;
-      float energy = clamp(fluid.z * uFluidStrength, 0.0, 1.4);
+      float energy = clamp(fluid.z * uFluidStrength, 0.0, 1.6);
 
-      vec2 distort = vel * 0.014;
+      // Compute fluid surface gradient for real liquid-glass refraction & specular highlight
+      float eps = 0.0045;
+      float eR = texture2D(uFluid, vUv + vec2(eps, 0.0)).z;
+      float eL = texture2D(uFluid, vUv - vec2(eps, 0.0)).z;
+      float eU = texture2D(uFluid, vUv + vec2(0.0, eps)).z;
+      float eD = texture2D(uFluid, vUv - vec2(0.0, eps)).z;
+      vec2 grad = vec2(eR - eL, eU - eD) * uFluidStrength;
+
+      vec2 distort = vel * 0.024 + grad * 0.018;
       vec2 uvBase = clamp(vUv + distort, vec2(0.001), vec2(0.999));
 
-      // Directional RGB split strictly along live cursor wakes and fast scroll velocity
-      float scrollSplit = min(abs(uScrollVel) * 0.0015, 0.0036);
-      vec2 caShift = vel * 0.0048 + vec2(0.0, scrollSplit);
+      // Subtle anamorphic edge chromatic dispersion + velocity RGB split
+      vec2 centered = vUv - 0.5;
+      float vigDist = dot(centered, centered);
+      float scrollSplit = min(abs(uScrollVel) * 0.0018, 0.0042);
+      vec2 edgeCa = centered * vigDist * 0.0022 * max(uDarkness, uCobalt * 0.6);
+      vec2 caShift = vel * 0.0085 + grad * 0.0045 + vec2(0.0, scrollSplit) + edgeCa;
 
       vec3 col;
       if (dot(caShift, caShift) > 0.00000002) {
@@ -62,23 +73,25 @@ const V3_POST_SHADER = {
         col = texture2D(tDiffuse, uvBase).rgb;
       }
 
-      // Iridescent Lusion optical fluid sheen on active cursor trails
-      if (energy > 0.06) {
-        vec3 lightSheen = mix(vec3(0.11, 0.30, 1.0), vec3(1.0, 0.30, 0.11), clamp(vel.x * 2.0 + 0.5, 0.0, 1.0));
-        vec3 darkSheen = mix(vec3(0.24, 0.48, 1.0), vec3(1.0, 0.36, 0.16), clamp(vel.y * 2.0 + 0.5, 0.0, 1.0));
+      // Liquid-glass iridescent specular crest along active curl wakes
+      if (energy > 0.04) {
+        vec3 nFluid = normalize(vec3(-grad.x * 4.5, -grad.y * 4.5, 1.0));
+        vec3 lightDir = normalize(vec3(-0.45, 0.65, 0.85));
+        float specCrest = pow(max(dot(nFluid, lightDir), 0.0), 24.0) * smoothstep(0.08, 0.85, energy);
+        vec3 lightSheen = mix(vec3(0.09, 0.28, 1.0), vec3(1.0, 0.26, 0.08), clamp(vel.x * 2.2 + 0.5, 0.0, 1.0));
+        vec3 darkSheen = mix(vec3(0.20, 0.48, 1.0), vec3(1.0, 0.34, 0.14), clamp(vel.y * 2.2 + 0.5, 0.0, 1.0));
         vec3 wakeTint = mix(lightSheen, darkSheen, max(uDarkness, uCobalt));
-        col += wakeTint * (0.045 + uDarkness * 0.055) * smoothstep(0.06, 0.95, energy);
+        col += wakeTint * (0.06 + uDarkness * 0.08) * smoothstep(0.04, 0.9, energy);
+        col += vec3(0.96, 0.97, 1.0) * specCrest * (0.08 + uDarkness * 0.12);
       }
 
-      // Keep darkroom pure pitch obsidian (clean edge vignette, zero hazy lift)
-      vec2 centered = vUv - 0.5;
-      float vigDist = dot(centered, centered);
-      float vigStrength = mix(0.08, 0.32, max(uDarkness, uCobalt * 0.75));
+      // Clean architectural edge vignette preserving jet-black #050508 depth
+      float vigStrength = mix(0.07, 0.34, max(uDarkness, uCobalt * 0.72));
       col *= 1.0 - vigDist * vigStrength;
 
-      // Ultra-fine cinema grain (subtle enough to preserve jet-black #050508 depth)
+      // Ultra-fine cinema film grain
       float grain = (hash12(vUv * vec2(1280.0, 720.0) + fract(uTime * 17.3)) - 0.5);
-      col += grain * mix(0.005, 0.011, max(uDarkness, uCobalt));
+      col += grain * mix(0.0045, 0.010, max(uDarkness, uCobalt));
 
       gl_FragColor = vec4(col, 1.0);
     }
@@ -130,13 +143,14 @@ export function createV3PostFX(
       fluidPass.uniforms.uFluid.value = tex;
     },
     update({ time, darkness, cobalt, scrollVel, fluidStrength }) {
-      const glowAct = THREE.MathUtils.smoothstep(Math.max(darkness, cobalt * 0.72), 0.38, 0.96);
+      const glowAct = THREE.MathUtils.smoothstep(Math.max(darkness, cobalt * 0.72), 0.35, 0.96);
       const bloomActive = glowAct > 0.002;
       bloomPass.enabled = bloomActive;
       if (bloomActive) {
-        bloomPass.threshold = THREE.MathUtils.lerp(1.08, 0.88, glowAct);
-        bloomPass.strength = glowAct * 0.26;
-        bloomPass.radius = THREE.MathUtils.lerp(0.2, 0.4, glowAct);
+        // High threshold selective specular bloom (gleams chrome & rims without washing out colors)
+        bloomPass.threshold = THREE.MathUtils.lerp(1.12, 0.94, glowAct);
+        bloomPass.strength = glowAct * 0.20;
+        bloomPass.radius = THREE.MathUtils.lerp(0.18, 0.30, glowAct);
       }
 
       fluidPass.uniforms.uTime.value = time;

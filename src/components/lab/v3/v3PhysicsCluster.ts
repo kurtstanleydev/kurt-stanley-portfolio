@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createV3ClusterAssets, createV3StudioEnvironment } from './v3StudioEnv';
+import { createV3SculptGeometries } from './v3SculptGeometries';
 
 export type V3PhysicsMode = 'magnetic' | 'zero-g' | 'vortex';
 
@@ -45,117 +46,78 @@ function smoothstep(e0: number, e1: number, x: number): number {
 }
 
 /**
- * Upgraded Lusion-grade PBR sculptural physics swarm:
- * - 18 clearcoat studio forms (obsidian chrome, electric cobalt lacquer, vermilion ceramic, liquid silver)
- * - 3 interactive Hero playground physics modes (Magnetic / Zero-G / Vortex)
- * - Delicate architectural wireframe halo orbiting during the Obsidian Philosophy act
- * - Clean stage separation across Alabaster Hero -> Obsidian Philosophy -> Alabaster Work -> Cobalt Footer
+ * Award-grade Edition v3 sculptural physics & centerpiece system:
+ * - Custom architectural studio light-bar IBL (zero muddy gray RoomEnvironment)
+ * - Signature central liquid-chrome Trefoil Knot centerpiece + 16 bespoke procedural satellites
+ *   (fluted rings, organic liquid pebbles, faceted prisms, twisted knots)
+ * - Peripheral framing clearance in Obsidian Philosophy so typography stays razor-legible
+ * - Subtle 3D spatial depth dust field + dual orbital drafting rings
  */
 export function createV3PhysicsCluster(
   renderer: THREE.WebGLRenderer,
   isCoarse: boolean
 ): V3PhysicsCluster {
-  let envRT: THREE.WebGLRenderTarget | null = null;
-  try {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    envRT = pmrem.fromScene(roomEnv, 0.032);
-    roomEnv.dispose();
-    pmrem.dispose();
-  } catch {
-    envRT = null;
-  }
-
+  const envRT = createV3StudioEnvironment(renderer);
   const group = new THREE.Group();
+  const assets = createV3ClusterAssets(group, isCoarse);
+  const {
+    keyLight,
+    cobaltFill,
+    vermilionRim,
+    haloGroup,
+    haloMats,
+    dustPoints,
+    dustMat,
+    matCenterpiece,
+    matObsidian,
+    matCobalt,
+    matVermilion,
+    matLiquidChrome,
+  } = assets;
 
-  const keyLight = new THREE.DirectionalLight('#fffbf4', 2.4);
-  keyLight.position.set(-4.5, 6.2, 5.8);
-  group.add(keyLight);
+  const sculptGeos = createV3SculptGeometries(isCoarse);
 
-  const cobaltFill = new THREE.PointLight('#2655FF', 4.5, 20, 1.5);
-  cobaltFill.position.set(5.4, -1.6, 3.8);
-  group.add(cobaltFill);
+  // Signature Central Sculptural Trefoil Ribbon (hero anchor + ambient darkroom totem)
+  const centerpieceMesh = new THREE.Mesh(sculptGeos.centerpiece, matCenterpiece);
+  centerpieceMesh.position.set(0, 0, -1.15);
+  group.add(centerpieceMesh);
+  const centerPos = new THREE.Vector3(0, 0, -1.15);
+  const centerVel = new THREE.Vector3();
+  const centerLightSilver = new THREE.Color('#D8DCE6');
+  const centerDarkObsidian = new THREE.Color('#0E111B');
 
-  const vermilionRim = new THREE.PointLight('#FF4D1C', 4.8, 20, 1.5);
-  vermilionRim.position.set(-5.0, -2.4, -2.4);
-  group.add(vermilionRim);
-
-  // Delicate darkroom architectural wireframe rings (visible only in Obsidian Philosophy act)
-  const haloGroup = new THREE.Group();
-  const haloGeos: THREE.BufferGeometry[] = [];
-  const haloMats: THREE.LineBasicMaterial[] = [];
-  const ringConfigs = [
-    { r: 3.9, rx: 0.48, ry: 0.2, color: 0xf4f2ed },
-    { r: 4.45, rx: -0.36, ry: -0.38, color: 0x2655ff },
-  ];
-  for (const cfg of ringConfigs) {
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 96; i++) {
-      const a = (i / 96) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(a) * cfg.r, Math.sin(a) * cfg.r, 0));
-    }
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE.LineBasicMaterial({
-      color: cfg.color,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
-    const line = new THREE.Line(geo, mat);
-    line.rotation.set(cfg.rx, cfg.ry, 0);
-    haloGroup.add(line);
-    haloGeos.push(geo);
-    haloMats.push(mat);
-  }
-  haloGroup.position.set(0, 0, -2.4);
-  group.add(haloGroup);
-
-  const geoSphere = new THREE.SphereGeometry(0.41, isCoarse ? 22 : 32, isCoarse ? 16 : 24);
-  const geoCapsule = new THREE.CapsuleGeometry(0.27, 0.56, isCoarse ? 10 : 16, isCoarse ? 20 : 28);
-  const geoTorus = new THREE.TorusGeometry(0.42, 0.155, isCoarse ? 16 : 24, isCoarse ? 32 : 48);
-  const geoRing = new THREE.TorusGeometry(0.52, 0.072, isCoarse ? 14 : 20, isCoarse ? 32 : 48);
-  const geometries = [geoSphere, geoCapsule, geoTorus, geoRing];
-
-  const matObsidian = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#0B0D12'), metalness: 0.9, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.5 });
-  const matCobalt = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#1A4BFF'), emissive: new THREE.Color('#1A4BFF'), emissiveIntensity: 0.02, metalness: 0.22, roughness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.35 });
-  const matVermilion = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#FF4D1C'), emissive: new THREE.Color('#FF4D1C'), emissiveIntensity: 0.03, metalness: 0.14, roughness: 0.13, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.3 });
-  const matChrome = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#EFECE6'), metalness: 0.95, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.65 });
-  const materials = [matObsidian, matCobalt, matVermilion, matChrome];
-
-  const count = isCoarse ? 10 : 18;
+  const count = isCoarse ? 10 : 16;
   const bodies: PhysicsBody[] = [];
+  const geoPool = [
+    sculptGeos.flutedRing,
+    sculptGeos.liquidPebble,
+    sculptGeos.facetedPrism,
+    sculptGeos.twistedTorus,
+  ];
+  const matPool = [matObsidian, matLiquidChrome, matCobalt, matObsidian, matVermilion];
 
   for (let i = 0; i < count; i++) {
-    const geoPick = i % 4 === 0 ? geoTorus : i % 4 === 1 ? geoCapsule : i % 4 === 2 ? geoSphere : geoRing;
-    const matPick =
-      i % 5 === 0
-        ? matVermilion
-        : i % 5 === 1 || i % 5 === 4
-          ? matObsidian
-          : i % 5 === 2
-            ? matCobalt
-            : matChrome;
-
-    const scale = 0.74 + ((i * 37) % 10) * 0.046;
+    const geoPick = geoPool[i % geoPool.length];
+    const matPick = matPool[i % matPool.length];
+    const scale = 0.68 + ((i * 37) % 10) * 0.042;
     const mesh = new THREE.Mesh(geoPick, matPick);
     mesh.scale.setScalar(scale);
 
-    // Start clustered tightly at center so intro burst feels explosive on reveal
     const pos = new THREE.Vector3(
-      (Math.sin(i * 3.1) * 0.45),
-      (Math.cos(i * 2.3) * 0.45),
-      (Math.sin(i * 1.7) * 0.35) - 0.5
+      Math.sin(i * 3.1) * 0.5,
+      Math.cos(i * 2.3) * 0.5,
+      Math.sin(i * 1.7) * 0.4 - 0.6
     );
     mesh.position.copy(pos);
     mesh.rotation.set(i * 0.7, i * 1.1, i * 0.4);
     group.add(mesh);
 
-    const radius = (geoPick === geoRing ? 0.53 : geoPick === geoCapsule ? 0.47 : 0.44) * scale;
+    const radius = (geoPick === sculptGeos.flutedRing ? 0.50 : 0.44) * scale;
     bodies.push({
       mesh,
       pos,
       vel: new THREE.Vector3(),
-      rotVel: new THREE.Vector3(Math.sin(i * 2.1) * 0.35, Math.cos(i * 1.7) * 0.42, Math.sin(i * 0.9) * 0.25),
+      rotVel: new THREE.Vector3(Math.sin(i * 2.1) * 0.34, Math.cos(i * 1.7) * 0.40, Math.sin(i * 0.9) * 0.24),
       target: new THREE.Vector3(),
       baseScale: scale,
       radius,
@@ -193,43 +155,52 @@ export function createV3PhysicsCluster(
     pointerActive,
     isMobile,
   }) => {
-    // Normalized act weights (always sum cleanly)
     const wMani = Math.max(0, Math.min(1, darkness * (1 - cobalt)));
     const wFoot = Math.max(0, Math.min(1, cobalt));
     const wWork = Math.max(0, Math.min(1, workWeight * (1 - wMani) * (1 - wFoot)));
     const wHero = Math.max(0, 1 - wMani - wWork - wFoot);
 
     const workHide = smoothstep(0.32, 0.78, wWork);
-    const scaleMul = Math.max(0, (1 - workHide) * (isMobile ? (1 - wFoot * 0.2) : 1));
+    const scaleMul = Math.max(0, (1 - workHide) * (isMobile ? 1 - wFoot * 0.2 : 1));
 
-    // Halo rings strictly in Obsidian Philosophy act
-    const haloAlpha = Math.max(0, darkness - cobalt);
-    haloGroup.visible = haloAlpha > 0.02;
+    const haloAlpha = Math.max(wHero * 0.28, Math.max(0, darkness - cobalt));
+    haloGroup.visible = haloAlpha > 0.02 && scaleMul > 0.05;
     if (haloGroup.visible) {
-      haloGroup.rotation.z = elapsed * 0.045;
-      haloGroup.rotation.y = Math.sin(elapsed * 0.15) * 0.18;
-      haloMats[0].opacity = haloAlpha * 0.14;
-      haloMats[1].opacity = haloAlpha * 0.24;
+      haloGroup.rotation.z = elapsed * 0.04;
+      haloGroup.rotation.y = Math.sin(elapsed * 0.14) * 0.22 + pointerNdc.x * 0.14;
+      haloGroup.rotation.x = pointerNdc.y * 0.08;
+      haloMats[0].opacity = haloAlpha * (darkness > 0.2 ? 0.18 : 0.10);
+      haloMats[1].opacity = haloAlpha * 0.28;
+      haloMats[2].opacity = haloAlpha * (darkness > 0.2 ? 0.18 : 0.08);
     }
 
-    // Fast path while deep inside Featured Archive (all 18 meshes hidden): skip N^2 collisions & trig
+    dustPoints.visible = darkness > 0.12 || cobalt > 0.12;
+    if (dustPoints.visible) {
+      dustMat.opacity = Math.max(darkness, cobalt) * 0.32 * (1 - workHide);
+      dustPoints.rotation.y = elapsed * 0.022 + pointerNdc.x * 0.08;
+      dustPoints.rotation.x = pointerNdc.y * 0.05;
+    }
+
     if (scaleMul <= 0.03) {
       if (bodiesVisible) {
+        centerpieceMesh.visible = false;
         for (let i = 0; i < bodies.length; i++) bodies[i].mesh.visible = false;
         bodiesVisible = false;
       }
       return 0;
     }
 
-    // Clean lighting calibration: crisp light gallery -> true pitch obsidian -> royal cobalt footer
-    keyLight.intensity = THREE.MathUtils.lerp(2.4, 1.35, darkness) + cobalt * 0.75;
-    cobaltFill.intensity = THREE.MathUtils.lerp(3.6, 7.6, darkness) + cobalt * 5.0;
-    vermilionRim.intensity = THREE.MathUtils.lerp(3.8, 8.2, darkness) + cobalt * 3.5;
+    // Precision studio lighting calibration (rich saturated colors, never washed-out pastel)
+    keyLight.intensity = THREE.MathUtils.lerp(2.8, 1.85, darkness) + cobalt * 0.9;
+    cobaltFill.intensity = THREE.MathUtils.lerp(4.5, 9.2, darkness) + cobalt * 6.0;
+    vermilionRim.intensity = THREE.MathUtils.lerp(4.2, 8.8, darkness) + cobalt * 4.5;
 
-    matCobalt.emissiveIntensity = THREE.MathUtils.lerp(0.02, 0.34, darkness) + cobalt * 0.14;
-    matVermilion.emissiveIntensity = THREE.MathUtils.lerp(0.03, 0.40, darkness) + cobalt * 0.22;
-    matObsidian.envMapIntensity = THREE.MathUtils.lerp(1.55, 1.05, darkness) + cobalt * 0.55;
-    matChrome.envMapIntensity = THREE.MathUtils.lerp(1.65, 0.78, darkness) + cobalt * 0.7;
+    matCobalt.emissiveIntensity = THREE.MathUtils.lerp(0.02, 0.18, darkness) + cobalt * 0.10;
+    matVermilion.emissiveIntensity = THREE.MathUtils.lerp(0.02, 0.16, darkness) + cobalt * 0.10;
+    matObsidian.envMapIntensity = THREE.MathUtils.lerp(1.75, 1.45, darkness) + cobalt * 0.45;
+    matLiquidChrome.envMapIntensity = THREE.MathUtils.lerp(1.95, 1.35, darkness) + cobalt * 0.65;
+    matCenterpiece.color.lerpColors(centerLightSilver, centerDarkObsidian, Math.max(darkness, cobalt * 0.5));
+    matCenterpiece.envMapIntensity = THREE.MathUtils.lerp(1.85, 1.55, darkness) + cobalt * 0.65;
 
     if (pointerActive) {
       rayDir.set(pointerNdc.x, pointerNdc.y, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -240,16 +211,32 @@ export function createV3PhysicsCluster(
     }
 
     const cursorSpeed = pointerVel.length();
-    const cursorRadius = isMobile ? 1.0 : 1.42 + Math.min(cursorSpeed * 0.35, 0.65);
+    const cursorRadius = isMobile ? 1.0 : 1.55 + Math.min(cursorSpeed * 0.38, 0.72);
     const clampedDt = Math.min(0.033, dt);
     const isZeroG = wHero > 0.65 && mode === 'zero-g';
     const isVortex = wHero > 0.65 && mode === 'vortex';
-    const springK = isZeroG ? 0.32 : isVortex ? 7.2 : 5.4;
-    const damp = Math.exp(-(isZeroG ? 0.65 : 3.5) * clampedDt);
-    const scrollKickY = THREE.MathUtils.clamp(scrollVel * 0.5, -2.0, 2.0);
-    const boundX = isMobile ? 1.85 : 4.2;
-    const boundYMin = isMobile ? -0.35 : -2.35;
-    const boundYMax = isMobile ? 2.15 : 2.35;
+    const springK = isZeroG ? 0.32 : isVortex ? 7.6 : 5.6;
+    const damp = Math.exp(-(isZeroG ? 0.62 : 3.4) * clampedDt);
+    const scrollKickY = THREE.MathUtils.clamp(scrollVel * 0.52, -2.1, 2.1);
+    const boundX = isMobile ? 1.85 : 4.4;
+    const boundYMin = isMobile ? -0.35 : -2.4;
+    const boundYMax = isMobile ? 2.15 : 2.4;
+
+    // Signature Centerpiece choreography: hero sculptural core -> recessed darkroom monument -> cobalt footer crest
+    const cTargetX = (isMobile ? 0 : 2.38 * wFoot) + pointerNdc.x * 0.32 * wHero;
+    const cTargetY = (isMobile ? 0.72 * wHero - 0.05 * wFoot : 0.04 * wHero + 0.78 * wFoot) + pointerNdc.y * 0.22 * wHero;
+    const cTargetZ = -0.95 * wHero - 3.65 * wMani - 5.2 * wWork - 1.75 * wFoot;
+    centerVel.x = (centerVel.x + (cTargetX - centerPos.x) * 4.8 * clampedDt) * Math.exp(-3.8 * clampedDt);
+    centerVel.y = (centerVel.y + (cTargetY - centerPos.y) * 4.8 * clampedDt) * Math.exp(-3.8 * clampedDt);
+    centerVel.z = (centerVel.z + (cTargetZ - centerPos.z) * 4.8 * clampedDt) * Math.exp(-3.8 * clampedDt);
+    centerPos.addScaledVector(centerVel, clampedDt);
+    centerpieceMesh.visible = true;
+    centerpieceMesh.position.copy(centerPos);
+    const centerScale = (isMobile ? 0.72 : 1.04) * scaleMul * (1 - wMani * 0.38);
+    centerpieceMesh.scale.setScalar(Math.max(0.01, centerScale));
+    centerpieceMesh.rotation.y = elapsed * 0.26 + scrollVel * 0.22 + pointerNdc.x * 0.45;
+    centerpieceMesh.rotation.x = Math.sin(elapsed * 0.21) * 0.32 - pointerNdc.y * 0.32;
+    centerpieceMesh.rotation.z = elapsed * 0.11;
 
     const useHero = wHero > 0.001;
     const useMani = wMani > 0.001;
@@ -265,7 +252,7 @@ export function createV3PhysicsCluster(
 
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
-      const orbitT = elapsed * (0.25 + (i % 3) * 0.05) + b.ringAngle;
+      const orbitT = elapsed * (0.26 + (i % 3) * 0.05) + b.ringAngle;
       let tx = 0;
       let ty = 0;
       let tz = 0;
@@ -273,16 +260,16 @@ export function createV3PhysicsCluster(
       if (useHero) {
         if (isVortex) {
           const vx = pointerActive ? THREE.MathUtils.clamp(cursorWorld.x, -2.6, 2.6) : 0;
-          const vy = pointerActive ? THREE.MathUtils.clamp(cursorWorld.y, -1.4, 1.4) : (isMobile ? 0.65 : 0);
-          const vR = (isMobile ? 1.02 : 1.72) + (i % 3) * 0.24;
-          const vA = b.ringAngle + elapsed * (1.35 + (i % 2) * 0.45);
-          heroPos.set(vx + Math.cos(vA) * vR, vy + Math.sin(vA) * (vR * 0.68), Math.sin(vA * 2) * 0.65 - 0.7);
+          const vy = pointerActive ? THREE.MathUtils.clamp(cursorWorld.y, -1.4, 1.4) : isMobile ? 0.65 : 0;
+          const vR = (isMobile ? 1.15 : 1.95) + (i % 3) * 0.28;
+          const vA = b.ringAngle + elapsed * (1.42 + (i % 2) * 0.48);
+          heroPos.set(vx + Math.cos(vA) * vR, vy + Math.sin(vA) * (vR * 0.66), Math.sin(vA * 2) * 0.68 - 0.65);
         } else {
-          const heroR = isMobile ? 0.94 : 1.56;
+          const heroR = isMobile ? 1.24 : 2.15;
           heroPos.set(
-            Math.cos(orbitT * 0.7 + b.seed) * heroR * (0.58 + 0.42 * Math.sin(b.seed)),
-            (isMobile ? 0.74 : 0.02) + Math.sin(orbitT * 0.55 + b.seed * 1.4) * heroR * 0.52,
-            Math.sin(orbitT * 0.6 + b.seed) * 0.65 - (isMobile ? 0.85 : 0.65)
+            Math.cos(orbitT * 0.68 + b.seed) * heroR * (0.72 + 0.28 * Math.sin(b.seed)),
+            (isMobile ? 0.76 : 0.02) + Math.sin(orbitT * 0.54 + b.seed * 1.4) * heroR * 0.56,
+            Math.sin(orbitT * 0.58 + b.seed) * 0.85 - (isMobile ? 0.95 : 0.55)
           );
         }
         tx += heroPos.x * wHero;
@@ -291,6 +278,7 @@ export function createV3PhysicsCluster(
       }
 
       if (useMani) {
+        // Wide peripheral amphitheater so central manifesto headline & subtext stay 100% crisp and unobstructed
         let mx = 0;
         let my = 0;
         let mz = 0;
@@ -298,22 +286,22 @@ export function createV3PhysicsCluster(
           const colSlot = (i / bodies.length) * 2 - 1;
           const pillarFlow = ((((colSlot + elapsed * 0.16 * b.sideSign) % 2) + 2) % 2) - 1;
           pillarPos.set(
-            b.sideSign * (isMobile ? 2.55 : 4.25) + Math.sin(elapsed * 0.7 + b.seed) * 0.28,
-            pillarFlow * (isMobile ? 2.85 : 2.95),
-            Math.cos(pillarFlow * Math.PI + b.seed) * 0.8 - (isMobile ? 2.0 : 1.35)
+            b.sideSign * (isMobile ? 2.85 : 4.65) + Math.sin(elapsed * 0.7 + b.seed) * 0.26,
+            pillarFlow * (isMobile ? 2.95 : 3.05),
+            Math.cos(pillarFlow * Math.PI + b.seed) * 0.85 - (isMobile ? 2.2 : 1.55)
           );
           mx += pillarPos.x * mW1;
           my += pillarPos.y * mW1;
           mz += pillarPos.z * mW1;
         }
         if (mW2 > 0.001) {
-          const tunnelCycle = ((i / bodies.length) + elapsed * 0.22 + manifestoProgress * 1.4) % 1;
-          const tunnelZ = (isMobile ? -6.8 : -6.2) + tunnelCycle * (isMobile ? 7.0 : 9.6);
-          const tunnelAngle = b.ringAngle + tunnelCycle * Math.PI * 1.65;
-          const tunnelR = (isMobile ? 2.75 : 3.25) * (0.86 + tunnelCycle * 0.34);
+          const tunnelCycle = ((i / bodies.length) + elapsed * 0.20 + manifestoProgress * 1.35) % 1;
+          const tunnelZ = (isMobile ? -7.0 : -6.6) + tunnelCycle * (isMobile ? 6.8 : 9.4);
+          const tunnelAngle = b.ringAngle + tunnelCycle * Math.PI * 1.6;
+          const tunnelR = (isMobile ? 3.1 : 3.85) * (0.9 + tunnelCycle * 0.3);
           tunnelPos.set(
             Math.cos(tunnelAngle) * tunnelR,
-            Math.sin(tunnelAngle) * (tunnelR * (isMobile ? 0.82 : 0.64)),
+            Math.sin(tunnelAngle) * (tunnelR * (isMobile ? 0.84 : 0.68)),
             tunnelZ
           );
           mx += tunnelPos.x * mW2;
@@ -322,12 +310,12 @@ export function createV3PhysicsCluster(
         }
         if (mW3 > 0.001) {
           const laneIdx = Math.floor(i / 2) / Math.max(1, Math.floor(bodies.length / 2) - 1);
-          const waveX = (laneIdx * 2 - 1) * (isMobile ? 2.65 : 4.85);
-          const wavePhase = laneIdx * Math.PI * 2.2 - elapsed * 1.65 * b.ringLayer;
+          const waveX = (laneIdx * 2 - 1) * (isMobile ? 2.85 : 5.15);
+          const wavePhase = laneIdx * Math.PI * 2.2 - elapsed * 1.55 * b.ringLayer;
           wavePos.set(
             waveX,
-            b.ringLayer * (isMobile ? 2.45 : 1.85) + Math.sin(wavePhase) * 0.42,
-            Math.cos(wavePhase) * 0.8 - (isMobile ? 1.95 : 1.45)
+            b.ringLayer * (isMobile ? 2.65 : 2.15) + Math.sin(wavePhase) * 0.38,
+            Math.cos(wavePhase) * 0.8 - (isMobile ? 2.1 : 1.65)
           );
           mx += wavePos.x * mW3;
           my += wavePos.y * mW3;
@@ -340,11 +328,11 @@ export function createV3PhysicsCluster(
       }
 
       if (useWork) {
-        const edgeX = isMobile ? b.sideSign * 5.2 : b.sideSign * 8.2;
+        const edgeX = isMobile ? b.sideSign * 5.4 : b.sideSign * 8.4;
         workPos.set(
           edgeX + Math.sin(elapsed * 0.4 + b.seed) * 0.25,
           Math.cos(orbitT * 0.5 + b.seed) * 2.2,
-          -4.6
+          -4.8
         );
         tx += workPos.x * wWork;
         ty += workPos.y * wWork;
@@ -353,11 +341,11 @@ export function createV3PhysicsCluster(
 
       if (useFoot) {
         const fAngle = b.ringAngle + elapsed * 0.42;
-        const fR = isMobile ? 1.14 : 1.72;
+        const fR = isMobile ? 1.24 : 1.88;
         footerPos.set(
           (isMobile ? 0.04 : 2.38) + Math.cos(fAngle) * fR,
-          (isMobile ? -0.02 : 0.82) + Math.sin(fAngle) * (fR * (isMobile ? 0.36 : 0.52)),
-          Math.sin(fAngle * 2.0 + b.seed) * 0.42 - (isMobile ? 2.05 : 1.65)
+          (isMobile ? -0.02 : 0.82) + Math.sin(fAngle) * (fR * (isMobile ? 0.38 : 0.54)),
+          Math.sin(fAngle * 2.0 + b.seed) * 0.45 - (isMobile ? 2.05 : 1.65)
         );
         tx += footerPos.x * wFoot;
         ty += footerPos.y * wFoot;
@@ -365,12 +353,10 @@ export function createV3PhysicsCluster(
       }
 
       b.target.set(tx, ty, tz);
-
       b.vel.x += (b.target.x - b.pos.x) * springK * clampedDt;
       b.vel.y += ((b.target.y - b.pos.y) * springK + scrollKickY * (0.35 + (i % 3) * 0.18)) * clampedDt;
       b.vel.z += (b.target.z - b.pos.z) * springK * clampedDt;
 
-      // In Zero-G mode, bounce gently off viewport glass walls (including depth bounds)
       if (isZeroG) {
         if (b.pos.x > boundX) { b.pos.x = boundX; b.vel.x = -Math.abs(b.vel.x) * 0.82; }
         else if (b.pos.x < -boundX) { b.pos.x = -boundX; b.vel.x = Math.abs(b.vel.x) * 0.82; }
@@ -387,12 +373,12 @@ export function createV3PhysicsCluster(
         if (dist > 0.0001 && dist < minDist) {
           const push = (minDist - dist) / minDist;
           delta.divideScalar(dist);
-          const force = (12.0 + cursorSpeed * 7.5) * push;
+          const force = (13.0 + cursorSpeed * 8.2) * push;
           b.vel.addScaledVector(delta, force * clampedDt * 18);
-          b.vel.x += pointerVel.x * push * 0.36;
-          b.vel.y += pointerVel.y * push * 0.36;
-          b.rotVel.x += pointerVel.y * push * 0.45;
-          b.rotVel.y += pointerVel.x * push * 0.45;
+          b.vel.x += pointerVel.x * push * 0.4;
+          b.vel.y += pointerVel.y * push * 0.4;
+          b.rotVel.x += pointerVel.y * push * 0.55;
+          b.rotVel.y += pointerVel.x * push * 0.55;
           if (push * cursorSpeed > maxBump) maxBump = Math.min(1, push * cursorSpeed);
         }
       }
@@ -405,14 +391,13 @@ export function createV3PhysicsCluster(
       }
     }
 
-    // Elastic sphere-sphere collision resolution
     for (let i = 0; i < bodies.length; i++) {
       const a = bodies[i];
       for (let j = i + 1; j < bodies.length; j++) {
         const b = bodies[j];
         delta.subVectors(b.pos, a.pos);
         const distSq = delta.lengthSq();
-        const minDist = a.radius + b.radius + 0.06;
+        const minDist = a.radius + b.radius + 0.08;
         if (distSq > 0.00001 && distSq < minDist * minDist) {
           const dist = Math.sqrt(distSq);
           const overlap = (minDist - dist) * 0.5;
@@ -436,15 +421,14 @@ export function createV3PhysicsCluster(
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
       b.mesh.position.copy(b.pos);
-      const liveScale = b.baseScale * scaleMul;
       b.mesh.visible = true;
-      b.mesh.scale.setScalar(liveScale);
-      b.mesh.rotation.x += (b.rotVel.x + b.vel.y * 0.25) * clampedDt;
-      b.mesh.rotation.y += (b.rotVel.y + b.vel.x * 0.25) * clampedDt;
+      b.mesh.scale.setScalar(b.baseScale * scaleMul);
+      b.mesh.rotation.x += (b.rotVel.x + b.vel.y * 0.28) * clampedDt;
+      b.mesh.rotation.y += (b.rotVel.y + b.vel.x * 0.28) * clampedDt;
       b.mesh.rotation.z += b.rotVel.z * clampedDt;
       b.rotVel.multiplyScalar(Math.exp(-0.42 * clampedDt));
       if (b.rotVel.lengthSq() < 0.08) {
-        b.rotVel.set(Math.sin(b.seed) * 0.26, Math.cos(b.seed) * 0.3, Math.sin(b.seed * 0.6) * 0.2);
+        b.rotVel.set(Math.sin(b.seed) * 0.28, Math.cos(b.seed) * 0.32, Math.sin(b.seed * 0.6) * 0.22);
       }
     }
 
@@ -456,11 +440,12 @@ export function createV3PhysicsCluster(
       delta.subVectors(b.pos, worldOrigin);
       const dist = Math.max(0.42, delta.length());
       delta.divideScalar(dist);
-      const strength = Math.min(11.5, (12.0 * power) / dist);
+      const strength = Math.min(12.5, (13.0 * power) / dist);
       b.vel.addScaledVector(delta, strength);
-      b.rotVel.x += (Math.random() - 0.5) * 5.0 * power;
-      b.rotVel.y += (Math.random() - 0.5) * 5.0 * power;
+      b.rotVel.x += (Math.random() - 0.5) * 5.6 * power;
+      b.rotVel.y += (Math.random() - 0.5) * 5.6 * power;
     }
+    centerVel.z -= 3.2 * power;
   };
 
   return {
@@ -469,10 +454,8 @@ export function createV3PhysicsCluster(
     update,
     blast,
     dispose() {
-      geometries.forEach((g) => g.dispose());
-      materials.forEach((m) => m.dispose());
-      haloGeos.forEach((g) => g.dispose());
-      haloMats.forEach((m) => m.dispose());
+      sculptGeos.all.forEach((g) => g.dispose());
+      assets.dispose();
       envRT?.dispose();
     },
   };
