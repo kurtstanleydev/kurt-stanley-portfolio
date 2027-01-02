@@ -169,7 +169,7 @@ export function V3TopBar({
       {/* Whisper-Thin Right-Edge Vertical Scroll Progress Rail (Desktop) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed top-1/2 right-4 z-30 hidden h-28 w-[2px] -translate-y-1/2 overflow-hidden rounded-full bg-[var(--v3-border)] md:block lg:right-6"
+        className="pointer-events-none fixed top-1/2 right-4 z-30 hidden h-28 w-[2px] -translate-y-1/2 overflow-hidden rounded-full bg-[var(--v3-border)] md:block lg:right-6 3xl:right-10"
       >
         <span
           ref={progressBarRef}
@@ -178,19 +178,22 @@ export function V3TopBar({
         />
       </div>
 
-      {/* Origin-Aware Floating Lusion Architectural Menu Panel */}
+      {/* Origin-Aware Floating Lusion Architectural Menu Panel (pixel-flush with max-w-[1440px] header) */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-[39] bg-black/28 backdrop-blur-[3px]"
+          className="fixed inset-0 z-[39] bg-black/28 px-4 backdrop-blur-[3px] sm:px-10 lg:px-14"
           onClick={() => setMenuOpen(false)}
         >
-          <nav
-            id="v3-floating-menu"
-            aria-label="Edition 03 Navigation"
-            onClick={(e) => e.stopPropagation()}
-            style={{ top: 'calc(66px + env(safe-area-inset-top, 0px))' }}
-            className="v3-menu-panel fixed inset-x-4 overflow-hidden rounded-2xl border border-white/14 bg-[#0A0A0E]/95 p-5 text-[#F4F2ED] shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:inset-x-auto sm:top-[84px] sm:right-10 sm:w-[340px] lg:right-14"
+          <div
+            className="pointer-events-none mx-auto flex max-w-[1440px] justify-end"
+            style={{ paddingTop: 'calc(66px + env(safe-area-inset-top, 0px))' }}
           >
+            <nav
+              id="v3-floating-menu"
+              aria-label="Edition 03 Navigation"
+              onClick={(e) => e.stopPropagation()}
+              className="v3-menu-panel pointer-events-auto w-full overflow-hidden rounded-2xl border border-white/14 bg-[#0A0A0E]/95 p-5 text-[#F4F2ED] shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:mt-2 sm:w-[340px]"
+            >
             <div className="divide-y divide-white/10">
               {CHAPTER_LINKS.map((item) => {
                 const isActive = activeChapter === item.chapter;
@@ -269,6 +272,7 @@ export function V3TopBar({
               </div>
             </div>
           </nav>
+          </div>
         </div>
       )}
     </>

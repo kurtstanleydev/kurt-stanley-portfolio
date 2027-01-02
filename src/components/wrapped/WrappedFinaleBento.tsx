@@ -99,7 +99,7 @@ export function WrappedFinaleBento({
         {/* Left: Tactile Apple Bento Keepsake Poster */}
         <div className="wrapped-fade flex justify-center lg:col-span-7 lg:justify-start">
           <div
-            className="w-full max-w-[460px] rounded-[20px] p-3.5 transition-colors duration-500 sm:rounded-[22px] sm:p-5"
+            className="w-full max-w-[460px] rounded-[20px] p-3.5 transition-colors duration-500 sm:rounded-[22px] sm:p-5 2xl:max-w-[540px] 2xl:p-6"
             style={{
               backgroundColor: palette.bg,
               color: palette.ink,

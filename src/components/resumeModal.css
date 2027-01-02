@@ -62,6 +62,13 @@ dialog.resume-modal[open]::backdrop {
   }
 }
 
+@media (min-width: 1920px) {
+  dialog.resume-modal {
+    width: min(94vw, 64rem);
+    height: min(90dvh, 58rem);
+  }
+}
+
 @media (max-width: 639px) {
   dialog.resume-modal {
     width: calc(100vw - 1.5rem);

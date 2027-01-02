@@ -320,7 +320,7 @@ export function WrappedExperience({ onClose }: WrappedExperienceProps) {
       ) : (
         <>
           {/* Whisper-thin segmented progress hairlines + minimal editorial header */}
-          <header className="relative z-20 mx-auto w-full max-w-5xl px-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-10 sm:pt-6">
+          <header className="relative z-20 mx-auto w-full max-w-5xl px-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-10 sm:pt-6 2xl:max-w-[1200px] 3xl:max-w-[1320px]">
             <div
               className="grid gap-1.5"
               style={{ gridTemplateColumns: `repeat(${TOTAL_SLIDES}, minmax(0, 1fr))` }}
@@ -419,7 +419,7 @@ export function WrappedExperience({ onClose }: WrappedExperienceProps) {
           <main
             ref={slideStageRef}
             onClick={handleStageClick}
-            className="no-scrollbar relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 cursor-pointer overflow-y-auto px-5 py-4 sm:px-10 sm:py-6"
+            className="no-scrollbar relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 cursor-pointer overflow-y-auto px-5 py-4 sm:px-10 sm:py-6 2xl:max-w-[1200px] 3xl:max-w-[1320px]"
           >
             <div key={`${theme.id}-${slideRunNonce}`} className="flex min-h-full w-full flex-col">
               {slideIdx === 0 && <PrologueSlide {...slideProps} />}
@@ -440,7 +440,7 @@ export function WrappedExperience({ onClose }: WrappedExperienceProps) {
           </main>
 
           {/* Minimal borderless ghost navigation footer */}
-          <footer className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-10 sm:pb-6">
+          <footer className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-10 sm:pb-6 2xl:max-w-[1200px] 3xl:max-w-[1320px]">
             <button
               type="button"
               onClick={handlePrev}

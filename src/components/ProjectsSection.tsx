@@ -357,7 +357,7 @@ export function ProjectsSection({
       />
       <div
         ref={revealRef}
-        className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]"
+        className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]"
       >
         <div className={`reveal ${isVisible ? 'reveal-visible' : ''}`}>
           <ProjectsToolbar

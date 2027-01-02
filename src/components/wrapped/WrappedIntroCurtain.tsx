@@ -30,7 +30,7 @@ export function WrappedIntroCurtain({
       >
         <svg
           viewBox="0 0 560 560"
-          className="wrapped-orbit-spin h-[340px] w-[340px] opacity-[0.16] sm:h-[520px] sm:w-[520px]"
+          className="wrapped-orbit-spin h-[340px] w-[340px] opacity-[0.16] sm:h-[520px] sm:w-[520px] 2xl:h-[620px] 2xl:w-[620px]"
           style={{ animationDuration: '96s' }}
         >
           <circle
@@ -57,7 +57,7 @@ export function WrappedIntroCurtain({
 
       {/* Top-right Close only — pure minimal cinema */}
       <div
-        className="wrapped-intro-fade relative z-10 mx-auto flex w-full max-w-5xl items-center justify-end"
+        className="wrapped-intro-fade relative z-10 mx-auto flex w-full max-w-5xl items-center justify-end 2xl:max-w-[1200px] 3xl:max-w-[1320px]"
         style={{ animationDelay: '80ms' }}
       >
         <button

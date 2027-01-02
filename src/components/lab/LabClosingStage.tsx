@@ -207,9 +207,10 @@ export function LabClosingStage({
         </div>
       </div>
 
-      {/* DESKTOP CLOSING STAGE — framed strictly within one viewport at 100% scroll */}
-      <div className="hidden min-h-[min(100svh,900px)] flex-col justify-between px-10 pt-[84px] pb-5 lg:flex lg:px-14 lg:pb-7">
-        <div className="mx-auto w-full max-w-[1440px]">
+      {/* DESKTOP CLOSING STAGE — owns the full viewport cleanly across laptop, 1440p, and ultrawide */}
+      <div className="hidden min-h-[100svh] flex-col justify-between px-10 pt-[84px] pb-5 lg:flex lg:px-14 lg:pb-7">
+        <div className="mx-auto my-auto flex w-full max-w-[1440px] flex-col justify-between gap-10 py-6 2xl:gap-14">
+        <div className="w-full">
           <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#8A8882]">
             <span className="text-[#FF4D1C]">05</span> — Contact
           </p>
@@ -226,7 +227,7 @@ export function LabClosingStage({
         </div>
 
         {/* Dennis Snellenberg signature hairline bisected by circular magnetic orb */}
-        <div className="relative mx-auto flex min-h-[148px] w-full max-w-[1440px] items-center">
+        <div className="relative flex min-h-[148px] w-full items-center">
           <div
             data-lab-hairline
             className="lab-hairline-draw h-px w-full bg-white/[0.16]"
@@ -261,7 +262,7 @@ export function LabClosingStage({
           </div>
         </div>
 
-        <div className="mx-auto flex w-full max-w-[1440px] items-end justify-between gap-8">
+        <div className="flex w-full items-end justify-between gap-8">
           <div>
             <p className="max-w-[46ch] text-[15px] leading-relaxed text-[#A8A49C] lg:text-base">
               {contact.subtext}
@@ -338,6 +339,7 @@ export function LabClosingStage({
               </LabMagnetic>
             ))}
           </div>
+        </div>
         </div>
 
         {/* Desktop Lusion-Style Overscroll Tension Rail into Proving Ground */}

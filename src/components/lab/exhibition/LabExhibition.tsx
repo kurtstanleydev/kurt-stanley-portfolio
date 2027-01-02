@@ -138,9 +138,10 @@ export function LabExhibition({
 
       {/* Whisper-Minimal Gallery Header */}
       <header
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 flex h-16 items-center justify-between px-4 md:px-10"
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 px-4 md:px-10"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
+        <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center justify-between">
         <div className="pointer-events-auto flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8882] tabular-nums">
           <span>{idxDisplay}</span>
         </div>
@@ -193,6 +194,7 @@ export function LabExhibition({
           >
             Minimal
           </button>
+        </div>
         </div>
       </header>
 

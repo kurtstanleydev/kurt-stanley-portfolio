@@ -288,9 +288,9 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
   return (
     <section
       id="top"
-      className="hero-atmosphere bg-[#FCFCFB] pt-8 pb-10 dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20"
+      className="hero-atmosphere bg-[#FCFCFB] pt-8 pb-10 dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20 2xl:pt-24 2xl:pb-24"
     >
-      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
+      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
         <div
           className={
             hasProjects
@@ -312,7 +312,7 @@ export function Hero({ onSelectProject, onOpenWrapped }: HeroProps) {
               </div>
             </div>
 
-            <h1 className="mt-3 max-w-[18ch] text-balance text-[1.7rem] leading-[1.1] font-medium tracking-[-0.04em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] min-[375px]:leading-[1.08] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.04] lg:text-[3.15rem] lg:leading-[1.03] xl:text-[3.45rem] 2xl:text-[3.7rem]">
+            <h1 className="mt-3 max-w-[18ch] text-balance text-[1.7rem] leading-[1.1] font-medium tracking-[-0.04em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] min-[375px]:leading-[1.08] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.04] lg:text-[3.15rem] lg:leading-[1.03] xl:text-[3.45rem] 2xl:text-[3.7rem] 3xl:text-[3.9rem]">
               {profile.headline.trim().split(/\s+/).map((word, idx, arr) => (
                 <span key={`${word}-${idx}`}>
                   <span className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em]">

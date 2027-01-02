@@ -187,7 +187,7 @@ export function YearOrbitVisual({
       <canvas
         ref={canvasRef}
         aria-label="Animated 52-week radial output chronograph for 2026"
-        className="h-48 w-48 min-[390px]:h-56 min-[390px]:w-56 sm:h-72 sm:w-72 lg:h-[340px] lg:w-[340px]"
+        className="h-48 w-48 min-[390px]:h-56 min-[390px]:w-56 sm:h-72 sm:w-72 lg:h-[340px] lg:w-[340px] 2xl:h-[390px] 2xl:w-[390px]"
       />
     </div>
   );

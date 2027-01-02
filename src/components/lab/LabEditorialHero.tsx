@@ -253,9 +253,9 @@ export function LabEditorialHero({
         </div>
       </div>
 
-      {/* DESKTOP HERO (100% preserved) */}
+      {/* DESKTOP HERO (balanced vertically across laptop, 1440p, and 4K viewports) */}
       <div className="hidden min-h-[100svh] flex-col justify-between px-10 pt-28 pb-8 lg:flex lg:px-14">
-        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-12 items-end gap-8 pt-8">
+        <div className="mx-auto my-auto grid w-full max-w-[1440px] grid-cols-12 items-end gap-8 py-6">
           <div className="col-span-7">
             <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9B94]">
               <span className="inline-flex items-center gap-2 text-[#F4F2ED]">

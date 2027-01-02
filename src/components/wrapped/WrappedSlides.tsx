@@ -30,7 +30,7 @@ export function MaskLine({
   children, delay = 0, className = '', style,
 }: { children: ReactNode; delay?: number; className?: string; style?: React.CSSProperties }) {
   return (
-    <span className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
+    <span className="block overflow-hidden pb-[0.14em] -mb-[0.14em]">
       <span className={`wrapped-mask-rise block ${className}`} style={{ ...style, animationDelay: `${delay}ms` }}>
         {children}
       </span>

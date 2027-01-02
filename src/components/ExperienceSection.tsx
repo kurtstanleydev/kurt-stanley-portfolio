@@ -77,7 +77,7 @@ export function ExperienceSection({
         aria-hidden="true"
         className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
       />
-      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
+      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px] 3xl:max-w-[1400px]">
         <div ref={revealRef}>
         <div
           className={`reveal flex items-center justify-between gap-3 pb-6 sm:items-end sm:gap-6 sm:pb-8 ${
